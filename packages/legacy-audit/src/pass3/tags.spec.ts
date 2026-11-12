@@ -130,27 +130,57 @@ describe("tagsFor", () => {
     it("tags a blank-visibility item shown differently than on load", () => {
       expect(
         tagsFor([{ ...item("GRID", { visible: false }), id: "grid-xy" }], {
-          "grid-xy": blank,
+          legacy: { "grid-xy": blank },
         }),
       ).toEqual(["react_blank_visibility"]);
       expect(
-        tagsFor([item("POINT", { visible: false })], { "1": blank }),
+        tagsFor([item("POINT", { visible: false })], {
+          legacy: { "1": blank },
+        }),
       ).toEqual(["react_blank_visibility"]);
     });
 
     it("skips one shown as on load, or not blank", () => {
       expect(
         tagsFor([{ ...item("GRID", { visible: false }), id: "grid-yz" }], {
-          "grid-yz": blank,
+          legacy: { "grid-yz": blank },
         }),
       ).toEqual([]);
       expect(
         tagsFor(
           [item("POINT", { visible: false, useCalculatedVisibility: true })],
-          { "1": blank },
+          { legacy: { "1": blank } },
         ),
       ).toEqual([]);
     });
+  });
+});
+
+describe("translucent_tie_order", () => {
+  const surface = (id: string, opacity: string) => ({
+    ...item("PARAMETRIC_SURFACE", { opacity, zOrder: "" }),
+    id,
+  });
+
+  it("tags equal-opacity surfaces the two apps order differently", () => {
+    const items = [surface("1", "0.5"), surface("2", "0.5")];
+    expect(tagsFor(items, { order: { main: ["f"], f: ["1", "2"] } })).toEqual([
+      "translucent_tie_order",
+    ]);
+  });
+
+  it("skips ties both apps order alike, and unequal or opaque surfaces", () => {
+    const tree = { main: ["f"], f: ["2", "1"] };
+    expect(
+      tagsFor([surface("1", "0.5"), surface("2", "0.5")], { order: tree }),
+    ).toEqual([]);
+    const reversed = { main: ["f"], f: ["1", "2"] };
+    expect(
+      tagsFor([surface("1", "0.5"), surface("2", "0.6")], { order: reversed }),
+    ).toEqual([]);
+    expect(
+      tagsFor([surface("1", "1"), surface("2", "1")], { order: reversed }),
+    ).toEqual([]);
   });
 });
 

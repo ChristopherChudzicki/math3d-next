@@ -28,7 +28,7 @@ export const summarize = (
   legacy: {
     key: string;
     times_accessed: number;
-    migrated: { items: Item[] } | null;
+    migrated: { items: Item[]; item_order?: Record<string, string[]> } | null;
     dehydrated?: { mathGraphics?: Record<string, object> };
   },
   pass1Flags: string[],
@@ -37,7 +37,10 @@ export const summarize = (
     | undefined,
 ): SceneSummary => {
   const items = legacy.migrated?.items ?? [];
-  const tags = tagsFor(items, legacy.dehydrated?.mathGraphics);
+  const tags = tagsFor(items, {
+    legacy: legacy.dehydrated?.mathGraphics,
+    order: legacy.migrated?.item_order,
+  });
   const types = new Set(items.map((item) => item.type));
   types.delete("FOLDER");
   let label: Pass2Label = "excluded";

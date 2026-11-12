@@ -30,23 +30,28 @@ const RENDERER_TAGS = {
     "Surface gridlines follow the surface (zBias + 5 and its zIndex); MathBox's stay at zBias 5 and zIndex 0, so a surface with zBias above 5 or zIndex 1 or more hides its own gridlines there.",
 } as const;
 
-/** math3d-react bugs (owner decision, 2026-11-12); apply to every target. */
-export const REACT_TAGS = {
+/**
+ * math3d-react bugs math3d-next doesn't copy, and math3d-next's own choices
+ * (owner decisions, 2026-11-12); apply to every target.
+ */
+const EVERY_TARGET_TAGS = {
   react_color_range:
     "math3d-react normalises a gradient's X, Y, Z over [-5, 5]: it reads the axis range when the surface mounts, before the axes apply theirs. math3d-next uses the axis range.",
   react_blank_visibility:
     "Calculated visibility with a blank expression: math3d-react ignores the saved `visible` on load (it draws the item, or a fixed axis or grid as the default scene has it). math3d-next follows `visible`.",
   react_axis_label:
     "math3d-react always draws axis labels: its `labelVisible` handler selects `label.label`, a class the axis label lacks. math3d-next hides them.",
+  translucent_tie_order:
+    "Translucent graphics of equal opacity: math3d-react draws them in id order, math3d-next in reverse tree order (store/scene/state/selectors.ts). With order-independent transparency on, the order doesn't matter.",
 } as const;
 
-export const TAGS = { ...RENDERER_TAGS, ...REACT_TAGS };
+export const TAGS = { ...RENDERER_TAGS, ...EVERY_TARGET_TAGS };
 
 export type Tag = keyof typeof TAGS;
 
 /** Whether a tag applies to a math3d-next target. */
 export const appliesTo = (tag: Tag, target: string) =>
-  target === "next:threejs" || tag in REACT_TAGS;
+  target === "next:threejs" || tag in EVERY_TARGET_TAGS;
 
 const GRIDDED_SURFACES = new Set([
   "EXPLICIT_SURFACE",
@@ -99,14 +104,52 @@ const rescaledAxes = (colorExpr: unknown) => {
 };
 
 /**
+ * Whether two or more translucent surfaces with an empty zOrder tie on
+ * opacity and math3d-react (by numeric id) and math3d-next (by reverse tree
+ * order) draw them in different orders.
+ */
+const tiesReorder = (items: Item[], order: Record<string, string[]>) => {
+  const tree = [...(order.main ?? []), ...(order.setup ?? [])].flatMap(
+    (folder) => order[folder] ?? [],
+  );
+  const ties = new Map<string, string[]>();
+  for (const item of items) {
+    const p = item.properties;
+    if (!GRIDDED_SURFACES.has(item.type) || !mayBeVisible(item)) continue;
+    if (String(p.zOrder ?? "").trim()) continue;
+    const opacity = literal(p.opacity);
+    if (opacity !== null && opacity >= 1) continue;
+    const key =
+      opacity === null
+        ? `?${p.opacity}`
+        : String(Math.round((1 - opacity) * 100));
+    ties.set(key, [...(ties.get(key) ?? []), item.id]);
+  }
+  return [...ties.values()].some((ids) => {
+    if (ids.length < 2) return false;
+    const react = [...ids].sort((a, b) => Number(a) - Number(b));
+    const next = [...ids].sort((a, b) => tree.indexOf(b) - tree.indexOf(a));
+    return react.some((id, i) => id !== next[i]);
+  });
+};
+
+/**
  * `legacy` is the stored math3d-react items by id; math3d-next's translation
  * drops calculated visibility with a blank expression, so only it records one.
+ * `order` is the migrated scene's `item_order`.
  */
 export const tagsFor = (
   items: Item[],
-  legacy: Record<string, { useCalculatedVisibility?: boolean }> = {},
+  {
+    legacy = {},
+    order = {},
+  }: {
+    legacy?: Record<string, { useCalculatedVisibility?: boolean }>;
+    order?: Record<string, string[]>;
+  } = {},
 ): Tag[] => {
   const tags = new Set<Tag>();
+  if (tiesReorder(items, order)) tags.add("translucent_tie_order");
   const axes = new Map(
     items
       .filter((item) => item.type === "AXIS")
