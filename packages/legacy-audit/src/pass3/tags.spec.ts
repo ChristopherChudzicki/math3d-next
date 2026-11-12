@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { literal, tagsFor, type Item } from "./tags.ts";
+
+const item = (type: string, properties: Item["properties"] = {}): Item => ({
+  id: "1",
+  type,
+  properties: {
+    visible: true,
+    opacity: "1",
+    zBias: "0",
+    zIndex: "0",
+    ...properties,
+  },
+});
+
+describe("literal", () => {
+  it.each([
+    ["0.5", 0.5],
+    ["+1.5", 1.5],
+    ["-2", -2],
+    ["\\ 3\\ ", 3],
+  ])("reads %s", (text, value) => {
+    expect(literal(text)).toBe(value);
+  });
+
+  it.each(["a", "\\frac{1}{2}", "", "1+1"])("rejects %s", (text) => {
+    expect(literal(text)).toBeNull();
+  });
+});
+
+describe("tagsFor", () => {
+  it("tags nothing for default items and a perspective camera", () => {
+    expect(
+      tagsFor([
+        item("CAMERA", { isOrthographic: "false" }),
+        item("AXIS"),
+        item("EXPLICIT_SURFACE"),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("tags an orthographic camera", () => {
+    expect(tagsFor([item("CAMERA", { isOrthographic: "true" })])).toEqual([
+      "orthographic_camera",
+    ]);
+  });
+
+  it("tags implicit surfaces, and translucent ones separately", () => {
+    expect(tagsFor([item("IMPLICIT_SURFACE")])).toEqual(["implicit_surface"]);
+    expect(tagsFor([item("IMPLICIT_SURFACE", { opacity: "0.5" })])).toEqual([
+      "implicit_surface",
+      "translucent_implicit_surface",
+    ]);
+  });
+
+  it.each([{ opacity: "0.5" }, { zBias: "1" }, { zIndex: "2" }])(
+    "tags an axis styled with %o",
+    (style) => {
+      expect(tagsFor([item("AXIS", style)])).toEqual(["axis_style"]);
+    },
+  );
+
+  it("tags a surface whose zBias exceeds 5 or zIndex is at least 1", () => {
+    expect(tagsFor([item("PARAMETRIC_SURFACE", { zBias: "5" })])).toEqual([]);
+    expect(tagsFor([item("PARAMETRIC_SURFACE", { zBias: "6" })])).toEqual([
+      "surface_gridlines",
+    ]);
+    expect(tagsFor([item("EXPLICIT_SURFACE", { zIndex: "1" })])).toEqual([
+      "surface_gridlines",
+    ]);
+  });
+
+  it("tags a property that isn't a plain number, since it may apply", () => {
+    expect(tagsFor([item("AXIS", { zBias: "b" })])).toEqual(["axis_style"]);
+  });
+
+  it("skips items hidden without calculated visibility", () => {
+    expect(tagsFor([item("IMPLICIT_SURFACE", { visible: false })])).toEqual([]);
+    expect(
+      tagsFor([
+        item("IMPLICIT_SURFACE", {
+          visible: false,
+          useCalculatedVisibility: true,
+        }),
+      ]),
+    ).toEqual(["implicit_surface"]);
+  });
+});

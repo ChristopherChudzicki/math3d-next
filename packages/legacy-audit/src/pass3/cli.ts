@@ -1,0 +1,271 @@
+/**
+ * Legacy audit, pass 3: screenshots of a sample of legacy scenes in
+ * math3d-react and math3d-next, diffed and routed for review. See
+ * docs/legacy-audit/README.md, "Running pass 3".
+ *
+ *   yarn pass3 <command> --dir <out dir> [options]
+ */
+import * as fs from "node:fs";
+import * as readline from "node:readline";
+import { parseArgs } from "node:util";
+import * as access from "./access.ts";
+import { captureAll } from "./capture.ts";
+import { galleryHtml } from "./gallery.ts";
+import { buildPairs, ROUTE_ORDER, VERDICTS, type Verdict } from "./route.ts";
+import {
+  selectSample,
+  summarize,
+  type SampleEntry,
+  type SceneSummary,
+} from "./sample.ts";
+import { Store } from "./store.ts";
+import {
+  EXAMPLE_CONFIG,
+  parseTargets,
+  TARGETS,
+  type Config,
+} from "./targets.ts";
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    dir: { type: "string" },
+    legacy: { type: "string" },
+    pass1: { type: "string" },
+    pass2: { type: "string" },
+    top: { type: "string", default: "200" },
+    random: { type: "string", default: "300" },
+    seed: { type: "string", default: "1" },
+    targets: { type: "string" },
+    keys: { type: "string" },
+    limit: { type: "string" },
+    missing: { type: "boolean", default: false },
+    concurrency: { type: "string", default: "3" },
+    alike: { type: "boolean", default: false },
+    target: { type: "string" },
+    key: { type: "string" },
+    verdict: { type: "string" },
+    note: { type: "string", default: "" },
+    by: { type: "string", default: "human" },
+  },
+});
+
+const command = positionals[0];
+if (!values.dir) throw new Error("--dir is required");
+const store = new Store(values.dir);
+
+const config = (): Config & { thresholds?: Record<string, number> } => {
+  if (!store.has("config.json")) {
+    throw new Error(
+      `Write ${store.file("config.json")}, e.g.\n${JSON.stringify(EXAMPLE_CONFIG, null, 2)}`,
+    );
+  }
+  return store.readJson("config.json");
+};
+
+const readSample = () => store.readJson<SampleEntry[]>("sample.json");
+
+async function* lines(file: string) {
+  const rl = readline.createInterface({
+    input: fs.createReadStream(file),
+    crlfDelay: Infinity,
+  });
+  for await (const line of rl) if (line) yield JSON.parse(line);
+}
+
+const byKey = async <T>(file: string) => {
+  const map = new Map<string, T>();
+  for await (const record of lines(file)) map.set(record.key, record as T);
+  return map;
+};
+
+const positiveInt = (name: string, raw: string | undefined) => {
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0)
+    throw new Error(`--${name} must be a non-negative integer`);
+  return n;
+};
+
+const sample = async () => {
+  if (!values.legacy || !values.pass1 || !values.pass2) {
+    throw new Error(
+      "sample needs --legacy, --pass1 and --pass2 (directories' files)",
+    );
+  }
+  const pass1 = await byKey<{ flags: string[] }>(
+    `${values.pass1}/findings.jsonl`,
+  );
+  const pass2 = await byKey<{
+    verdict: string;
+    clusters?: string[];
+    pairs?: unknown[];
+  }>(`${values.pass2}/findings.jsonl`);
+  const examples = JSON.parse(
+    fs.readFileSync(`${values.pass2}/examples.json`, "utf8"),
+  );
+  const scenes: SceneSummary[] = [];
+  for await (const legacy of lines(values.legacy)) {
+    scenes.push(
+      summarize(
+        legacy,
+        pass1.get(legacy.key)?.flags ?? [],
+        pass2.get(legacy.key),
+      ),
+    );
+  }
+  const entries = selectSample(scenes, {
+    top: positiveInt("top", values.top),
+    random: positiveInt("random", values.random),
+    seed: positiveInt("seed", values.seed),
+    examples,
+    calibrationClusters: 3,
+    examplesPerCluster: 3,
+  });
+  store.writeJson("sample.json", entries);
+  const groups = new Map<string, number>();
+  entries.forEach((e) =>
+    e.groups.forEach((g) => {
+      const name = g.split(":")[0];
+      groups.set(name, (groups.get(name) ?? 0) + 1);
+    }),
+  );
+  console.log(`${entries.length} scenes`, Object.fromEntries(groups));
+};
+
+const capture = async () => {
+  const cfg = config();
+  const targets = parseTargets(values.targets);
+  let keys = readSample().map((e) => e.key);
+  if (values.keys) {
+    const wanted = new Set(values.keys.split(","));
+    keys = keys.filter((k) => wanted.has(k));
+  }
+  if (values.limit) keys = keys.slice(0, positiveInt("limit", values.limit));
+  access.save(store, cfg.composeFile, keys);
+  try {
+    const { commits, captured } = await captureAll(store, cfg, {
+      keys,
+      targets,
+      missingOnly: values.missing,
+      concurrency: positiveInt("concurrency", values.concurrency) || 1,
+      onProgress: (done, total, c) => {
+        if (c.status !== "ok" || done % 25 === 0 || done === total) {
+          console.log(
+            `${done}/${total} ${c.target} ${c.status}${c.error ? ` ${c.error}` : ""} ${c.ms}ms`,
+          );
+        }
+      },
+    });
+    console.log(`captured ${captured}`, commits);
+  } finally {
+    access.restore(store, cfg.composeFile);
+  }
+};
+
+const pairs = () => {
+  const cfg = config();
+  const targets = values.targets
+    ? parseTargets(values.targets)
+    : Object.keys(TARGETS);
+  return buildPairs(store, readSample(), targets, cfg.thresholds ?? {});
+};
+
+const review = async () => {
+  const all = await pairs();
+  const present = all.filter((p) => p.next);
+  fs.writeFileSync(
+    store.file("gallery.html"),
+    galleryHtml(present, { showAlike: values.alike }),
+  );
+  const counts: Record<string, Record<string, number>> = {};
+  for (const p of present) {
+    counts[p.target] ??= {};
+    counts[p.target][p.route] = (counts[p.target][p.route] ?? 0) + 1;
+  }
+  for (const [target, byRoute] of Object.entries(counts)) {
+    console.log(
+      target,
+      ROUTE_ORDER.filter((r) => byRoute[r])
+        .map((r) => `${r} ${byRoute[r]}`)
+        .join(", "),
+    );
+  }
+  console.log(`wrote ${store.file("gallery.html")}`);
+};
+
+/** Score quantiles of untagged pairs that pass 2 found equal, per target. */
+const calibrate = async () => {
+  const all = await pairs();
+  for (const target of new Set(all.map((p) => p.target))) {
+    const scores = all
+      .filter(
+        (p) =>
+          p.target === target &&
+          p.diff &&
+          !p.tags.length &&
+          p.entry.pass2 === "equal",
+      )
+      .map((p) => p.diff!.score)
+      .sort((a, b) => a - b);
+    if (!scores.length) continue;
+    const q = (f: number) =>
+      scores[
+        Math.min(scores.length - 1, Math.floor(f * scores.length))
+      ].toFixed(3);
+    console.log(
+      target,
+      `n=${scores.length}`,
+      ["0.5", "0.75", "0.9", "0.95", "0.99"]
+        .map((f) => `p${Number(f) * 100}=${q(Number(f))}`)
+        .join(" "),
+    );
+  }
+};
+
+const verdict = async () => {
+  const { target, key } = values;
+  const kinds: Verdict["verdict"][] = [
+    "regression",
+    "intended",
+    "fine",
+    "react_wrong",
+  ];
+  if (
+    !target ||
+    !key ||
+    !kinds.includes(values.verdict as Verdict["verdict"])
+  ) {
+    throw new Error(
+      `verdict needs --target, --key and --verdict (${kinds.join("|")})`,
+    );
+  }
+  const pair = (await pairs()).find(
+    (p) => p.target === target && p.entry.key === key,
+  );
+  if (!pair) throw new Error(`No ${target} pair for that key`);
+  const record: Verdict = {
+    id: pair.id,
+    key,
+    target,
+    verdict: values.verdict as Verdict["verdict"],
+    note: values.note,
+    by: values.by,
+    at: new Date().toISOString(),
+  };
+  store.append(VERDICTS, record);
+  console.log("recorded", record.verdict);
+};
+
+const commands: Record<string, () => Promise<void> | void> = {
+  sample,
+  capture,
+  "restore-counts": () => access.restore(store, config().composeFile),
+  review,
+  calibrate,
+  verdict,
+};
+
+if (!command || !commands[command]) {
+  throw new Error(`Commands: ${Object.keys(commands).join(", ")}`);
+}
+await commands[command]();

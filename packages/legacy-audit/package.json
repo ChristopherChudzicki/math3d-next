@@ -15,7 +15,8 @@
     "test": "vitest --run",
     "typecheck": "tsc --noEmit",
     "test-watch": "vitest",
-    "lint": "eslint --max-warnings 0 \"**/*.ts?(x)\""
+    "lint": "eslint --max-warnings 0 \"**/*.ts?(x)\"",
+    "pass3": "node src/pass3/cli.ts"
   },
   "dependencies": {
     "@math3d/custom-mathjs": "workspace:^",
@@ -23,6 +24,8 @@
     "@math3d/mathscope": "workspace:^",
     "@math3d/parser": "workspace:^",
     "@math3d/validators": "workspace:^",
-    "mathjs": "^15.2.0"
+    "@playwright/test": "^1.64.1",
+    "mathjs": "^15.2.0",
+    "sharp": "^0.35.5"
   }
 }

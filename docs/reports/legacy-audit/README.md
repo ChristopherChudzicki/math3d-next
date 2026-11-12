@@ -4,7 +4,7 @@ This checks that legacy math3d-react scenes migrate and display correctly in mat
 
 - Pass 1, rehydrated-vs-migrated comparison: [spec](2026-10-23-pass1-spec.md); reports [2026-10-23](2026-10-23-pass1.md), [2026-12-05](2026-12-05-pass1.md)
 - Pass 2, expression evaluation in both apps: [spec](2026-10-29-pass2-spec.md); reports [2026-11-01](2026-11-01-pass2.md), [2026-11-05](2026-11-05-pass2.md), [2026-12-05](2026-12-05-pass2.md)
-- Pass 3 (screenshots on a sample) is tracked in witan project `wp-verify-legacy-scene-migration-before-math3d-org--63f4d1`.
+- Pass 3, screenshots of a sample in both apps: [below](#running-pass-3); tracked in witan project `wp-verify-legacy-scene-migration-before-math3d-org--63f4d1`.
 
 ## Data
 
@@ -85,6 +85,29 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
   - In math3d-next before #1631: `nthRoot(-4, 2)` and a 0th root threw, now NaN; `x^0.5 * x^0.5 < 0` at `x = -2.5` was false, now true; a plain value such as `a = max(sqrt(-1), 0)` showed an error, now "undefined", and as a Calculated Visibility condition it hides the item, where the error showed it.
   - Fingerprints: a Variable's function point that threw (`{error: true}`) is now NaN. An item's function is fingerprinted after `toSafeFunction`, so a thrown point was NaN already; a vector-valued one goes from `[NaN, NaN, NaN]` to `[t, NaN, 0]`. Pass 2 compares a Rainbow color's body without its `mod(…, 1)`, so those fields don't change.
   - A drawn graph changes where every sample threw (an error before; now no error, and a color is black, not the flat color), where a nearly real complex number meets these functions or a comparison, and where NaN meets something that doesn't pass it on: `mod(log(x), 1) < 0.5 ? 1 : 2` at `x < 0` was a gap, now 2. Not measured.
+
+## Running pass 3
+
+Pass 3 screenshots a sample of scenes in math3d-react (`/<key>?frame`) and math3d-next (`/app/frame/<key>?renderer=…`), diffs each math3d-next target against math3d-react, and routes the pairs for review. The diff only orders the queue; a reviewer decides. Code: `packages/legacy-audit/src/pass3/`.
+
+- **Targets:** `react` (the baseline), `next:threejs` (by default; captured with `?oit=0&gloss=0`, which switch off its intended differences that have a switch) and `next:mathbox` (opt-in).
+- **Sample** (`sample.json`): the 200 most-viewed scenes, 300 drawn at random (seeded), the most-viewed scene for any item type, type pair, pass-1 flag or tag no other sampled scene has, and pass 2's examples of its 3 heaviest `differ` clusters.
+- **Tags:** the three.js renderer's intended differences without a switch (`tags.ts`, from the `approximate` rows of `features/viewport/three/coverage.ts`), read from each scene's items. A differing pair with no tag is `unexpected` and is reviewed first.
+- **Re-runs:** captures, diffs and verdicts are append-only JSONL in the output directory, and images are stored by content hash. A verdict holds until either image changes. `capture --targets` limits a run to some targets, and `--missing` skips what the current commits already captured.
+
+Serve math3d-react with frame mode (launch config `math3d-react-frame`), a backend on `:8001` that trusts it (`legacy-audit-api`) and a math3d-next frontend that uses that backend. Write `$D/pass3/config.json` (the CLI prints an example when it's missing), then:
+
+```bash
+D=$PWD/db-snapshots/legacy-audit
+cd packages/legacy-audit
+yarn pass3 sample --dir $D/pass3 --legacy $D/legacy.jsonl --pass1 $D/pass1 --pass2 $D/pass2
+yarn pass3 capture --dir $D/pass3 --missing
+yarn pass3 review --dir $D/pass3      # writes $D/pass3/gallery.html
+yarn pass3 calibrate --dir $D/pass3   # score quantiles of untagged, pass-2-equal pairs
+yarn pass3 verdict --dir $D/pass3 --target next:threejs --key <key> --verdict regression --note "…"
+```
+
+`capture` records each key's `times_accessed` before its first capture (`access_counts.json`) and restores them when it finishes; `restore-counts` does it by hand after an interrupted run. Capture uses Playwright's full Chromium, which renders on the GPU, because the default headless shell has no WebGPU. Set a target's diff threshold under `thresholds` in `config.json` from `calibrate`'s quantiles.
 
 ## Manual checks
 
