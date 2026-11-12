@@ -1,8 +1,9 @@
 /**
- * Intended-difference tags: which entries of the three.js renderer's list of
- * deliberate differences from MathBox could apply to a scene, read from its
- * migrated items. The list lives on the pass-3 witan task; its source is the
- * `approximate` rows of packages/app/src/features/viewport/three/coverage.ts.
+ * Intended-difference tags, read from a scene's migrated items: which of the
+ * three.js renderer's deliberate differences from MathBox (the `approximate`
+ * rows of packages/app/src/features/viewport/three/coverage.ts), and which
+ * math3d-react bugs math3d-next doesn't copy, could apply to it. Both lists
+ * live on the pass-3 witan task.
  *
  * Properties are LaTeX strings, so a value that isn't a plain number (a
  * variable, an expression) is treated as possibly applying: a wrong tag only
@@ -15,7 +16,8 @@ export type Item = {
   properties: Record<string, unknown>;
 };
 
-export const TAGS = {
+/** Apply to the three.js target only. */
+const RENDERER_TAGS = {
   implicit_surface:
     "Implicit surfaces have smooth normals (MathBox lights each triangle flat), and `samples` is capped at 128 cells per axis (MathBox draws nothing above 5400 triangles).",
   translucent_implicit_surface:
@@ -28,7 +30,23 @@ export const TAGS = {
     "Surface gridlines follow the surface (zBias + 5 and its zIndex); MathBox's stay at zBias 5 and zIndex 0, so a surface with zBias above 5 or zIndex 1 or more hides its own gridlines there.",
 } as const;
 
+/** math3d-react bugs (owner decision, 2026-11-12); apply to every target. */
+export const REACT_TAGS = {
+  react_color_range:
+    "math3d-react normalises a gradient's X, Y, Z over [-5, 5]: it reads the axis range when the surface mounts, before the axes apply theirs. math3d-next uses the axis range.",
+  react_blank_visibility:
+    "Calculated visibility with a blank expression: math3d-react ignores the saved `visible` on load (it draws the item, or a fixed axis or grid as the default scene has it). math3d-next follows `visible`.",
+  react_axis_label:
+    "math3d-react always draws axis labels: its `labelVisible` handler selects `label.label`, a class the axis label lacks. math3d-next hides them.",
+} as const;
+
+export const TAGS = { ...RENDERER_TAGS, ...REACT_TAGS };
+
 export type Tag = keyof typeof TAGS;
+
+/** Whether a tag applies to a math3d-next target. */
+export const appliesTo = (tag: Tag, target: string) =>
+  target === "next:threejs" || tag in REACT_TAGS;
 
 const GRIDDED_SURFACES = new Set([
   "EXPLICIT_SURFACE",
@@ -59,10 +77,50 @@ const mayBeVisible = (item: Item) =>
   item.properties.visible !== false ||
   item.properties.useCalculatedVisibility === true;
 
-export const tagsFor = (items: Item[]): Tag[] => {
+const GRADIENTS = new Set(["rainbow", "bluered", "temperature"]);
+
+/** math3d-react's default scene's fixed items, by id: whether each is shown. */
+const DEFAULT_SCENE_VISIBLE: Record<string, boolean> = {
+  "axis-x": true,
+  "axis-y": true,
+  "axis-z": true,
+  "grid-xy": true,
+  "grid-yz": false,
+  "grid-zx": false,
+};
+
+/** The axes (x, y, z) a translated colorExpr rescales. */
+const rescaledAxes = (colorExpr: unknown) => {
+  const rhs = (colorExpr as { rhs?: unknown } | undefined)?.rhs;
+  if (typeof rhs !== "string") return [];
+  return [...rhs.matchAll(/\\operatorname\{rescale\}_([xyz])/g)].map(
+    (m) => m[1],
+  );
+};
+
+/**
+ * `legacy` is the stored math3d-react items by id; math3d-next's translation
+ * drops calculated visibility with a blank expression, so only it records one.
+ */
+export const tagsFor = (
+  items: Item[],
+  legacy: Record<string, { useCalculatedVisibility?: boolean }> = {},
+): Tag[] => {
   const tags = new Set<Tag>();
+  const axes = new Map(
+    items
+      .filter((item) => item.type === "AXIS")
+      .map((item) => [String(item.properties.axis), item.properties]),
+  );
   for (const item of items) {
     const p = item.properties;
+    if (
+      legacy[item.id]?.useCalculatedVisibility === true &&
+      p.useCalculatedVisibility !== true &&
+      p.visible !== (DEFAULT_SCENE_VISIBLE[item.id] ?? true)
+    ) {
+      tags.add("react_blank_visibility");
+    }
     if (item.type === "CAMERA") {
       if (p.isOrthographic !== "false") tags.add("orthographic_camera");
       continue;
@@ -80,11 +138,24 @@ export const tagsFor = (items: Item[]): Tag[] => {
     ) {
       tags.add("axis_style");
     }
+    if (item.type === "AXIS" && p.labelVisible !== "true") {
+      tags.add("react_axis_label");
+    }
     if (
       GRIDDED_SURFACES.has(item.type) &&
       (mayBe(p.zBias, (n) => n > 5) || mayBe(p.zIndex, (n) => n >= 1))
     ) {
       tags.add("surface_gridlines");
+    }
+    if (
+      GRIDDED_SURFACES.has(item.type) &&
+      GRADIENTS.has(String(p.color)) &&
+      rescaledAxes(p.colorExpr).some((axis) => {
+        const range = axes.get(axis);
+        return !range || mayDiffer(range.min, -5) || mayDiffer(range.max, 5);
+      })
+    ) {
+      tags.add("react_color_range");
     }
   }
   return [...tags].sort();

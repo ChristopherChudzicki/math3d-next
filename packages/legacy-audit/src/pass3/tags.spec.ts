@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { literal, tagsFor, type Item } from "./tags.ts";
+import { appliesTo, literal, tagsFor, type Item } from "./tags.ts";
 
 const item = (type: string, properties: Item["properties"] = {}): Item => ({
   id: "1",
@@ -9,6 +9,7 @@ const item = (type: string, properties: Item["properties"] = {}): Item => ({
     opacity: "1",
     zBias: "0",
     zIndex: "0",
+    labelVisible: "true",
     ...properties,
   },
 });
@@ -84,5 +85,79 @@ describe("tagsFor", () => {
         }),
       ]),
     ).toEqual(["implicit_surface"]);
+  });
+
+  it("tags an axis whose label is hidden", () => {
+    expect(tagsFor([item("AXIS", { labelVisible: "false" })])).toEqual([
+      "react_axis_label",
+    ]);
+  });
+
+  describe("react_color_range", () => {
+    const surface = (rhs: string) =>
+      item("PARAMETRIC_SURFACE", {
+        color: "rainbow",
+        colorExpr: { rhs },
+      });
+    const zAxis = (min: string, max: string) =>
+      item("AXIS", { axis: "z", min, max });
+    const z = "mod(\\operatorname{rescale}_z\\left(z\\right), 1)";
+
+    it("tags a gradient over an axis whose range isn't [-5, 5]", () => {
+      expect(tagsFor([surface(z), zAxis("-5", "+20")])).toEqual([
+        "react_color_range",
+      ]);
+    });
+
+    it("skips [-5, 5], other axes and solid colours", () => {
+      expect(tagsFor([surface(z), zAxis("-5", "+5")])).toEqual([]);
+      expect(tagsFor([surface("u"), zAxis("-5", "+20")])).toEqual([]);
+      expect(
+        tagsFor([
+          item("PARAMETRIC_SURFACE", {
+            color: "#3090ff",
+            colorExpr: { rhs: z },
+          }),
+          zAxis("-5", "+20"),
+        ]),
+      ).toEqual([]);
+    });
+  });
+
+  describe("react_blank_visibility", () => {
+    const blank = { useCalculatedVisibility: true };
+
+    it("tags a blank-visibility item shown differently than on load", () => {
+      expect(
+        tagsFor([{ ...item("GRID", { visible: false }), id: "grid-xy" }], {
+          "grid-xy": blank,
+        }),
+      ).toEqual(["react_blank_visibility"]);
+      expect(
+        tagsFor([item("POINT", { visible: false })], { "1": blank }),
+      ).toEqual(["react_blank_visibility"]);
+    });
+
+    it("skips one shown as on load, or not blank", () => {
+      expect(
+        tagsFor([{ ...item("GRID", { visible: false }), id: "grid-yz" }], {
+          "grid-yz": blank,
+        }),
+      ).toEqual([]);
+      expect(
+        tagsFor(
+          [item("POINT", { visible: false, useCalculatedVisibility: true })],
+          { "1": blank },
+        ),
+      ).toEqual([]);
+    });
+  });
+});
+
+describe("appliesTo", () => {
+  it("applies renderer tags to three.js only, math3d-react's to every target", () => {
+    expect(appliesTo("implicit_surface", "next:threejs")).toBe(true);
+    expect(appliesTo("implicit_surface", "next:mathbox")).toBe(false);
+    expect(appliesTo("react_axis_label", "next:mathbox")).toBe(true);
   });
 });

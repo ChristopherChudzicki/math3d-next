@@ -2,7 +2,7 @@ import { CAPTURES, type Capture } from "./capture.ts";
 import { diffImages, type DiffStats } from "./diff.ts";
 import type { SampleEntry } from "./sample.ts";
 import type { Store } from "./store.ts";
-import { TAGS, type Tag } from "./tags.ts";
+import { appliesTo, TAGS, type Tag } from "./tags.ts";
 import { BASELINE } from "./targets.ts";
 
 /**
@@ -166,7 +166,7 @@ export const buildPairs = async (
       react?.image && next?.image
         ? diffs.get(diffKey(react.image, next.image))
         : undefined;
-    const tags = target === "next:threejs" ? entry.tags : [];
+    const tags = entry.tags.filter((t) => appliesTo(t, target));
     const id = pairId(target, react, next);
     return {
       entry,

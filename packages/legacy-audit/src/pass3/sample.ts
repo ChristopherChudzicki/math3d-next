@@ -29,6 +29,7 @@ export const summarize = (
     key: string;
     times_accessed: number;
     migrated: { items: Item[] } | null;
+    dehydrated?: { mathGraphics?: Record<string, object> };
   },
   pass1Flags: string[],
   pass2:
@@ -36,7 +37,7 @@ export const summarize = (
     | undefined,
 ): SceneSummary => {
   const items = legacy.migrated?.items ?? [];
-  const tags = tagsFor(items);
+  const tags = tagsFor(items, legacy.dehydrated?.mathGraphics);
   const types = new Set(items.map((item) => item.type));
   types.delete("FOLDER");
   let label: Pass2Label = "excluded";
