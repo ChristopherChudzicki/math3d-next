@@ -174,7 +174,17 @@ const pairs = () => {
   const targets = values.targets
     ? parseTargets(values.targets)
     : Object.keys(TARGETS);
-  return buildPairs(store, readSample(), targets, cfg.thresholds ?? {});
+  const entries = readSample();
+  return buildPairs(
+    store,
+    entries,
+    targets,
+    cfg.thresholds ?? {},
+    access.takenOver(
+      cfg.composeFile,
+      entries.map((e) => e.key),
+    ),
+  );
 };
 
 const review = async () => {

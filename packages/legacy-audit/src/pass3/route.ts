@@ -10,6 +10,7 @@ import { BASELINE } from "./targets.ts";
  * difference is intended; it only orders the review queue.
  */
 export type Route =
+  | "taken_over"
   | "next_failed"
   | "unexpected"
   | "tagged"
@@ -25,6 +26,7 @@ export const ROUTE_ORDER: Route[] = [
   "unstable",
   "react_failed",
   "both_failed",
+  "taken_over",
   "alike",
 ];
 
@@ -143,6 +145,8 @@ export const buildPairs = async (
   sample: SampleEntry[],
   targets: string[],
   thresholds: Record<string, number>,
+  /** Keys whose Scene row a seed file owns, so math3d-next skips the translator. */
+  takenOver: Set<string>,
 ): Promise<Pair[]> => {
   const captures = latestCaptures(store);
   const raw = targets
@@ -172,13 +176,15 @@ export const buildPairs = async (
       diff,
       tags,
       id,
-      route: routeOf(
-        react,
-        next,
-        diff,
-        tags,
-        thresholds[target] ?? DEFAULT_THRESHOLD,
-      ),
+      route: takenOver.has(entry.key)
+        ? "taken_over"
+        : routeOf(
+            react,
+            next,
+            diff,
+            tags,
+            thresholds[target] ?? DEFAULT_THRESHOLD,
+          ),
       verdict: verdicts.get(id),
     };
   });

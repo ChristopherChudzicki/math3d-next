@@ -13,6 +13,8 @@ const HEADINGS: Record<Route, string> = {
   unstable: "Unstable capture",
   react_failed: "math3d-react failed to draw (math3d-next drew)",
   both_failed: "Both failed",
+  taken_over:
+    "Taken over: math3d-next serves a committed seed scene, not the translation; differences are expected",
   alike: "Alike",
 };
 

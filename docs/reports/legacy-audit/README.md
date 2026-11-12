@@ -93,6 +93,7 @@ Pass 3 screenshots a sample of scenes in math3d-react (`/<key>?frame`) and math3
 - **Targets:** `react` (the baseline), `next:threejs` (by default; captured with `?oit=0&gloss=0`, which switch off its intended differences that have a switch) and `next:mathbox` (opt-in).
 - **Sample** (`sample.json`): the 200 most-viewed scenes, 300 drawn at random (seeded), the most-viewed scene for any item type, type pair, pass-1 flag or tag no other sampled scene has, and pass 2's examples of its 3 heaviest `differ` clusters.
 - **Tags:** the three.js renderer's intended differences without a switch (`tags.ts`, from the `approximate` rows of `features/viewport/three/coverage.ts`), read from each scene's items. A differing pair with no tag is `unexpected` and is reviewed first.
+- **Taken over:** a key whose `Scene` row has `is_legacy` false is served from a committed seed file, not translated, so its pair goes in its own section and out of the review queue.
 - **Re-runs:** captures, diffs and verdicts are append-only JSONL in the output directory, and images are stored by content hash. A verdict holds until either image changes. `capture --targets` limits a run to some targets, and `--missing` skips what the current commits already captured.
 
 Serve math3d-react with frame mode (launch config `math3d-react-frame`), a backend on `:8001` that trusts it (`legacy-audit-api`) and a math3d-next frontend that uses that backend. Write `$D/pass3/config.json` (the CLI prints an example when it's missing), then:

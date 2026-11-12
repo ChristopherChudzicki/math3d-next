@@ -93,3 +93,17 @@ export const restore = (store: Store, composeFile: string) => {
     rows((c) => c.scene ?? c.legacy),
   );
 };
+
+/**
+ * Keys whose Scene row is taken over (`is_legacy` false): a seed file owns its
+ * content, so math3d-next serves it instead of translating the legacy scene.
+ */
+export const takenOver = (composeFile: string, keys: string[]) =>
+  new Set(
+    psql(
+      composeFile,
+      `SELECT key FROM scenes_scene WHERE NOT is_legacy AND key IN (${quoted(keys)})`,
+    )
+      .split("\n")
+      .filter(Boolean),
+  );
