@@ -178,11 +178,25 @@ const pairs = () => {
 };
 
 const review = async () => {
+  const cfg = config();
   const all = await pairs();
   const present = all.filter((p) => p.next);
   fs.writeFileSync(
     store.file("gallery.html"),
-    galleryHtml(present, { showAlike: values.alike }),
+    galleryHtml(present, {
+      showAlike: values.alike,
+      appLinks: [
+        {
+          label: "math3d-react (local)",
+          url: (key) => `${cfg.react.url}/${key}`,
+        },
+        {
+          label: "math3d-next (local)",
+          url: (key) => `${cfg.next.url}/${key}`,
+        },
+        { label: "math3d.org", url: (key) => `https://www.math3d.org/${key}` },
+      ],
+    }),
   );
   const counts: Record<string, Record<string, number>> = {};
   for (const p of present) {

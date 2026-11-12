@@ -23,7 +23,9 @@ const img = (sha: string | undefined, label: string) =>
     ? `<figure><a href="images/${sha}.png" target="_blank"><img loading="lazy" src="images/${sha}.png" alt="${label}"></a><figcaption>${label}</figcaption></figure>`
     : `<figure class="none"><div>no image</div><figcaption>${label}</figcaption></figure>`;
 
-const card = (p: Pair) => {
+export type AppLink = { label: string; url: (key: string) => string };
+
+const card = (p: Pair, appLinks: AppLink[]) => {
   const failure = (c: Pair["react"]) =>
     c && c.status !== "ok" ? `${c.status}${c.error ? `: ${c.error}` : ""}` : "";
   const facts = [
@@ -43,18 +45,18 @@ const card = (p: Pair) => {
   const notes = tagNotes(p.tags)
     .map((n) => `<li>${esc(n)}</li>`)
     .join("");
-  const links = [p.react, p.next]
-    .filter((c) => c)
+  const links = appLinks
     .map(
-      (c) =>
-        `<a href="${esc(c!.url)}" target="_blank">open ${esc(c!.target)}</a>`,
+      (link) =>
+        `<a href="${esc(link.url(p.entry.key))}" target="_blank">${esc(link.label)}</a>`,
     )
     .join(" · ");
   const buttons = VERDICT_KINDS.map(
     (v) => `<button type="button" data-verdict="${v}">${v}</button>`,
   ).join("");
   return `<article data-id="${esc(p.id)}" data-key="${esc(p.entry.key)}" data-target="${esc(p.target)}">
-<p>${facts.join(" · ")} · ${links}</p>
+<p>${facts.join(" · ")}</p>
+<p class="links">${links}</p>
 ${notes ? `<ul class="tags">${notes}</ul>` : ""}
 <div class="row">${img(p.react?.image, "math3d-react")}${img(p.next?.image, esc(p.target))}${img(p.diff?.heatmap, "difference")}</div>
 <p class="judge">${buttons} <input type="text" placeholder="note" size="60"></p>
@@ -102,7 +104,10 @@ paint();
 `;
 
 /** A local review page; it holds scene keys and images, so it stays in db-snapshots. */
-export const galleryHtml = (pairs: Pair[], { showAlike = false } = {}) => {
+export const galleryHtml = (
+  pairs: Pair[],
+  { showAlike = false, appLinks = [] as AppLink[] } = {},
+) => {
   const sections = ROUTE_ORDER.map((route) => {
     const group = pairs
       .filter((p) => p.route === route)
@@ -115,7 +120,7 @@ export const galleryHtml = (pairs: Pair[], { showAlike = false } = {}) => {
     const open = route !== "alike" || showAlike;
     const pending = group.filter((p) => !p.verdict).length;
     return `<details${open ? " open" : ""}><summary><h2>${HEADINGS[route]}: ${group.length} (${pending} without a verdict)</h2></summary>
-${open ? group.map(card).join("\n") : ""}
+${open ? group.map((p) => card(p, appLinks)).join("\n") : ""}
 </details>`;
   }).join("\n");
   return `<!doctype html>
@@ -128,6 +133,7 @@ figure { margin: 0; width: min(32vw, 420px); }
 figure img { width: 100%; border: 1px solid #ddd; }
 figure.none div { aspect-ratio: 4 / 3; background: #eee; display: grid; place-items: center; }
 figcaption { font-size: 12px; color: #555; }
+.links a { margin-right: 12px; font-weight: 600; }
 .tags { margin: 4px 0; color: #555; font-size: 12px; }
 .verdict { background: #eef; padding: 0 4px; }
 .judge button { margin-right: 4px; }
