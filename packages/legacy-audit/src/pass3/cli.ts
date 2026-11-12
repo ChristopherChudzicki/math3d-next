@@ -11,7 +11,13 @@ import { parseArgs } from "node:util";
 import * as access from "./access.ts";
 import { captureAll } from "./capture.ts";
 import { galleryHtml } from "./gallery.ts";
-import { buildPairs, ROUTE_ORDER, VERDICTS, type Verdict } from "./route.ts";
+import {
+  buildPairs,
+  ROUTE_ORDER,
+  VERDICT_KINDS,
+  VERDICTS,
+  type Verdict,
+} from "./route.ts";
 import {
   selectSample,
   summarize,
@@ -47,6 +53,7 @@ const { positionals, values } = parseArgs({
     verdict: { type: "string" },
     note: { type: "string", default: "" },
     by: { type: "string", default: "human" },
+    file: { type: "string" },
   },
 });
 
@@ -222,38 +229,53 @@ const calibrate = async () => {
   }
 };
 
+const isKind = (v: unknown): v is Verdict["verdict"] =>
+  VERDICT_KINDS.includes(v as Verdict["verdict"]);
+
 const verdict = async () => {
   const { target, key } = values;
-  const kinds: Verdict["verdict"][] = [
-    "regression",
-    "intended",
-    "fine",
-    "react_wrong",
-  ];
-  if (
-    !target ||
-    !key ||
-    !kinds.includes(values.verdict as Verdict["verdict"])
-  ) {
+  if (!target || !key || !isKind(values.verdict)) {
     throw new Error(
-      `verdict needs --target, --key and --verdict (${kinds.join("|")})`,
+      `verdict needs --target, --key and --verdict (${VERDICT_KINDS.join("|")})`,
     );
   }
   const pair = (await pairs()).find(
     (p) => p.target === target && p.entry.key === key,
   );
   if (!pair) throw new Error(`No ${target} pair for that key`);
-  const record: Verdict = {
+  store.append(VERDICTS, {
     id: pair.id,
     key,
     target,
-    verdict: values.verdict as Verdict["verdict"],
+    verdict: values.verdict,
     note: values.note,
     by: values.by,
     at: new Date().toISOString(),
-  };
-  store.append(VERDICTS, record);
-  console.log("recorded", record.verdict);
+  } satisfies Verdict);
+  console.log("recorded", values.verdict);
+};
+
+/**
+ * Appends the gallery's downloaded verdicts. One whose pair's images have
+ * changed since it was given is skipped: it judged other screenshots.
+ */
+const importVerdicts = async () => {
+  if (!values.file) throw new Error("import-verdicts needs --file");
+  const given = JSON.parse(fs.readFileSync(values.file, "utf8")) as Omit<
+    Verdict,
+    "by"
+  >[];
+  const current = new Set((await pairs()).map((p) => p.id));
+  let stale = 0;
+  for (const v of given) {
+    if (!isKind(v.verdict)) throw new Error(`Unknown verdict ${v.verdict}`);
+    if (!current.has(v.id)) {
+      stale += 1;
+      continue;
+    }
+    store.append(VERDICTS, { ...v, by: values.by } satisfies Verdict);
+  }
+  console.log(`imported ${given.length - stale}, skipped ${stale} stale`);
 };
 
 const commands: Record<string, () => Promise<void> | void> = {
@@ -263,6 +285,7 @@ const commands: Record<string, () => Promise<void> | void> = {
   review,
   calibrate,
   verdict,
+  "import-verdicts": importVerdicts,
 };
 
 if (!command || !commands[command]) {

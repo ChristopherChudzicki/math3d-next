@@ -1,4 +1,10 @@
-import { ROUTE_ORDER, tagNotes, type Pair, type Route } from "./route.ts";
+import {
+  ROUTE_ORDER,
+  tagNotes,
+  VERDICT_KINDS,
+  type Pair,
+  type Route,
+} from "./route.ts";
 
 const HEADINGS: Record<Route, string> = {
   next_failed: "math3d-next failed to draw (math3d-react drew)",
@@ -37,12 +43,63 @@ const card = (p: Pair) => {
   const notes = tagNotes(p.tags)
     .map((n) => `<li>${esc(n)}</li>`)
     .join("");
-  return `<article>
-<p>${facts.join(" · ")}</p>
+  const links = [p.react, p.next]
+    .filter((c) => c)
+    .map(
+      (c) =>
+        `<a href="${esc(c!.url)}" target="_blank">open ${esc(c!.target)}</a>`,
+    )
+    .join(" · ");
+  const buttons = VERDICT_KINDS.map(
+    (v) => `<button type="button" data-verdict="${v}">${v}</button>`,
+  ).join("");
+  return `<article data-id="${esc(p.id)}" data-key="${esc(p.entry.key)}" data-target="${esc(p.target)}">
+<p>${facts.join(" · ")} · ${links}</p>
 ${notes ? `<ul class="tags">${notes}</ul>` : ""}
 <div class="row">${img(p.react?.image, "math3d-react")}${img(p.next?.image, esc(p.target))}${img(p.diff?.heatmap, "difference")}</div>
+<p class="judge">${buttons} <input type="text" placeholder="note" size="60"></p>
 </article>`;
 };
+
+/**
+ * Verdicts given on the page are kept in localStorage until downloaded as
+ * JSON for `pass3 import-verdicts`.
+ */
+const SCRIPT = `
+const STORE = "pass3-verdicts";
+const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+const save = (v) => { try { localStorage.setItem(STORE, JSON.stringify(v)); } catch {} };
+let given = load();
+const count = document.getElementById("count");
+const paint = () => {
+  document.querySelectorAll("article").forEach((a) => {
+    const v = given[a.dataset.id];
+    a.querySelectorAll("button").forEach((b) => b.classList.toggle("on", !!v && b.dataset.verdict === v.verdict));
+    if (v && document.activeElement !== a.querySelector("input")) a.querySelector("input").value = v.note;
+  });
+  count.textContent = Object.keys(given).length + " verdicts on this page";
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-verdict]");
+  if (!b) return;
+  const a = b.closest("article");
+  given[a.dataset.id] = { id: a.dataset.id, key: a.dataset.key, target: a.dataset.target, verdict: b.dataset.verdict, note: a.querySelector("input").value, at: new Date().toISOString() };
+  save(given); paint();
+});
+document.addEventListener("input", (e) => {
+  const a = e.target.closest("article");
+  if (a && given[a.dataset.id]) { given[a.dataset.id].note = e.target.value; save(given); }
+});
+document.getElementById("download").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(Object.values(given), null, 1)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob); link.download = "verdicts.json"; link.click();
+});
+document.getElementById("clear").addEventListener("click", () => {
+  if (confirm("Forget the verdicts given on this page?")) { given = {}; save(given); paint(); }
+});
+paint();
+`;
 
 /** A local review page; it holds scene keys and images, so it stays in db-snapshots. */
 export const galleryHtml = (pairs: Pair[], { showAlike = false } = {}) => {
@@ -73,10 +130,15 @@ figure.none div { aspect-ratio: 4 / 3; background: #eee; display: grid; place-it
 figcaption { font-size: 12px; color: #555; }
 .tags { margin: 4px 0; color: #555; font-size: 12px; }
 .verdict { background: #eef; padding: 0 4px; }
+.judge button { margin-right: 4px; }
+.judge button.on { background: #0061be; color: #fff; }
+.bar { position: sticky; top: 0; background: #fff; padding: 8px 0; border-bottom: 1px solid #ccc; z-index: 1; }
 summary h2 { display: inline; font-size: 16px; }
 </style></head><body>
 <h1>Pass 3 review</h1>
+<div class="bar"><span id="count"></span> · <button type="button" id="download">Download verdicts.json</button> <button type="button" id="clear">Forget them</button> · then <code>yarn pass3 import-verdicts --file …</code></div>
 ${sections}
+<script>${SCRIPT}</script>
 </body></html>
 `;
 };

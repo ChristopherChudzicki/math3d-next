@@ -28,11 +28,18 @@ export const ROUTE_ORDER: Route[] = [
   "alike",
 ];
 
+export const VERDICT_KINDS = [
+  "regression",
+  "intended",
+  "fine",
+  "react_wrong",
+] as const;
+
 export type Verdict = {
   id: string;
   key: string;
   target: string;
-  verdict: "regression" | "intended" | "fine" | "react_wrong";
+  verdict: (typeof VERDICT_KINDS)[number];
   note: string;
   by: string;
   at: string;

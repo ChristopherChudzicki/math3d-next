@@ -102,10 +102,13 @@ D=$PWD/db-snapshots/legacy-audit
 cd packages/legacy-audit
 yarn pass3 sample --dir $D/pass3 --legacy $D/legacy.jsonl --pass1 $D/pass1 --pass2 $D/pass2
 yarn pass3 capture --dir $D/pass3 --missing
-yarn pass3 review --dir $D/pass3      # writes $D/pass3/gallery.html
+yarn pass3 review --dir $D/pass3      # writes $D/pass3/gallery.html; open it in a browser
+yarn pass3 import-verdicts --dir $D/pass3 --file ~/Downloads/verdicts.json
 yarn pass3 calibrate --dir $D/pass3   # score quantiles of untagged, pass-2-equal pairs
 yarn pass3 verdict --dir $D/pass3 --target next:threejs --key <key> --verdict regression --note "…"
 ```
+
+The gallery keeps verdicts given on the page in the browser until you download them; `verdict` records one from the command line. Verdicts are `regression`, `intended` (an intended difference), `fine` (no visible problem) and `react_wrong` (math3d-next is right).
 
 `capture` records each key's `times_accessed` before its first capture (`access_counts.json`) and restores them when it finishes; `restore-counts` does it by hand after an interrupted run. Capture uses Playwright's full Chromium, which renders on the GPU, because the default headless shell has no WebGPU. Set a target's diff threshold under `thresholds` in `config.json` from `calibrate`'s quantiles.
 
