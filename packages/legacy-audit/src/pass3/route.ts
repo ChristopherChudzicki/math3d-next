@@ -1,3 +1,4 @@
+import { AI_REVIEWS, customId, type AiReview } from "./ai.ts";
 import { CAPTURES, type Capture } from "./capture.ts";
 import { diffImages, type DiffStats } from "./diff.ts";
 import type { SampleEntry } from "./sample.ts";
@@ -63,11 +64,13 @@ export type Pair = {
   next?: Capture;
   diff?: DiffRecord;
   route: Route;
-  /** Intended differences that could apply; only `next:threejs` has any. */
+  /** Intended differences that could apply to this target. */
   tags: Tag[];
   /** Identifies what was reviewed: a verdict holds until this changes. */
   id: string;
   verdict?: Verdict;
+  /** The model's review of these two images. */
+  ai?: AiReview;
 };
 
 /** Second screenshots that differ by more than this mark a capture unstable. */
@@ -161,6 +164,7 @@ export const buildPairs = async (
     );
   const diffs = await ensureDiffs(store, raw);
   const verdicts = store.latest<Verdict>(VERDICTS, (v) => v.id);
+  const reviews = store.latest<AiReview>(AI_REVIEWS, (r) => r.custom_id);
   return raw.map(({ entry, target, react, next }) => {
     const diff =
       react?.image && next?.image
@@ -186,6 +190,7 @@ export const buildPairs = async (
             thresholds[target] ?? DEFAULT_THRESHOLD,
           ),
       verdict: verdicts.get(id),
+      ai: reviews.get(customId(entry.key, id)),
     };
   });
 };

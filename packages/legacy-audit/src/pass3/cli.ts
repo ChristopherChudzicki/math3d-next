@@ -8,7 +8,9 @@
 import * as fs from "node:fs";
 import * as readline from "node:readline";
 import { parseArgs } from "node:util";
+import Anthropic from "@anthropic-ai/sdk";
 import * as access from "./access.ts";
+import { review as aiReview } from "./ai.ts";
 import { captureAll } from "./capture.ts";
 import { galleryHtml } from "./gallery.ts";
 import {
@@ -25,6 +27,7 @@ import {
   type SceneSummary,
 } from "./sample.ts";
 import { Store } from "./store.ts";
+import type { Item } from "./tags.ts";
 import {
   EXAMPLE_CONFIG,
   parseTargets,
@@ -54,6 +57,7 @@ const { positionals, values } = parseArgs({
     note: { type: "string", default: "" },
     by: { type: "string", default: "human" },
     file: { type: "string" },
+    all: { type: "boolean", default: false },
   },
 });
 
@@ -306,6 +310,39 @@ const importVerdicts = async () => {
   console.log(`imported ${given.length - stale}, skipped ${stale} stale`);
 };
 
+/** Model review of `next:threejs` pairs; see the AI review spec. */
+const aiReviewCommand = async () => {
+  if (!values.legacy) throw new Error("ai-review needs --legacy");
+  if (!values.keys && !values.limit && !values.all) {
+    throw new Error("ai-review needs --keys, --limit or --all");
+  }
+  const eligible = (await pairs()).filter(
+    (p) =>
+      p.target === "next:threejs" &&
+      p.route !== "taken_over" &&
+      p.react?.status === "ok" &&
+      p.next?.status === "ok",
+  );
+  const wanted = values.keys ? new Set(values.keys.split(",")) : undefined;
+  let submit = wanted
+    ? eligible.filter((p) => wanted.has(p.entry.key))
+    : eligible.filter((p) => !p.ai);
+  if (values.limit)
+    submit = submit.slice(0, positiveInt("limit", values.limit));
+  const keys = new Set(submit.map((p) => p.entry.key));
+  const items = new Map<string, Item[]>();
+  for await (const legacy of lines(values.legacy)) {
+    if (keys.has(legacy.key)) items.set(legacy.key, legacy.migrated.items);
+  }
+  await aiReview(
+    new Anthropic(),
+    store,
+    eligible,
+    submit.map((pair) => ({ pair, items: items.get(pair.entry.key)! })),
+    { force: !!wanted },
+  );
+};
+
 const commands: Record<string, () => Promise<void> | void> = {
   sample,
   capture,
@@ -314,6 +351,7 @@ const commands: Record<string, () => Promise<void> | void> = {
   calibrate,
   verdict,
   "import-verdicts": importVerdicts,
+  "ai-review": aiReviewCommand,
 };
 
 if (!command || !commands[command]) {

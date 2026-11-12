@@ -1,3 +1,4 @@
+import { AI_VERDICTS } from "./ai.ts";
 import {
   ROUTE_ORDER,
   tagNotes,
@@ -17,6 +18,11 @@ const HEADINGS: Record<Route, string> = {
     "Taken over: math3d-next serves a committed seed scene, not the translation; differences are expected",
   alike: "Alike",
 };
+
+/** Model verdicts in review order; an unreviewed pair sorts after them. */
+const MODEL_ORDER = ["regression", "unsure", "react_wrong", ...AI_VERDICTS];
+const modelRank = (p: Pair) =>
+  p.ai ? MODEL_ORDER.indexOf(p.ai.output.verdict) : MODEL_ORDER.length;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -44,6 +50,9 @@ const card = (p: Pair, appLinks: AppLink[]) => {
       ? `<span class="verdict">${p.verdict.verdict}: ${esc(p.verdict.note)}</span>`
       : "",
   ].filter(Boolean);
+  const model = p.ai
+    ? `<p class="model"><b>model: ${p.ai.output.verdict}</b>${p.ai.output.intended.length ? ` (${p.ai.output.intended.join(", ")})` : ""}${p.ai.output.differences.map((d) => `<br>· ${esc(d)}`).join("")}</p>`
+    : "";
   const notes = tagNotes(p.tags)
     .map((n) => `<li>${esc(n)}</li>`)
     .join("");
@@ -59,6 +68,7 @@ const card = (p: Pair, appLinks: AppLink[]) => {
   return `<article data-id="${esc(p.id)}" data-key="${esc(p.entry.key)}" data-target="${esc(p.target)}">
 <p>${facts.join(" · ")}</p>
 <p class="links">${links}</p>
+${model}
 ${notes ? `<ul class="tags">${notes}</ul>` : ""}
 <div class="row">${img(p.react?.image, "math3d-react")}${img(p.next?.image, esc(p.target))}${img(p.diff?.heatmap, "difference")}</div>
 <p class="judge">${buttons} <input type="text" placeholder="note" size="60"></p>
@@ -116,6 +126,7 @@ export const galleryHtml = (
       .sort(
         (a, b) =>
           Number(!!a.verdict) - Number(!!b.verdict) ||
+          modelRank(a) - modelRank(b) ||
           b.entry.weight - a.entry.weight,
       );
     if (!group.length) return "";
@@ -138,6 +149,7 @@ figcaption { font-size: 12px; color: #555; }
 .links a { margin-right: 12px; font-weight: 600; }
 .tags { margin: 4px 0; color: #555; font-size: 12px; }
 .verdict { background: #eef; padding: 0 4px; }
+.model { background: #fff6e0; padding: 4px; margin: 4px 0; }
 .judge button { margin-right: 4px; }
 .judge button.on { background: #0061be; color: #fff; }
 .bar { position: sticky; top: 0; background: #fff; padding: 8px 0; border-bottom: 1px solid #ccc; z-index: 1; }

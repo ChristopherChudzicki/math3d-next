@@ -19,6 +19,7 @@
     "pass3": "node src/pass3/cli.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
     "@math3d/custom-mathjs": "workspace:^",
     "@math3d/mathitem-configs": "workspace:^",
     "@math3d/mathscope": "workspace:^",
