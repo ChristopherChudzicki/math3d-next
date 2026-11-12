@@ -23,7 +23,7 @@ const img = (sha: string | undefined, label: string) =>
     ? `<figure><a href="images/${sha}.png" target="_blank"><img loading="lazy" src="images/${sha}.png" alt="${label}"></a><figcaption>${label}</figcaption></figure>`
     : `<figure class="none"><div>no image</div><figcaption>${label}</figcaption></figure>`;
 
-export type AppLink = { label: string; url: (key: string) => string };
+export type AppLink = { label: string; url: (pair: Pair) => string };
 
 const card = (p: Pair, appLinks: AppLink[]) => {
   const failure = (c: Pair["react"]) =>
@@ -48,7 +48,7 @@ const card = (p: Pair, appLinks: AppLink[]) => {
   const links = appLinks
     .map(
       (link) =>
-        `<a href="${esc(link.url(p.entry.key))}" target="_blank">${esc(link.label)}</a>`,
+        `<a href="${esc(link.url(p))}" target="_blank">${esc(link.label)}</a>`,
     )
     .join(" · ");
   const buttons = VERDICT_KINDS.map(

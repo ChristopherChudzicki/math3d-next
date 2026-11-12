@@ -4,6 +4,8 @@ export type App = "react" | "next";
 
 export type Target = {
   app: App;
+  /** Query string of the capture, which the editor route also honours. */
+  query: string;
   path: (key: string) => string;
   /** Matches once the scene is drawn and settled. */
   ready: string;
@@ -15,6 +17,7 @@ const NEXT_SCENE = '[data-testid="scene"]';
 
 const nextTarget = (query: string): Target => ({
   app: "next",
+  query,
   path: (key) => `/app/frame/${encodeURIComponent(key)}?${query}`,
   ready: `${NEXT_SCENE}[data-scene-ready="true"]`,
   error: `${NEXT_SCENE}[data-scene-error]`,
@@ -28,6 +31,7 @@ const nextTarget = (query: string): Target => ({
 export const TARGETS: Record<string, Target> = {
   react: {
     app: "react",
+    query: "",
     path: (key) => `/${encodeURIComponent(key)}?frame`,
     ready: '#mathbox[data-scene-ready="true"]',
     error: '#mathbox[data-scene-error="true"]',

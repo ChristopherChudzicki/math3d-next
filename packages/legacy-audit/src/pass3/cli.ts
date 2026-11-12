@@ -188,13 +188,17 @@ const review = async () => {
       appLinks: [
         {
           label: "math3d-react (local)",
-          url: (key) => `${cfg.react.url}/${key}`,
+          url: (p) => `${cfg.react.url}/${p.entry.key}`,
         },
         {
-          label: "math3d-next (local)",
-          url: (key) => `${cfg.next.url}/${key}`,
+          label: "math3d-next (local, as captured)",
+          url: (p) =>
+            `${cfg.next.url}/${p.entry.key}?${TARGETS[p.target].query}`,
         },
-        { label: "math3d.org", url: (key) => `https://www.math3d.org/${key}` },
+        {
+          label: "math3d.org",
+          url: (p) => `https://www.math3d.org/${p.entry.key}`,
+        },
       ],
     }),
   );
