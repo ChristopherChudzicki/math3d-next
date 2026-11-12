@@ -90,11 +90,11 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
 
 Pass 3 screenshots a sample of scenes in math3d-react (`/<key>?frame`) and math3d-next (`/app/frame/<key>?renderer=…`), diffs each math3d-next target against math3d-react, and routes the pairs for review. The diff only orders the queue; a reviewer decides. Code: `packages/legacy-audit/src/pass3/`.
 
-- **Targets:** `react` (the baseline), `next:threejs` (by default; captured with `?oit=0&gloss=0`, which switch off its intended differences that have a switch) and `next:mathbox` (opt-in).
+- **Targets:** `react` (the baseline), `next:threejs` (by default; with order-independent transparency and glossy shading on, as math3d-next will ship) and `next:mathbox` (opt-in).
 - **Sample** (`sample.json`): the 200 most-viewed scenes, 300 drawn at random (seeded), the most-viewed scene for any item type, type pair, pass-1 flag or tag no other sampled scene has, and pass 2's examples of its 3 heaviest `differ` clusters.
 - **Tags** (`tags.ts`), read from each scene's items:
 
-  - the three.js renderer's intended differences without a switch (from the `approximate` rows of `features/viewport/three/coverage.ts`);
+  - the three.js renderer's intended differences (the `approximate` rows of `features/viewport/three/coverage.ts`, plus order-independent transparency and glossy shading);
   - math3d-react bugs that math3d-next doesn't copy, for every target.
 
   A differing pair with no tag is `unexpected` and is reviewed first.

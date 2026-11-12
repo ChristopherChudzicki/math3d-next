@@ -25,8 +25,8 @@ const nextTarget = (query: string): Target => ({
 
 /**
  * `react` is the baseline every other target is compared against.
- * `next:threejs` switches off the intended differences that have a switch
- * (order-independent transparency, glossy shading).
+ * `next:threejs` keeps order-independent transparency and glossy shading on,
+ * as math3d-next will ship.
  */
 export const TARGETS: Record<string, Target> = {
   react: {
@@ -36,7 +36,7 @@ export const TARGETS: Record<string, Target> = {
     ready: '#mathbox[data-scene-ready="true"]',
     error: '#mathbox[data-scene-error="true"]',
   },
-  "next:threejs": nextTarget("renderer=threejs&oit=0&gloss=0"),
+  "next:threejs": nextTarget("renderer=threejs"),
   "next:mathbox": nextTarget("renderer=mathbox"),
 };
 

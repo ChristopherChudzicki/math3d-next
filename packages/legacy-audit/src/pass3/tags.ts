@@ -1,7 +1,8 @@
 /**
  * Intended-difference tags, read from a scene's migrated items: which of the
  * three.js renderer's deliberate differences from MathBox (the `approximate`
- * rows of packages/app/src/features/viewport/three/coverage.ts), and which
+ * rows of packages/app/src/features/viewport/three/coverage.ts, plus
+ * order-independent transparency and glossy shading), and which
  * math3d-react bugs math3d-next doesn't copy, could apply to it. Both lists
  * live on the pass-3 witan task.
  *
@@ -26,6 +27,10 @@ const RENDERER_TAGS = {
     "Orthographic is a true orthographic camera; MathBox's is a dolly, and there any zBias wins outright.",
   axis_style:
     "Axis ticks take the axis's opacity, zBias and zIndex; MathBox draws them opaque at zBias and zIndex 0.",
+  order_independent_transparency:
+    "Translucent graphics blend order-independently; MathBox blends them in draw order, so where they overlap (themselves or each other) the colours differ.",
+  glossy_shading:
+    "Shaded surfaces have a specular highlight; MathBox lights them matte.",
   surface_gridlines:
     "Surface gridlines follow the surface (zBias + 5 and its zIndex); MathBox's stay at zBias 5 and zIndex 0, so a surface with zBias above 5 or zIndex 1 or more hides its own gridlines there.",
 } as const;
@@ -58,6 +63,8 @@ const GRIDDED_SURFACES = new Set([
   "EXPLICIT_SURFACE_POLAR",
   "PARAMETRIC_SURFACE",
 ]);
+
+const SHADED_SURFACES = new Set([...GRIDDED_SURFACES, "IMPLICIT_SURFACE"]);
 
 /** The number a property's LaTeX spells, or null if it isn't a plain number. */
 export const literal = (value: unknown): number | null => {
@@ -169,6 +176,12 @@ export const tagsFor = (
       continue;
     }
     if (!mayBeVisible(item)) continue;
+    if (p.opacity !== undefined && mayDiffer(p.opacity, 1)) {
+      tags.add("order_independent_transparency");
+    }
+    if (SHADED_SURFACES.has(item.type) && p.shaded !== "false") {
+      tags.add("glossy_shading");
+    }
     if (item.type === "IMPLICIT_SURFACE") {
       tags.add("implicit_surface");
       if (mayDiffer(p.opacity, 1)) tags.add("translucent_implicit_surface");

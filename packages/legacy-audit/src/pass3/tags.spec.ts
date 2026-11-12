@@ -10,6 +10,7 @@ const item = (type: string, properties: Item["properties"] = {}): Item => ({
     zBias: "0",
     zIndex: "0",
     labelVisible: "true",
+    shaded: "false",
     ...properties,
   },
 });
@@ -50,14 +51,24 @@ describe("tagsFor", () => {
     expect(tagsFor([item("IMPLICIT_SURFACE")])).toEqual(["implicit_surface"]);
     expect(tagsFor([item("IMPLICIT_SURFACE", { opacity: "0.5" })])).toEqual([
       "implicit_surface",
+      "order_independent_transparency",
       "translucent_implicit_surface",
+    ]);
+  });
+
+  it("tags translucent graphics and shaded surfaces", () => {
+    expect(tagsFor([item("POINT", { opacity: "0.5" })])).toEqual([
+      "order_independent_transparency",
+    ]);
+    expect(tagsFor([item("EXPLICIT_SURFACE", { shaded: "true" })])).toEqual([
+      "glossy_shading",
     ]);
   });
 
   it.each([{ opacity: "0.5" }, { zBias: "1" }, { zIndex: "2" }])(
     "tags an axis styled with %o",
     (style) => {
-      expect(tagsFor([item("AXIS", style)])).toEqual(["axis_style"]);
+      expect(tagsFor([item("AXIS", style)])).toContain("axis_style");
     },
   );
 
@@ -164,20 +175,20 @@ describe("translucent_tie_order", () => {
 
   it("tags equal-opacity surfaces the two apps order differently", () => {
     const items = [surface("1", "0.5"), surface("2", "0.5")];
-    expect(tagsFor(items, { order: { main: ["f"], f: ["1", "2"] } })).toEqual([
+    expect(tagsFor(items, { order: { main: ["f"], f: ["1", "2"] } })).toContain(
       "translucent_tie_order",
-    ]);
+    );
   });
 
   it("skips ties both apps order alike, and unequal or opaque surfaces", () => {
     const tree = { main: ["f"], f: ["2", "1"] };
     expect(
       tagsFor([surface("1", "0.5"), surface("2", "0.5")], { order: tree }),
-    ).toEqual([]);
+    ).not.toContain("translucent_tie_order");
     const reversed = { main: ["f"], f: ["1", "2"] };
     expect(
       tagsFor([surface("1", "0.5"), surface("2", "0.6")], { order: reversed }),
-    ).toEqual([]);
+    ).not.toContain("translucent_tie_order");
     expect(
       tagsFor([surface("1", "1"), surface("2", "1")], { order: reversed }),
     ).toEqual([]);
