@@ -32,7 +32,7 @@ const RENDERER_TAGS = {
   glossy_shading:
     "Shaded surfaces have a specular highlight; MathBox lights them matte.",
   surface_gridlines:
-    "Surface gridlines follow the surface (zBias + 5 and its zIndex); MathBox's stay at zBias 5 and zIndex 0, so a surface with zBias above 5 or zIndex 1 or more hides its own gridlines there.",
+    "Surface gridlines are drawn by the surface's own shader: a line is the lit surface color, darkened on a light-colored surface and lightened on a dark-colored one, so it stays visible however the surface is shaded. MathBox draws them in one flat color (a darker tint of the surface, grey on a color map) that can vanish into the shading, at zBias 5 and zIndex 0 whatever the surface's.",
 } as const;
 
 /**
@@ -78,12 +78,6 @@ export const literal = (value: unknown): number | null => {
 /** Whether a property could hold a value other than `expected`. */
 const mayDiffer = (value: unknown, expected: number) =>
   literal(value) !== expected;
-
-/** Whether a property could hold a value `test` accepts. */
-const mayBe = (value: unknown, test: (n: number) => boolean) => {
-  const n = literal(value);
-  return n === null || test(n);
-};
 
 const mayBeVisible = (item: Item) =>
   item.properties.visible !== false ||
@@ -199,7 +193,9 @@ export const tagsFor = (
     }
     if (
       GRIDDED_SURFACES.has(item.type) &&
-      (mayBe(p.zBias, (n) => n > 5) || mayBe(p.zIndex, (n) => n >= 1))
+      mayDiffer(p.gridOpacity, 0) &&
+      mayDiffer(p.gridWidth, 0) &&
+      (mayDiffer(p.grid1, 0) || mayDiffer(p.grid2, 0))
     ) {
       tags.add("surface_gridlines");
     }

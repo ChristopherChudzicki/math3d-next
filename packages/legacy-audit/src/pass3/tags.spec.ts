@@ -11,6 +11,7 @@ const item = (type: string, properties: Item["properties"] = {}): Item => ({
     zIndex: "0",
     labelVisible: "true",
     shaded: "false",
+    gridOpacity: "0",
     ...properties,
   },
 });
@@ -72,14 +73,19 @@ describe("tagsFor", () => {
     },
   );
 
-  it("tags a surface whose zBias exceeds 5 or zIndex is at least 1", () => {
-    expect(tagsFor([item("PARAMETRIC_SURFACE", { zBias: "5" })])).toEqual([]);
-    expect(tagsFor([item("PARAMETRIC_SURFACE", { zBias: "6" })])).toEqual([
-      "surface_gridlines",
-    ]);
-    expect(tagsFor([item("EXPLICIT_SURFACE", { zIndex: "1" })])).toEqual([
-      "surface_gridlines",
-    ]);
+  it("tags a surface whose gridlines may be visible", () => {
+    expect(
+      tagsFor([item("PARAMETRIC_SURFACE", { gridOpacity: "0.5" })]),
+    ).toEqual(["surface_gridlines"]);
+    expect(
+      tagsFor([
+        item("PARAMETRIC_SURFACE", {
+          gridOpacity: "0.5",
+          grid1: "0",
+          grid2: "0",
+        }),
+      ]),
+    ).toEqual([]);
   });
 
   it("tags a property that isn't a plain number, since it may apply", () => {
