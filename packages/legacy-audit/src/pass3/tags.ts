@@ -20,7 +20,7 @@ export type Item = {
 /** Apply to the three.js target only. */
 const RENDERER_TAGS = {
   implicit_surface:
-    "Implicit surfaces have smooth normals (MathBox lights each triangle flat), and `samples` is capped at 128 cells per axis (MathBox draws nothing above 5400 triangles).",
+    "Implicit surfaces have smooth normals (MathBox lights each triangle flat), and `samples` is capped at 128 cells per axis (MathBox draws nothing above 5400 triangles). MathBox can march one cell past the domain's max on each axis, so where the domain clips the surface it reaches up to 1/samples of the range further in +x, +y and +z; three.js stops at the domain.",
   translucent_implicit_surface:
     "A translucent closed implicit surface shows its far side through its near side; MathBox does only when lhs − rhs is negative outside the surface.",
   orthographic_camera:
