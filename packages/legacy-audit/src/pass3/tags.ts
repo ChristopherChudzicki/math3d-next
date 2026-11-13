@@ -48,6 +48,8 @@ const EVERY_TARGET_TAGS = {
     "math3d-react always draws axis labels: its `labelVisible` handler selects `label.label`, a class the axis label lacks. math3d-next hides them.",
   translucent_tie_order:
     "Translucent graphics of equal opacity: math3d-react draws them in id order, math3d-next in reverse tree order (store/scene/state/selectors.ts). With order-independent transparency on, the order doesn't matter.",
+  real_root:
+    "A negative base to a power within rounding of p/q, q odd and below 100, takes its real root in math3d-next ((-8)^(1/3) = -2). math3d-react gets a complex value it doesn't draw, so there a graph stops where the base turns negative.",
 } as const;
 
 export const TAGS = { ...RENDERER_TAGS, ...EVERY_TARGET_TAGS };
@@ -137,19 +139,23 @@ const tiesReorder = (items: Item[], order: Record<string, string[]>) => {
 /**
  * `legacy` is the stored math3d-react items by id; math3d-next's translation
  * drops calculated visibility with a blank expression, so only it records one.
- * `order` is the migrated scene's `item_order`.
+ * `order` is the migrated scene's `item_order`. `realRoot` says whether pass
+ * 2's replay found a value that real roots change; items alone can't say.
  */
 export const tagsFor = (
   items: Item[],
   {
     legacy = {},
     order = {},
+    realRoot = false,
   }: {
     legacy?: Record<string, { useCalculatedVisibility?: boolean }>;
     order?: Record<string, string[]>;
+    realRoot?: boolean;
   } = {},
 ): Tag[] => {
   const tags = new Set<Tag>();
+  if (realRoot) tags.add("real_root");
   if (tiesReorder(items, order)) tags.add("translucent_tie_order");
   const axes = new Map(
     items

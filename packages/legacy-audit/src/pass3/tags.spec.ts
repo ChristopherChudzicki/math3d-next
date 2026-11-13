@@ -42,6 +42,12 @@ describe("tagsFor", () => {
     ).toEqual([]);
   });
 
+  it("tags real roots only when told, since items can't show them", () => {
+    expect(tagsFor([item("EXPLICIT_SURFACE")], { realRoot: true })).toEqual([
+      "real_root",
+    ]);
+  });
+
   it("tags an orthographic camera", () => {
     expect(tagsFor([item("CAMERA", { isOrthographic: "true" })])).toEqual([
       "orthographic_camera",

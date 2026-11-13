@@ -35,11 +35,13 @@ export const summarize = (
   pass2:
     | { verdict: string; clusters?: string[]; pairs?: unknown[] }
     | undefined,
+  realRoot = false,
 ): SceneSummary => {
   const items = legacy.migrated?.items ?? [];
   const tags = tagsFor(items, {
     legacy: legacy.dehydrated?.mathGraphics,
     order: legacy.migrated?.item_order,
+    realRoot,
   });
   const types = new Set(items.map((item) => item.type));
   types.delete("FOLDER");

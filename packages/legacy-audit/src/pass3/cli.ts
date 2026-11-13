@@ -42,6 +42,7 @@ const { positionals, values } = parseArgs({
     legacy: { type: "string" },
     pass1: { type: "string" },
     pass2: { type: "string" },
+    "real-root": { type: "string" },
     top: { type: "string", default: "200" },
     random: { type: "string", default: "300" },
     seed: { type: "string", default: "1" },
@@ -114,6 +115,12 @@ const sample = async () => {
   const examples = JSON.parse(
     fs.readFileSync(`${values.pass2}/examples.json`, "utf8"),
   );
+  // The real-pow replay's changed_keys.json: every scene with a changed value.
+  const realRoot = new Set<string>(
+    values["real-root"]
+      ? JSON.parse(fs.readFileSync(values["real-root"], "utf8")).any_changed
+      : [],
+  );
   const scenes: SceneSummary[] = [];
   for await (const legacy of lines(values.legacy)) {
     scenes.push(
@@ -121,6 +128,7 @@ const sample = async () => {
         legacy,
         pass1.get(legacy.key)?.flags ?? [],
         pass2.get(legacy.key),
+        realRoot.has(legacy.key),
       ),
     );
   }

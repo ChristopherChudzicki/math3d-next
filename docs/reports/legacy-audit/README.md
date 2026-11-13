@@ -107,7 +107,8 @@ Serve math3d-react with frame mode (launch config `math3d-react-frame`), a backe
 ```bash
 D=$PWD/db-snapshots/legacy-audit
 cd packages/legacy-audit
-yarn pass3 sample --dir $D/pass3 --legacy $D/legacy.jsonl --pass1 $D/pass1 --pass2 $D/pass2
+yarn pass3 sample --dir $D/pass3 --legacy $D/legacy.jsonl --pass1 $D/pass1 --pass2 $D/pass2 \
+  --real-root $D/real-pow/changed_keys.json   # scenes real roots change, for the `real_root` tag
 yarn pass3 capture --dir $D/pass3 --missing
 yarn pass3 review --dir $D/pass3      # writes $D/pass3/gallery.html; open it in a browser
 yarn pass3 import-verdicts --dir $D/pass3 --file ~/Downloads/verdicts.json
