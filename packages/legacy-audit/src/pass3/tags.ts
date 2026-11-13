@@ -28,7 +28,7 @@ const RENDERER_TAGS = {
   axis_style:
     "Axis ticks take the axis's opacity, zBias and zIndex; MathBox draws them opaque at zBias and zIndex 0.",
   order_independent_transparency:
-    "Translucent graphics blend order-independently; MathBox blends them in draw order, so where they overlap (themselves or each other) the colours differ.",
+    "Translucent graphics blend order-independently; MathBox blends them in draw order, so where they overlap (themselves or each other) the colours differ. MathBox's depth writes can also hide a farther translucent surface behind a nearer one, so what lies behind both shows through only the nearer one; order-independently it shows through both, more faintly.",
   glossy_shading:
     "Shaded surfaces have a specular highlight; MathBox lights them matte.",
   surface_gridlines:
