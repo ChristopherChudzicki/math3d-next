@@ -8,7 +8,7 @@ Claude Opus 5.5 judges each `next:threejs` pair: is math3d-next's render (order-
 
 - Capture with OIT and gloss on (`?renderer=threejs`), which will be the defaults. The pixel diff then differs almost everywhere, so the model judges instead.
 - Scenes are public, so sending screenshots to the API is fine. Keys still stay out of GitHub.
-- The three math3d-react bugs (`react_color_range`, `react_blank_visibility`, `react_axis_label`) are intended differences.
+- The two math3d-react bugs (`react_color_range`, `react_axis_label`) are intended differences.
 
 ## One request per pair
 

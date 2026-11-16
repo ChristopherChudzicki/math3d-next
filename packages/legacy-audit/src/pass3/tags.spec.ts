@@ -146,37 +146,6 @@ describe("tagsFor", () => {
       ).toEqual([]);
     });
   });
-
-  describe("react_blank_visibility", () => {
-    const blank = { useCalculatedVisibility: true };
-
-    it("tags a blank-visibility item shown differently than on load", () => {
-      expect(
-        tagsFor([{ ...item("GRID", { visible: false }), id: "grid-xy" }], {
-          legacy: { "grid-xy": blank },
-        }),
-      ).toEqual(["react_blank_visibility"]);
-      expect(
-        tagsFor([item("POINT", { visible: false })], {
-          legacy: { "1": blank },
-        }),
-      ).toEqual(["react_blank_visibility"]);
-    });
-
-    it("skips one shown as on load, or not blank", () => {
-      expect(
-        tagsFor([{ ...item("GRID", { visible: false }), id: "grid-yz" }], {
-          legacy: { "grid-yz": blank },
-        }),
-      ).toEqual([]);
-      expect(
-        tagsFor(
-          [item("POINT", { visible: false, useCalculatedVisibility: true })],
-          { legacy: { "1": blank } },
-        ),
-      ).toEqual([]);
-    });
-  });
 });
 
 describe("translucent_tie_order", () => {

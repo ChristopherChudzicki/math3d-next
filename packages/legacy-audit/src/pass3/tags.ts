@@ -42,8 +42,6 @@ const RENDERER_TAGS = {
 const EVERY_TARGET_TAGS = {
   react_color_range:
     "math3d-react normalises a gradient's X, Y, Z over [-5, 5]: it reads the axis range when the surface mounts, before the axes apply theirs. math3d-next uses the axis range.",
-  react_blank_visibility:
-    "Calculated visibility with a blank expression: math3d-react ignores the saved `visible` on load (it draws the item, or a fixed axis or grid as the default scene has it). math3d-next follows `visible`.",
   react_axis_label:
     "math3d-react always draws axis labels: its `labelVisible` handler selects `label.label`, a class the axis label lacks. math3d-next hides them.",
   translucent_tie_order:
@@ -87,16 +85,6 @@ const mayBeVisible = (item: Item) =>
 
 const GRADIENTS = new Set(["rainbow", "bluered", "temperature"]);
 
-/** math3d-react's default scene's fixed items, by id: whether each is shown. */
-const DEFAULT_SCENE_VISIBLE: Record<string, boolean> = {
-  "axis-x": true,
-  "axis-y": true,
-  "axis-z": true,
-  "grid-xy": true,
-  "grid-yz": false,
-  "grid-zx": false,
-};
-
 /** The axes (x, y, z) a translated colorExpr rescales. */
 const rescaledAxes = (colorExpr: unknown) => {
   const rhs = (colorExpr as { rhs?: unknown } | undefined)?.rhs;
@@ -137,19 +125,15 @@ const tiesReorder = (items: Item[], order: Record<string, string[]>) => {
 };
 
 /**
- * `legacy` is the stored math3d-react items by id; math3d-next's translation
- * drops calculated visibility with a blank expression, so only it records one.
  * `order` is the migrated scene's `item_order`. `realRoot` says whether pass
  * 2's replay found a value that real roots change; items alone can't say.
  */
 export const tagsFor = (
   items: Item[],
   {
-    legacy = {},
     order = {},
     realRoot = false,
   }: {
-    legacy?: Record<string, { useCalculatedVisibility?: boolean }>;
     order?: Record<string, string[]>;
     realRoot?: boolean;
   } = {},
@@ -164,13 +148,6 @@ export const tagsFor = (
   );
   for (const item of items) {
     const p = item.properties;
-    if (
-      legacy[item.id]?.useCalculatedVisibility === true &&
-      p.useCalculatedVisibility !== true &&
-      p.visible !== (DEFAULT_SCENE_VISIBLE[item.id] ?? true)
-    ) {
-      tags.add("react_blank_visibility");
-    }
     if (item.type === "CAMERA") {
       if (p.isOrthographic !== "false") tags.add("orthographic_camera");
       continue;
