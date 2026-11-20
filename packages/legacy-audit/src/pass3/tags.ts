@@ -33,6 +33,8 @@ const RENDERER_TAGS = {
     "Shaded surfaces have a specular highlight; MathBox lights them matte.",
   surface_gridlines:
     "Surface gridlines are drawn by the surface's own shader: a line is the lit surface color, darkened on a light-colored surface and lightened on a dark-colored one, so it stays visible however the surface is shaded. MathBox draws them in one flat color (a darker tint of the surface, grey on a color map) that can vanish into the shading, at zBias 5 and zIndex 0 whatever the surface's.",
+  color_map_per_pixel:
+    "A gradient color map is looked up per pixel, so between samples a surface shows the map's own colors (a Rainbow ramp reaches pure green) and a mod(…, 1) wrap stays sharp. MathBox blends the samples' RGB colors, which cuts across the map: duller, muddier colors on a coarse grid. Where a value without an outer mod jumps between neighbouring samples, three.js blends as MathBox does.",
 } as const;
 
 /**
@@ -48,6 +50,10 @@ const EVERY_TARGET_TAGS = {
     "Translucent graphics of equal opacity: math3d-react draws them in id order, math3d-next in reverse tree order (store/scene/state/selectors.ts). With order-independent transparency on, the order doesn't matter.",
   real_root:
     "A negative base to a power within rounding of p/q, q odd and below 100, takes its real root in math3d-next ((-8)^(1/3) = -2). math3d-react gets a complex value it doesn't draw, so there a graph stops where the base turns negative.",
+  gradient_clamp:
+    "A Temperature or Blue to Red color value outside [0, 1] takes the gradient's end color in math3d-next. math3d-react wraps Temperature's hue (setHSL(0.666(1 − t)), so it cycles every 1.5) and passes Blue to Red's channels through unclamped, which MathBox draws pink above 1. Legacy Rainbow is wrapped in mod(…, 1) by the translator and matches.",
+  react_unparenthesized_call:
+    "A function applied without parentheses (\\sin x) is an error in math3d-react, which then draws the item with that property's default (an explicit surface draws x^2 − y^2). math3d-next reads \\sin x as sin(x); \\sin 2x is an error in both.",
 } as const;
 
 export const TAGS = { ...RENDERER_TAGS, ...EVERY_TARGET_TAGS };
@@ -92,6 +98,41 @@ const rescaledAxes = (colorExpr: unknown) => {
   return [...rhs.matchAll(/\\operatorname\{rescale\}_([xyz])/g)].map(
     (m) => m[1],
   );
+};
+
+/** Whether a color expression's body is wholly one `mod(g, 1)` call. */
+const wrapsAtOne = (colorExpr: unknown) => {
+  const rhs = (colorExpr as { rhs?: unknown } | undefined)?.rhs;
+  if (typeof rhs !== "string") return false;
+  const text = rhs.replace(/\\left|\\right|\\ |\s/g, "");
+  const open = /^(\\operatorname\{mod\}|mod)\(/.exec(text)?.[0].length;
+  if (!open) return false;
+  let depth = 1;
+  let lastComma = -1;
+  for (let i = open; i < text.length; i += 1) {
+    if ("([{".includes(text[i])) depth += 1;
+    if (")]}".includes(text[i])) depth -= 1;
+    if (depth === 1 && text[i] === ",") lastComma = i;
+    if (depth === 0) {
+      return i === text.length - 1 && text.slice(lastComma + 1, i) === "1";
+    }
+  }
+  return false;
+};
+
+/** A one-argument function command followed by a factor, not a parenthesis. */
+const NAME =
+  "(?:(?:arc)?(?:sin|cos|tan|sec|csc|cot)h?|ln|log|exp|abs|norm|sign|floor|ceil)";
+const UNPARENTHESIZED_CALL = new RegExp(
+  String.raw`\\(?:operatorname\{${NAME}\}|${NAME}(?![A-Za-z]))(?:\s|\\ )*(?:[A-Za-z0-9.]|\\(?!left|right|cdot|times|\s))`,
+);
+
+const strings = (value: unknown): string[] => {
+  if (typeof value === "string") return [value];
+  if (value && typeof value === "object") {
+    return Object.values(value).flatMap(strings);
+  }
+  return [];
 };
 
 /**
@@ -191,6 +232,15 @@ export const tagsFor = (
       })
     ) {
       tags.add("react_color_range");
+    }
+    if (GRIDDED_SURFACES.has(item.type) && GRADIENTS.has(String(p.color))) {
+      tags.add("color_map_per_pixel");
+      if (p.color !== "rainbow" && !wrapsAtOne(p.colorExpr)) {
+        tags.add("gradient_clamp");
+      }
+    }
+    if (strings(p).some((s) => UNPARENTHESIZED_CALL.test(s))) {
+      tags.add("react_unparenthesized_call");
     }
   }
   return [...tags].sort();

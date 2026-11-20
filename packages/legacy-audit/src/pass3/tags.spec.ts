@@ -127,14 +127,18 @@ describe("tagsFor", () => {
     const z = "mod(\\operatorname{rescale}_z\\left(z\\right), 1)";
 
     it("tags a gradient over an axis whose range isn't [-5, 5]", () => {
-      expect(tagsFor([surface(z), zAxis("-5", "+20")])).toEqual([
+      expect(tagsFor([surface(z), zAxis("-5", "+20")])).toContain(
         "react_color_range",
-      ]);
+      );
     });
 
     it("skips [-5, 5], other axes and solid colours", () => {
-      expect(tagsFor([surface(z), zAxis("-5", "+5")])).toEqual([]);
-      expect(tagsFor([surface("u"), zAxis("-5", "+20")])).toEqual([]);
+      expect(tagsFor([surface(z), zAxis("-5", "+5")])).not.toContain(
+        "react_color_range",
+      );
+      expect(tagsFor([surface("u"), zAxis("-5", "+20")])).not.toContain(
+        "react_color_range",
+      );
       expect(
         tagsFor([
           item("PARAMETRIC_SURFACE", {
@@ -146,6 +150,46 @@ describe("tagsFor", () => {
       ).toEqual([]);
     });
   });
+});
+
+describe("color maps", () => {
+  const surface = (color: string, rhs: string) =>
+    item("EXPLICIT_SURFACE", { color, colorExpr: { rhs } });
+
+  it("tags every gradient as looked up per pixel, and no solid colour", () => {
+    expect(tagsFor([surface("rainbow", "Z")])).toEqual(["color_map_per_pixel"]);
+    expect(tagsFor([surface("#3090ff", "Z")])).toEqual([]);
+  });
+
+  it("tags a Temperature or Blue to Red value that may leave [0, 1]", () => {
+    expect(tagsFor([surface("temperature", "2Z")])).toContain("gradient_clamp");
+    expect(
+      tagsFor([surface("bluered", "\\operatorname{mod}\\left(Z,\\ 1\\right)")]),
+    ).not.toContain("gradient_clamp");
+    expect(tagsFor([surface("bluered", "mod(Z, 1) + mod(Y, 1)")])).toContain(
+      "gradient_clamp",
+    );
+  });
+});
+
+describe("react_unparenthesized_call", () => {
+  it.each(["\\sin x", "2\\cos\\ \\theta", "\\operatorname{abs}y"])(
+    "tags %s",
+    (expr) => {
+      expect(
+        tagsFor([item("EXPLICIT_SURFACE", { expr: { rhs: expr } })]),
+      ).toEqual(["react_unparenthesized_call"]);
+    },
+  );
+
+  it.each(["\\sin\\left(x\\right)", "\\sin^2\\left(x\\right)", "\\sinh(x)"])(
+    "skips %s",
+    (expr) => {
+      expect(
+        tagsFor([item("EXPLICIT_SURFACE", { expr: { rhs: expr } })]),
+      ).toEqual([]);
+    },
+  );
 });
 
 describe("translucent_tie_order", () => {
