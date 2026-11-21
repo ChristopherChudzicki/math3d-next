@@ -10,7 +10,7 @@ import * as readline from "node:readline";
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
 import * as access from "./access.ts";
-import { review as aiReview } from "./ai.ts";
+import { PROMPT_HASH, review as aiReview } from "./ai.ts";
 import { captureAll } from "./capture.ts";
 import { galleryHtml } from "./gallery.ts";
 import {
@@ -334,7 +334,7 @@ const aiReviewCommand = async () => {
   const wanted = values.keys ? new Set(values.keys.split(",")) : undefined;
   let submit = wanted
     ? eligible.filter((p) => wanted.has(p.entry.key))
-    : eligible.filter((p) => !p.ai);
+    : eligible.filter((p) => p.ai?.prompt !== PROMPT_HASH);
   if (values.limit)
     submit = submit.slice(0, positiveInt("limit", values.limit));
   const keys = new Set(submit.map((p) => p.entry.key));

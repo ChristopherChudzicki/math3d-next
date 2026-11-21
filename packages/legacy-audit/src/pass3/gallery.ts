@@ -19,10 +19,23 @@ const HEADINGS: Record<Route, string> = {
   alike: "Alike",
 };
 
-/** Model verdicts in review order; an unreviewed pair sorts after them. */
-const MODEL_ORDER = ["regression", "unsure", "react_wrong", ...AI_VERDICTS];
-const modelRank = (p: Pair) =>
-  p.ai ? MODEL_ORDER.indexOf(p.ai.output.verdict) : MODEL_ORDER.length;
+/**
+ * Model verdicts in review order, with any other verdict that found
+ * math3d-next worse ("worse") after "unsure"; an unreviewed pair sorts last.
+ */
+const MODEL_ORDER = [
+  "regression",
+  "unsure",
+  "worse",
+  "react_wrong",
+  ...AI_VERDICTS,
+];
+const modelRank = (p: Pair) => {
+  if (!p.ai) return MODEL_ORDER.length;
+  const { verdict, worse = [] } = p.ai.output;
+  const rank = MODEL_ORDER.indexOf(verdict);
+  return worse.length ? Math.min(rank, MODEL_ORDER.indexOf("worse")) : rank;
+};
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -51,7 +64,7 @@ const card = (p: Pair, appLinks: AppLink[]) => {
       : "",
   ].filter(Boolean);
   const model = p.ai
-    ? `<p class="model"><b>model: ${p.ai.output.verdict}</b>${p.ai.output.intended.length ? ` (${p.ai.output.intended.join(", ")})` : ""}${p.ai.output.differences.map((d) => `<br>· ${esc(d)}`).join("")}</p>`
+    ? `<p class="model"><b>model: ${p.ai.output.verdict}</b>${p.ai.output.intended.length ? ` (${p.ai.output.intended.join(", ")})` : ""}${p.ai.output.differences.map((d) => `<br>· ${esc(d)}`).join("")}${(p.ai.output.worse ?? []).map((d) => `<br>· <b>worse:</b> ${esc(d)}`).join("")}</p>`
     : "";
   const notes = tagNotes(p.tags)
     .map((n) => `<li>${esc(n)}</li>`)

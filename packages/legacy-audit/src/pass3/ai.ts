@@ -30,6 +30,8 @@ export type AiOutput = {
   verdict: (typeof AI_VERDICTS)[number];
   intended: Tag[];
   differences: string[];
+  /** Where math3d-next looks worse, intended or not; absent before it was asked. */
+  worse?: string[];
 };
 
 export type AiReview = {
@@ -78,7 +80,9 @@ Verdicts:
 - react_wrong: math3d-react draws something wrong and math3d-next draws it right.
 - unsure: the images can't settle it.
 
-"differences": one sentence per notable difference that "intended" doesn't explain, saying what each app shows. Empty when there is none.`;
+"differences": one sentence per notable difference that "intended" doesn't explain, saying what each app shows. Empty when there is none.
+
+"worse": one sentence per place where math3d-next is worse than math3d-react for a person reading the math, including where an intended difference explains it: an intended difference can still be a step back. Empty when math3d-next is as good or better everywhere.`;
 
 export const PROMPT_HASH = sha256(SYSTEM).slice(0, 12);
 
@@ -91,8 +95,9 @@ const SCHEMA = {
       items: { type: "string", enum: Object.keys(TAGS) },
     },
     differences: { type: "array", items: { type: "string" } },
+    worse: { type: "array", items: { type: "string" } },
   },
-  required: ["verdict", "intended", "differences"],
+  required: ["verdict", "intended", "differences", "worse"],
   additionalProperties: false,
 };
 
@@ -177,9 +182,9 @@ export const costOf = (usage: Anthropic.Usage) =>
 
 /**
  * Stores the results of every ended, uncollected batch (matched against
- * `all`), then submits the pairs of `submit` that are neither reviewed nor in
- * a pending batch (all of them when `force`), waits for that batch and stores
- * it.
+ * `all`), then submits the pairs of `submit` that are neither reviewed under
+ * this prompt nor in a pending batch (all of them when `force`), waits for
+ * that batch and stores it.
  */
 export const review = async (
   client: Anthropic,
@@ -232,7 +237,10 @@ export const review = async (
   const reviewed = store.latest<AiReview>(AI_REVIEWS, (r) => r.custom_id);
   const todo = submit
     .map((p) => ({ ...p, id: customId(p.pair.entry.key, p.pair.id) }))
-    .filter(({ id }) => !pending.has(id) && (force || !reviewed.has(id)));
+    .filter(
+      ({ id }) =>
+        !pending.has(id) && (force || reviewed.get(id)?.prompt !== PROMPT_HASH),
+    );
   if (!todo.length) {
     log(`nothing to submit (${pending.size} pending)`);
     return;
