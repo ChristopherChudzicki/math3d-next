@@ -48,6 +48,21 @@ describe("tagsFor", () => {
     ]);
   });
 
+  it("tags a computed camera over axes other than [-5, 5]", () => {
+    const camera = item("CAMERA", {
+      isOrthographic: "false",
+      useRelative: "false",
+    });
+    const axes = (zMax: string) =>
+      ["x", "y", "z"].map((axis) =>
+        item("AXIS", { axis, min: "-5", max: axis === "z" ? zMax : "5" }),
+      );
+    expect(tagsFor([camera, ...axes("15")])).toContain("react_computed_camera");
+    expect(tagsFor([camera, ...axes("5")])).not.toContain(
+      "react_computed_camera",
+    );
+  });
+
   it("tags an orthographic camera", () => {
     expect(tagsFor([item("CAMERA", { isOrthographic: "true" })])).toEqual([
       "orthographic_camera",

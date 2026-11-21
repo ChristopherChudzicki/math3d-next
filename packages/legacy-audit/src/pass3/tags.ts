@@ -44,6 +44,8 @@ const RENDERER_TAGS = {
 const EVERY_TARGET_TAGS = {
   react_color_range:
     "math3d-react normalises a gradient's X, Y, Z over [-5, 5]: it reads the axis range when the surface mounts, before the axes apply theirs. math3d-next uses the axis range.",
+  react_computed_camera:
+    "math3d-react aims a computed camera (its target is an expression) through the axis range when the camera mounts, before the axes apply theirs, so with axes other than [-5, 5] it looks at the wrong point (MathBoxComponents.js toRelativeCoords). math3d-next uses the axis range, framing the scene as its author set it up.",
   react_axis_label:
     "math3d-react always draws axis labels: its `labelVisible` handler selects `label.label`, a class the axis label lacks. math3d-next hides them.",
   translucent_tie_order:
@@ -191,6 +193,13 @@ export const tagsFor = (
     const p = item.properties;
     if (item.type === "CAMERA") {
       if (p.isOrthographic !== "false") tags.add("orthographic_camera");
+      const nonDefaultAxes = ["x", "y", "z"].some((axis) => {
+        const range = axes.get(axis);
+        return !range || mayDiffer(range.min, -5) || mayDiffer(range.max, 5);
+      });
+      if (p.useRelative === "false" && nonDefaultAxes) {
+        tags.add("react_computed_camera");
+      }
       continue;
     }
     if (!mayBeVisible(item)) continue;
