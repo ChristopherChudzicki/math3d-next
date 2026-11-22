@@ -187,6 +187,16 @@ describe("color maps", () => {
   });
 });
 
+describe("sample_cap", () => {
+  it("tags a count at its kind's cap, which a higher legacy count becomes", () => {
+    expect(tagsFor([item("VECTOR_FIELD", { samples3: "128" })])).toEqual([
+      "sample_cap",
+    ]);
+    expect(tagsFor([item("VECTOR_FIELD", { samples3: "127" })])).toEqual([]);
+    expect(tagsFor([item("POINT", { samples1: "999999" })])).toEqual([]);
+  });
+});
+
 describe("react_unparenthesized_call", () => {
   it.each(["\\sin x", "2\\cos\\ \\theta", "\\operatorname{abs}y"])(
     "tags %s",

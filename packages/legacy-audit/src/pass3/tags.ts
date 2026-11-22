@@ -20,7 +20,7 @@ export type Item = {
 /** Apply to the three.js target only. */
 const RENDERER_TAGS = {
   implicit_surface:
-    "Implicit surfaces have smooth normals (MathBox lights each triangle flat), and `samples` is capped at 128 cells per axis (MathBox draws nothing above 5400 triangles). MathBox can march one cell past the domain's max on each axis, so where the domain clips the surface it reaches up to 1/samples of the range further in +x, +y and +z; three.js stops at the domain.",
+    "Implicit surfaces have smooth normals (MathBox lights each triangle flat) and draw at any sample count up to the cap (MathBox draws nothing above 5400 triangles). MathBox can march one cell past the domain's max on each axis, so where the domain clips the surface it reaches up to 1/samples of the range further in +x, +y and +z; three.js stops at the domain.",
   translucent_implicit_surface:
     "A translucent closed implicit surface shows its far side through its near side; MathBox does only when lhs − rhs is negative outside the surface.",
   orthographic_camera:
@@ -52,6 +52,8 @@ const EVERY_TARGET_TAGS = {
     "Translucent graphics of equal opacity: math3d-react draws them in id order, math3d-next in reverse tree order (store/scene/state/selectors.ts). With order-independent transparency on, the order doesn't matter.",
   real_root:
     "A negative base to a power within rounding of p/q, q odd and below 100, takes its real root in math3d-next ((-8)^(1/3) = -2). math3d-react gets a complex value it doesn't draw, so there a graph stops where the base turns negative.",
+  sample_cap:
+    "A literal sample count above math3d-next's cap for its kind (curves 16,384; surfaces 1024 per side; implicit surfaces 192 and vector fields 128 per axis) is translated to the cap, so the item draws more coarsely than math3d-react drew it, or draws where MathBox drew nothing.",
   gradient_clamp:
     "A Temperature or Blue to Red color value outside [0, 1] takes the gradient's end color in math3d-next. math3d-react wraps Temperature's hue (setHSL(0.666(1 − t)), so it cycles every 1.5) and passes Blue to Red's channels through unclamped, which MathBox draws pink above 1. Legacy Rainbow is wrapped in mod(…, 1) by the translator and matches.",
   react_unparenthesized_call:
@@ -90,6 +92,16 @@ const mayDiffer = (value: unknown, expected: number) =>
 const mayBeVisible = (item: Item) =>
   item.properties.visible !== false ||
   item.properties.useCalculatedVisibility === true;
+
+/** math3d-next's largest sample count per item kind (mathitem-configs `MAX_SAMPLES`). */
+const SAMPLE_CAPS: Record<string, number> = {
+  PARAMETRIC_CURVE: 16384,
+  EXPLICIT_SURFACE: 1024,
+  EXPLICIT_SURFACE_POLAR: 1024,
+  PARAMETRIC_SURFACE: 1024,
+  IMPLICIT_SURFACE: 192,
+  VECTOR_FIELD: 128,
+};
 
 const GRADIENTS = new Set(["rainbow", "bluered", "temperature"]);
 
@@ -247,6 +259,14 @@ export const tagsFor = (
       if (p.color !== "rainbow" && !wrapsAtOne(p.colorExpr)) {
         tags.add("gradient_clamp");
       }
+    }
+    // The translator lowers a count above the cap to the cap.
+    if (
+      ["samples", "samples1", "samples2", "samples3"].some(
+        (f) => (literal(p[f]) ?? 0) >= SAMPLE_CAPS[item.type],
+      )
+    ) {
+      tags.add("sample_cap");
     }
     if (strings(p).some((s) => UNPARENTHESIZED_CALL.test(s))) {
       tags.add("react_unparenthesized_call");
