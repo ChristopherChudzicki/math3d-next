@@ -374,13 +374,13 @@ it("leaves og:image AND both alts at the static defaults for a titled scene when
 });
 
 it.each([
-  ["a path no route matches", "/app/nope", undefined],
-  ["a missing scene", "/abc123", { detail: "Not Found" }],
-  ["a rewritten scene", "/abc123", { title: "My Torus" }],
-])(
+  ["a path no route matches", "/app/nope", null],
+  ["a missing scene", "/abc123", [404, { detail: "Not Found" }]],
+  ["a rewritten scene", "/abc123", [200, { title: "My Torus" }]],
+] as const)(
   "keeps the shell's Content-Security-Policy on %s",
-  async (_label, path, body) => {
-    stubMeta({ status: body && "detail" in body ? 404 : 200 }, body);
+  async (_label, path, lookup) => {
+    if (lookup) stubMeta({ status: lookup[0] }, lookup[1]);
     const res = await call(path, makeEnv());
     expect(res.headers.get("content-security-policy")).toBe(SHELL_CSP);
   },
