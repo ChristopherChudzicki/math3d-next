@@ -1,5 +1,5 @@
-import { test, expect } from "vitest";
-import { http, HttpResponse } from "msw";
+import { test, expect, onTestFinished, vi } from "vitest";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "@math3d/mock-api/node";
 import { seedDb } from "@math3d/mock-api";
 import {
@@ -13,6 +13,7 @@ import {
   within,
 } from "@/test_util";
 import { navigateTo } from "@/test_util/routerTesting";
+import { MY_SCENES_PAGE_SIZE } from "./constants";
 
 const ME_LIST = "*/v1/me/scenes/";
 // The drawer's 672px width, spelled out so a wrong unit or width in
@@ -49,6 +50,118 @@ const chooseAction = async (title: string, action: string) => {
   );
   await user.click(await screen.findByRole("menuitem", { name: action }));
 };
+
+/**
+ * Replaces the setup's silent IntersectionObserver. Like a real one, each
+ * observer reports whether its target is in view when it starts observing;
+ * `reachEnd` brings every target into view, as scrolling to the end would.
+ */
+const stubIntersection = () => {
+  let inView = false;
+  const notifiers = new Set<() => void>();
+  const silent = globalThis.IntersectionObserver;
+  onTestFinished(() => {
+    vi.stubGlobal("IntersectionObserver", silent);
+  });
+  vi.stubGlobal(
+    "IntersectionObserver",
+    function IntersectionObserverMock(callback: IntersectionObserverCallback) {
+      let notify = () => {};
+      return {
+        observe: (target: Element) => {
+          notify = () =>
+            callback(
+              [{ isIntersecting: inView, target } as IntersectionObserverEntry],
+              {} as IntersectionObserver,
+            );
+          notifiers.add(notify);
+          notify();
+        },
+        unobserve() {},
+        disconnect: () => notifiers.delete(notify),
+      };
+    },
+  );
+  return {
+    reachEnd: () =>
+      act(() => {
+        inView = true;
+        notifiers.forEach((notify) => notify());
+      }),
+  };
+};
+
+const PAGE_SIZE = MY_SCENES_PAGE_SIZE;
+const titles = (n: number) =>
+  Array.from({ length: n }, (_, i) => `Scene ${i + 1}`);
+
+test("pages keep loading while the end of the list stays in view", async () => {
+  const { reachEnd } = stubIntersection();
+  const { owner } = seedScenes(titles(2 * PAGE_SIZE + 1));
+  await openMyScenes(owner);
+  await screen.findByRole("link", { name: `Scene ${PAGE_SIZE}` });
+  expect(
+    screen.queryByRole("link", { name: `Scene ${PAGE_SIZE + 1}` }),
+  ).toBeNull();
+
+  reachEnd();
+
+  expect(
+    await screen.findByRole("link", { name: `Scene ${2 * PAGE_SIZE + 1}` }),
+  ).toBeInTheDocument();
+});
+
+test("a failed next page waits for Retry loading more", async () => {
+  const { reachEnd } = stubIntersection();
+  const { owner } = seedScenes(titles(PAGE_SIZE + 1));
+  let failing = true;
+  let nextPageRequests = 0;
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.use(
+    http.get(ME_LIST, async ({ request }) => {
+      if (!Number(new URL(request.url).searchParams.get("offset"))) {
+        return undefined;
+      }
+      nextPageRequests += 1;
+      if (!failing) {
+        await released;
+        return undefined;
+      }
+      // Slow enough that the list renders while it fetches, as on a network.
+      await delay(20);
+      return HttpResponse.json({ detail: "boom" }, { status: 500 });
+    }),
+  );
+  await openMyScenes(owner);
+  await screen.findByRole("link", { name: `Scene ${PAGE_SIZE}` });
+
+  reachEnd();
+  const retry = await screen.findByRole("button", {
+    name: "Retry loading more",
+  });
+  // Time for an unwanted automatic retry or two, with the end still in view.
+  await act(() => delay(100));
+  expect(nextPageRequests).toBe(1);
+
+  failing = false;
+  await user.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-disabled", "true"));
+  expect(retry).toHaveFocus();
+  expect(
+    screen.queryByRole("progressbar", { name: "Loading more scenes" }),
+  ).toBeNull();
+
+  act(() => release());
+  expect(
+    await screen.findByRole("link", { name: `Scene ${PAGE_SIZE + 1}` }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Retry loading more" }),
+  ).toBeNull();
+});
 
 test("a slow filter response keeps the current results, and the field keeps focus", async () => {
   const { owner } = seedScenes(["Alpha", "Beta"]);

@@ -57,6 +57,11 @@ class MyScenes {
     return this.root.getByRole(role, { name });
   }
 
+  /** Every scene card in the list. */
+  items(): Locator {
+    return this.root.getByRole("listitem");
+  }
+
   sceneItem(title: string): MySceneItem {
     return new MySceneItem(this.page, title);
   }

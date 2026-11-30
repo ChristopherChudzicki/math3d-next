@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import InfiniteScroll from "react-infinite-scroll-component";
 import {
   MiniScene,
   useDestroyScene,
@@ -15,6 +14,7 @@ import archiveIcon from "@iconify-icons/lucide/archive";
 import archiveRestore from "@iconify-icons/lucide/archive-restore";
 import trash2 from "@iconify-icons/lucide/trash-2";
 import Button from "@/ui/Button";
+import RetryButton from "@/ui/Button/RetryButton";
 import Checkbox from "@/ui/Checkbox";
 import { Drawer } from "@/ui/Drawer";
 import IconButton from "@/ui/IconButton";
@@ -33,7 +33,7 @@ import { ListType } from "@/services/overlays/search";
 import DeleteSceneDialog from "./DeleteSceneDialog";
 import LoadFailed from "./LoadFailed";
 import SceneCard from "./SceneCard/SceneCard";
-import { cardTitle } from "./constants";
+import { MY_SCENES_PAGE_SIZE, cardTitle } from "./constants";
 import useSceneLinks from "./useSceneLinks";
 import styles from "./ScenesList.module.css";
 
@@ -101,7 +101,7 @@ const MyScenesList: React.FC = () => {
     [],
   );
   const query = useInfiniteScenesMe({
-    limit: 50,
+    limit: MY_SCENES_PAGE_SIZE,
     title: filterValue,
     archived: includeArchived ? undefined : false,
   });
@@ -128,6 +128,25 @@ const MyScenesList: React.FC = () => {
   useEffect(() => {
     if (query.isFetchingNextPage) announce("Loading more scenes…");
   }, [query.isFetchingNextPage]);
+
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+  // Not during any fetch: fetchNextPage cancels a refetch already in flight.
+  // An observer's first callback reports the current state, so re-arming when
+  // the list changes loads again if the sentinel never left view.
+  const canLoadMore =
+    query.hasNextPage && !query.isFetchNextPageError && !query.isFetching;
+  const { fetchNextPage } = query;
+  useEffect(() => {
+    if (!canLoadMore || !sentinel) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.at(-1)?.isIntersecting) fetchNextPage();
+      },
+      { root: sentinel.closest(`#${SCROLL_ID}`), rootMargin: "0px 0px 50%" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [canLoadMore, fetchNextPage, items.length, sentinel]);
 
   const handleFilterChange: React.ChangeEventHandler<HTMLInputElement> = (
     e,
@@ -235,16 +254,7 @@ const MyScenesList: React.FC = () => {
       );
     }
     return (
-      <InfiniteScroll
-        dataLength={items.length}
-        hasMore={query.hasNextPage && !query.isFetchNextPageError}
-        next={query.fetchNextPage}
-        loader={<LoadingSpinner label="Loading more scenes" />}
-        scrollableTarget={SCROLL_ID}
-        // The library's inner overflow: auto would nest a second scroller
-        // and clip card hover shadows at the grid's edges.
-        style={{ overflow: "visible" }}
-      >
+      <>
         <ul role="list" className={styles.grid}>
           {items.map((item) => (
             <SceneCard
@@ -292,14 +302,21 @@ const MyScenesList: React.FC = () => {
             />
           ))}
         </ul>
+        <div ref={setSentinel} />
+        {query.isFetchingNextPage && !query.isFetchNextPageError ? (
+          <LoadingSpinner label="Loading more scenes" />
+        ) : null}
         {query.isFetchNextPageError ? (
           <div className={styles.more}>
-            <Button size="sm" onClick={() => query.fetchNextPage()}>
-              Retry loading more
-            </Button>
+            <RetryButton
+              size="sm"
+              label="Retry loading more"
+              retrying={query.isFetchingNextPage}
+              onClick={() => query.fetchNextPage()}
+            />
           </div>
         ) : null}
-      </InfiniteScroll>
+      </>
     );
   };
 
