@@ -128,26 +128,24 @@ const MyScenesList: React.FC = () => {
     if (query.isFetchingNextPage) announce("Loading more scenes…");
   }, [query.isFetchingNextPage]);
 
-  // Observers report only changes after their first callback; re-arming when
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+  // Not during any fetch: fetchNextPage cancels a refetch already in flight.
+  // An observer's first callback reports the current state, so re-arming when
   // the list changes loads again if the sentinel never left view.
-  const sentinel = useRef<HTMLDivElement>(null);
   const canLoadMore =
-    query.hasNextPage &&
-    !query.isFetchNextPageError &&
-    !query.isFetchingNextPage;
+    query.hasNextPage && !query.isFetchNextPageError && !query.isFetching;
   const { fetchNextPage } = query;
   useEffect(() => {
-    const target = sentinel.current;
-    if (!canLoadMore || !target) return undefined;
+    if (!canLoadMore || !sentinel) return undefined;
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) fetchNextPage();
+      (entries) => {
+        if (entries.at(-1)?.isIntersecting) fetchNextPage();
       },
-      { root: target.closest(`#${SCROLL_ID}`), rootMargin: "0px 0px 50%" },
+      { root: sentinel.closest(`#${SCROLL_ID}`), rootMargin: "0px 0px 50%" },
     );
-    observer.observe(target);
+    observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [canLoadMore, fetchNextPage, items.length]);
+  }, [canLoadMore, fetchNextPage, items.length, sentinel]);
 
   const handleFilterChange: React.ChangeEventHandler<HTMLInputElement> = (
     e,
@@ -303,13 +301,17 @@ const MyScenesList: React.FC = () => {
             />
           ))}
         </ul>
-        <div ref={sentinel} />
-        {query.isFetchingNextPage ? (
+        <div ref={setSentinel} />
+        {query.isFetchingNextPage && !query.isFetchNextPageError ? (
           <LoadingSpinner label="Loading more scenes" />
         ) : null}
         {query.isFetchNextPageError ? (
           <div className={styles.more}>
-            <Button size="sm" onClick={() => query.fetchNextPage()}>
+            <Button
+              size="sm"
+              loading={query.isFetchingNextPage}
+              onClick={() => query.fetchNextPage()}
+            >
               Retry loading more
             </Button>
           </div>

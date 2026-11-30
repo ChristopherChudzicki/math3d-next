@@ -1,5 +1,5 @@
 import { test, expect, vi } from "vitest";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "@math3d/mock-api/node";
 import { seedDb } from "@math3d/mock-api";
 import {
@@ -50,37 +50,38 @@ const chooseAction = async (title: string, action: string) => {
   await user.click(await screen.findByRole("menuitem", { name: action }));
 };
 
-type Observed = { callback: IntersectionObserverCallback; target?: Element };
-
 /**
- * Replaces the setup's silent IntersectionObserver; `reachEnd` reports every
- * observed element in view, as scrolling to the end of the list would.
+ * Replaces the setup's silent IntersectionObserver. Like a real one, each
+ * observer reports whether its target is in view when it starts observing;
+ * `reachEnd` brings every target into view, as scrolling to the end would.
  */
 const stubIntersection = () => {
-  const live = new Set<Observed>();
+  let inView = false;
+  const notifiers = new Set<() => void>();
   vi.stubGlobal(
     "IntersectionObserver",
     function IntersectionObserverMock(callback: IntersectionObserverCallback) {
-      const observed: Observed = { callback };
-      live.add(observed);
+      let notify = () => {};
       return {
         observe: (target: Element) => {
-          observed.target = target;
+          notify = () =>
+            callback(
+              [{ isIntersecting: inView, target } as IntersectionObserverEntry],
+              {} as IntersectionObserver,
+            );
+          notifiers.add(notify);
+          notify();
         },
         unobserve() {},
-        disconnect: () => live.delete(observed),
+        disconnect: () => notifiers.delete(notify),
       };
     },
   );
   return {
     reachEnd: () =>
       act(() => {
-        live.forEach(({ callback, target }) =>
-          callback(
-            [{ isIntersecting: true, target } as IntersectionObserverEntry],
-            {} as IntersectionObserver,
-          ),
-        );
+        inView = true;
+        notifiers.forEach((notify) => notify());
       }),
   };
 };
@@ -89,9 +90,9 @@ const PAGE_SIZE = 50;
 const titles = (n: number) =>
   Array.from({ length: n }, (_, i) => `Scene ${i + 1}`);
 
-test("reaching the end of the list loads the next page", async () => {
+test("reaching the end of the list loads pages until the end leaves view", async () => {
   const { reachEnd } = stubIntersection();
-  const { owner } = seedScenes(titles(PAGE_SIZE + 1));
+  const { owner } = seedScenes(titles(2 * PAGE_SIZE + 1));
   await openMyScenes(owner);
   await screen.findByRole("link", { name: `Scene ${PAGE_SIZE}` });
   expect(
@@ -101,20 +102,24 @@ test("reaching the end of the list loads the next page", async () => {
   reachEnd();
 
   expect(
-    await screen.findByRole("link", { name: `Scene ${PAGE_SIZE + 1}` }),
+    await screen.findByRole("link", { name: `Scene ${2 * PAGE_SIZE + 1}` }),
   ).toBeInTheDocument();
 });
 
-test("a failed next page offers Retry loading more", async () => {
+test("a failed next page waits for Retry loading more", async () => {
   const { reachEnd } = stubIntersection();
   const { owner } = seedScenes(titles(PAGE_SIZE + 1));
-  let failed = false;
+  let failing = true;
+  let nextPageRequests = 0;
   server.use(
-    http.get(ME_LIST, ({ request }) => {
-      if (failed || !Number(new URL(request.url).searchParams.get("offset"))) {
+    http.get(ME_LIST, async ({ request }) => {
+      if (!Number(new URL(request.url).searchParams.get("offset"))) {
         return undefined;
       }
-      failed = true;
+      nextPageRequests += 1;
+      // Slow enough that the list renders while it fetches, as on a network.
+      await delay(20);
+      if (!failing) return undefined;
       return HttpResponse.json({ detail: "boom" }, { status: 500 });
     }),
   );
@@ -122,9 +127,15 @@ test("a failed next page offers Retry loading more", async () => {
   await screen.findByRole("link", { name: `Scene ${PAGE_SIZE}` });
 
   reachEnd();
-  await user.click(
-    await screen.findByRole("button", { name: "Retry loading more" }),
-  );
+  const retry = await screen.findByRole("button", {
+    name: "Retry loading more",
+  });
+  // Time for an unwanted automatic retry or two, with the end still in view.
+  await act(() => delay(100));
+  expect(nextPageRequests).toBe(1);
+
+  failing = false;
+  await user.click(retry);
 
   expect(
     await screen.findByRole("link", { name: `Scene ${PAGE_SIZE + 1}` }),

@@ -64,12 +64,12 @@ vi.mock("@math3d/renderer-three", async () => {
  * that use ResizeObserver for resize side effects are exercised manually in
  * a real browser instead.
  */
-function ResizeObserverMock() {
+function SilentObserverMock() {
   return { observe() {}, unobserve() {}, disconnect() {} };
 }
-vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+vi.stubGlobal("ResizeObserver", SilentObserverMock);
 /** JSDOM has no IntersectionObserver either; this one never reports. */
-vi.stubGlobal("IntersectionObserver", ResizeObserverMock);
+vi.stubGlobal("IntersectionObserver", SilentObserverMock);
 
 /**
  * The router calls `scrollTo` to restore scroll and `scrollIntoView` for a
