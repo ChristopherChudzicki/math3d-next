@@ -117,6 +117,9 @@ test("a failed next page waits for Retry loading more", async () => {
   let failing = true;
   let nextPageRequests = 0;
   let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   server.use(
     http.get(ME_LIST, async ({ request }) => {
       if (!Number(new URL(request.url).searchParams.get("offset"))) {
@@ -124,9 +127,7 @@ test("a failed next page waits for Retry loading more", async () => {
       }
       nextPageRequests += 1;
       if (!failing) {
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
+        await released;
         return undefined;
       }
       // Slow enough that the list renders while it fetches, as on a network.

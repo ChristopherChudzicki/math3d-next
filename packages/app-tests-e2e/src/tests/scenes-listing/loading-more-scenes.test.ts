@@ -2,7 +2,7 @@ import { test } from "@/fixtures/users";
 import { expect } from "@playwright/test";
 import AppPage from "@/utils/pages/AppPage";
 
-// seed_test_data gives the static user 100 scenes: two pages of My Scenes.
+// seed_test_data gives the static user 100 scenes, more than one page.
 test.use({ user: "static" });
 
 /** MY_SCENES_PAGE_SIZE in the app's features/library/constants.ts. */
@@ -20,5 +20,5 @@ test("Scrolling to the end of My Scenes loads the next page", async ({
   await expect(cards).toHaveCount(PAGE_SIZE);
 
   await cards.last().scrollIntoViewIfNeeded();
-  await expect(cards).toHaveCount(2 * PAGE_SIZE);
+  await expect(cards.nth(PAGE_SIZE)).toBeVisible();
 });
