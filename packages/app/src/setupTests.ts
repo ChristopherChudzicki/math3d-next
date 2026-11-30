@@ -70,15 +70,9 @@ function ResizeObserverMock() {
 vi.stubGlobal("ResizeObserver", ResizeObserverMock);
 
 /**
- * JSDOM does not implement PointerEvent, and Base UI's Switch forwards its
- * clicks to a hidden input as constructed PointerEvents, using only fields
- * MouseEvent also has.
- */
-vi.stubGlobal("PointerEvent", MouseEvent);
-
-/**
- * JSDOM implements neither; the router calls `scrollTo` to restore scroll and
- * `scrollIntoView` for a URL's hash.
+ * The router calls `scrollTo` to restore scroll and `scrollIntoView` for a
+ * URL's hash. JSDOM lacks `scrollIntoView`, and its `scrollTo` prints "Not
+ * implemented" on every call.
  */
 vi.stubGlobal("scrollTo", () => {});
 Element.prototype.scrollIntoView ??= () => {};
