@@ -59,16 +59,14 @@ vi.mock("@math3d/renderer-three", async () => {
 });
 
 /**
- * JSDOM does not implement ResizeObserver. A no-op stand-in is enough for
- * tests: layout dimensions aren't meaningful in JSDOM anyway, so components
- * that use ResizeObserver for resize side effects are exercised manually in
- * a real browser instead.
+ * JSDOM implements neither ResizeObserver nor IntersectionObserver. A stand-in
+ * that never reports is enough: JSDOM has no layout, so what these observe is
+ * exercised in a real browser, or by a spec that stubs its own observer.
  */
 function SilentObserverMock() {
   return { observe() {}, unobserve() {}, disconnect() {} };
 }
 vi.stubGlobal("ResizeObserver", SilentObserverMock);
-/** JSDOM has no IntersectionObserver either; this one never reports. */
 vi.stubGlobal("IntersectionObserver", SilentObserverMock);
 
 /**

@@ -1,4 +1,4 @@
-import { test, expect, vi } from "vitest";
+import { test, expect, onTestFinished, vi } from "vitest";
 import { delay, http, HttpResponse } from "msw";
 import { server } from "@math3d/mock-api/node";
 import { seedDb } from "@math3d/mock-api";
@@ -13,6 +13,7 @@ import {
   within,
 } from "@/test_util";
 import { navigateTo } from "@/test_util/routerTesting";
+import { MY_SCENES_PAGE_SIZE } from "./constants";
 
 const ME_LIST = "*/v1/me/scenes/";
 // The drawer's 672px width, spelled out so a wrong unit or width in
@@ -58,6 +59,10 @@ const chooseAction = async (title: string, action: string) => {
 const stubIntersection = () => {
   let inView = false;
   const notifiers = new Set<() => void>();
+  const silent = globalThis.IntersectionObserver;
+  onTestFinished(() => {
+    vi.stubGlobal("IntersectionObserver", silent);
+  });
   vi.stubGlobal(
     "IntersectionObserver",
     function IntersectionObserverMock(callback: IntersectionObserverCallback) {
@@ -86,11 +91,11 @@ const stubIntersection = () => {
   };
 };
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = MY_SCENES_PAGE_SIZE;
 const titles = (n: number) =>
   Array.from({ length: n }, (_, i) => `Scene ${i + 1}`);
 
-test("reaching the end of the list loads pages until the end leaves view", async () => {
+test("pages keep loading while the end of the list stays in view", async () => {
   const { reachEnd } = stubIntersection();
   const { owner } = seedScenes(titles(2 * PAGE_SIZE + 1));
   await openMyScenes(owner);
@@ -111,15 +116,21 @@ test("a failed next page waits for Retry loading more", async () => {
   const { owner } = seedScenes(titles(PAGE_SIZE + 1));
   let failing = true;
   let nextPageRequests = 0;
+  let release = () => {};
   server.use(
     http.get(ME_LIST, async ({ request }) => {
       if (!Number(new URL(request.url).searchParams.get("offset"))) {
         return undefined;
       }
       nextPageRequests += 1;
+      if (!failing) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return undefined;
+      }
       // Slow enough that the list renders while it fetches, as on a network.
       await delay(20);
-      if (!failing) return undefined;
       return HttpResponse.json({ detail: "boom" }, { status: 500 });
     }),
   );
@@ -136,7 +147,13 @@ test("a failed next page waits for Retry loading more", async () => {
 
   failing = false;
   await user.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-disabled", "true"));
+  expect(retry).toHaveFocus();
+  expect(
+    screen.queryByRole("progressbar", { name: "Loading more scenes" }),
+  ).toBeNull();
 
+  act(() => release());
   expect(
     await screen.findByRole("link", { name: `Scene ${PAGE_SIZE + 1}` }),
   ).toBeInTheDocument();

@@ -14,6 +14,7 @@ import archiveIcon from "@iconify-icons/lucide/archive";
 import archiveRestore from "@iconify-icons/lucide/archive-restore";
 import trash2 from "@iconify-icons/lucide/trash-2";
 import Button from "@/ui/Button";
+import RetryButton from "@/ui/Button/RetryButton";
 import Checkbox from "@/ui/Checkbox";
 import { Drawer } from "@/ui/Drawer";
 import IconButton from "@/ui/IconButton";
@@ -32,7 +33,7 @@ import { ListType } from "@/services/overlays/search";
 import DeleteSceneDialog from "./DeleteSceneDialog";
 import LoadFailed from "./LoadFailed";
 import SceneCard from "./SceneCard/SceneCard";
-import { cardTitle } from "./constants";
+import { MY_SCENES_PAGE_SIZE, cardTitle } from "./constants";
 import useSceneLinks from "./useSceneLinks";
 import styles from "./ScenesList.module.css";
 
@@ -100,7 +101,7 @@ const MyScenesList: React.FC = () => {
     [],
   );
   const query = useInfiniteScenesMe({
-    limit: 50,
+    limit: MY_SCENES_PAGE_SIZE,
     title: filterValue,
     archived: includeArchived ? undefined : false,
   });
@@ -307,13 +308,12 @@ const MyScenesList: React.FC = () => {
         ) : null}
         {query.isFetchNextPageError ? (
           <div className={styles.more}>
-            <Button
+            <RetryButton
               size="sm"
-              loading={query.isFetchingNextPage}
+              label="Retry loading more"
+              retrying={query.isFetchingNextPage}
               onClick={() => query.fetchNextPage()}
-            >
-              Retry loading more
-            </Button>
+            />
           </div>
         ) : null}
       </>
