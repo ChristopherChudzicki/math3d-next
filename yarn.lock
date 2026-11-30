@@ -4723,7 +4723,6 @@ __metadata:
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.56.1"
-    react-infinite-scroll-component: "npm:^6.1.1"
     react-redux: "npm:^9.3.1"
     redux: "npm:^5.0.1"
     rollup-plugin-visualizer: "npm:5.14.0"
@@ -9839,17 +9838,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-infinite-scroll-component@npm:^6.1.1":
-  version: 6.1.1
-  resolution: "react-infinite-scroll-component@npm:6.1.1"
-  dependencies:
-    throttle-debounce: "npm:^2.1.0"
-  peerDependencies:
-    react: ">=16.0.0"
-  checksum: 10/8605b53dd2ac8e13b38aa7006a840caa6aa229d4f016bb8426a5a34f35ecb81ae3fd6ab16fb0331e67ece54442106ba6d9b474eac5c86ea11aa164cdd9a8a58c
-  languageName: node
-  linkType: hard
-
 "react-is@npm:^16.13.1":
   version: 16.13.1
   resolution: "react-is@npm:16.13.1"
@@ -11188,13 +11176,6 @@ __metadata:
   peerDependencies:
     three: ">=0.118.0"
   checksum: 10/b7d286bb61b37a320c2f95de9cbeb771a258ae6a63bb7fae2f3842599452644cd5395f3e01060e9089cab00c8efe2199396e429703b1c1a56ff1aec0e06317f0
-  languageName: node
-  linkType: hard
-
-"throttle-debounce@npm:^2.1.0":
-  version: 2.3.0
-  resolution: "throttle-debounce@npm:2.3.0"
-  checksum: 10/efed4a2d0528ece05d95cb7b4d1e11e501bfd55853746ab6eae02df38ea3220fc1be9746621db46b733edd61a12774684c137f5b40d71728bf0ea553d6a7e693
   languageName: node
   linkType: hard
 

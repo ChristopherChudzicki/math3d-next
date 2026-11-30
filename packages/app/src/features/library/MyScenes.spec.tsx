@@ -1,4 +1,4 @@
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@math3d/mock-api/node";
 import { seedDb } from "@math3d/mock-api";
@@ -49,6 +49,90 @@ const chooseAction = async (title: string, action: string) => {
   );
   await user.click(await screen.findByRole("menuitem", { name: action }));
 };
+
+type Observed = { callback: IntersectionObserverCallback; target?: Element };
+
+/**
+ * Replaces the setup's silent IntersectionObserver; `reachEnd` reports every
+ * observed element in view, as scrolling to the end of the list would.
+ */
+const stubIntersection = () => {
+  const live = new Set<Observed>();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    function IntersectionObserverMock(callback: IntersectionObserverCallback) {
+      const observed: Observed = { callback };
+      live.add(observed);
+      return {
+        observe: (target: Element) => {
+          observed.target = target;
+        },
+        unobserve() {},
+        disconnect: () => live.delete(observed),
+      };
+    },
+  );
+  return {
+    reachEnd: () =>
+      act(() => {
+        live.forEach(({ callback, target }) =>
+          callback(
+            [{ isIntersecting: true, target } as IntersectionObserverEntry],
+            {} as IntersectionObserver,
+          ),
+        );
+      }),
+  };
+};
+
+const PAGE_SIZE = 50;
+const titles = (n: number) =>
+  Array.from({ length: n }, (_, i) => `Scene ${i + 1}`);
+
+test("reaching the end of the list loads the next page", async () => {
+  const { reachEnd } = stubIntersection();
+  const { owner } = seedScenes(titles(PAGE_SIZE + 1));
+  await openMyScenes(owner);
+  await screen.findByRole("link", { name: `Scene ${PAGE_SIZE}` });
+  expect(
+    screen.queryByRole("link", { name: `Scene ${PAGE_SIZE + 1}` }),
+  ).toBeNull();
+
+  reachEnd();
+
+  expect(
+    await screen.findByRole("link", { name: `Scene ${PAGE_SIZE + 1}` }),
+  ).toBeInTheDocument();
+});
+
+test("a failed next page offers Retry loading more", async () => {
+  const { reachEnd } = stubIntersection();
+  const { owner } = seedScenes(titles(PAGE_SIZE + 1));
+  let failed = false;
+  server.use(
+    http.get(ME_LIST, ({ request }) => {
+      if (failed || !Number(new URL(request.url).searchParams.get("offset"))) {
+        return undefined;
+      }
+      failed = true;
+      return HttpResponse.json({ detail: "boom" }, { status: 500 });
+    }),
+  );
+  await openMyScenes(owner);
+  await screen.findByRole("link", { name: `Scene ${PAGE_SIZE}` });
+
+  reachEnd();
+  await user.click(
+    await screen.findByRole("button", { name: "Retry loading more" }),
+  );
+
+  expect(
+    await screen.findByRole("link", { name: `Scene ${PAGE_SIZE + 1}` }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Retry loading more" }),
+  ).toBeNull();
+});
 
 test("a slow filter response keeps the current results, and the field keeps focus", async () => {
   const { owner } = seedScenes(["Alpha", "Beta"]);

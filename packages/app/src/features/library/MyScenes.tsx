@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import InfiniteScroll from "react-infinite-scroll-component";
 import {
   MiniScene,
   useDestroyScene,
@@ -129,6 +128,27 @@ const MyScenesList: React.FC = () => {
     if (query.isFetchingNextPage) announce("Loading more scenes…");
   }, [query.isFetchingNextPage]);
 
+  // Observers report only changes after their first callback; re-arming when
+  // the list changes loads again if the sentinel never left view.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const canLoadMore =
+    query.hasNextPage &&
+    !query.isFetchNextPageError &&
+    !query.isFetchingNextPage;
+  const { fetchNextPage } = query;
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!canLoadMore || !target) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) fetchNextPage();
+      },
+      { root: target.closest(`#${SCROLL_ID}`), rootMargin: "0px 0px 50%" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [canLoadMore, fetchNextPage, items.length]);
+
   const handleFilterChange: React.ChangeEventHandler<HTMLInputElement> = (
     e,
   ) => {
@@ -235,16 +255,7 @@ const MyScenesList: React.FC = () => {
       );
     }
     return (
-      <InfiniteScroll
-        dataLength={items.length}
-        hasMore={query.hasNextPage && !query.isFetchNextPageError}
-        next={query.fetchNextPage}
-        loader={<LoadingSpinner label="Loading more scenes" />}
-        scrollableTarget={SCROLL_ID}
-        // The library's inner overflow: auto would nest a second scroller
-        // and clip card hover shadows at the grid's edges.
-        style={{ overflow: "visible" }}
-      >
+      <>
         <ul role="list" className={styles.grid}>
           {items.map((item) => (
             <SceneCard
@@ -292,6 +303,10 @@ const MyScenesList: React.FC = () => {
             />
           ))}
         </ul>
+        <div ref={sentinel} />
+        {query.isFetchingNextPage ? (
+          <LoadingSpinner label="Loading more scenes" />
+        ) : null}
         {query.isFetchNextPageError ? (
           <div className={styles.more}>
             <Button size="sm" onClick={() => query.fetchNextPage()}>
@@ -299,7 +314,7 @@ const MyScenesList: React.FC = () => {
             </Button>
           </div>
         ) : null}
-      </InfiniteScroll>
+      </>
     );
   };
 

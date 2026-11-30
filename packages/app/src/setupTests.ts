@@ -68,6 +68,8 @@ function ResizeObserverMock() {
   return { observe() {}, unobserve() {}, disconnect() {} };
 }
 vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+/** JSDOM has no IntersectionObserver either; this one never reports. */
+vi.stubGlobal("IntersectionObserver", ResizeObserverMock);
 
 /**
  * The router calls `scrollTo` to restore scroll and `scrollIntoView` for a
