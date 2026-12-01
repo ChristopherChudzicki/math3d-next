@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import dj_database_url
-import sentry_sdk
 from django.core.exceptions import ImproperlyConfigured
 from pydantic import ValidationError
 
@@ -25,7 +24,7 @@ from main.origins import (
     csrf_trusted_origins,
     dev_cors_allowed_origins,
 )
-from main.sentry import drop_sign_in_frame_locals
+from main.sentry import init_sentry
 
 # Every env var this module reads, with types, defaults, and the cross-variable
 # boot guards (see main/env.py). Validation errors become the Django-idiomatic
@@ -38,13 +37,11 @@ except ValidationError as exc:
 # Unset DSN ⇒ no-op (dev, CI, tests). EnvConfig already validated the DSN
 # above, so a malformed value fails as ImproperlyConfigured, not BadDsn here.
 if ENV.SENTRY_DSN:
-    sentry_sdk.init(
+    init_sentry(
         dsn=ENV.SENTRY_DSN,
         environment="production",
         release=ENV.APP_VERSION,
-        send_default_pii=False,
         traces_sample_rate=ENV.SENTRY_TRACES_SAMPLE_RATE,
-        before_send=drop_sign_in_frame_locals,
     )
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
