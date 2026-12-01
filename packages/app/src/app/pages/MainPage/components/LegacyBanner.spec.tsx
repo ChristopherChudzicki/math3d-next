@@ -19,7 +19,7 @@ test.each([
   "Legacy Scene banner $case shown when isLegacy=$isLegacy",
   async ({ isLegacy }) => {
     const item = makeItem(MIT.Point);
-    const scene = seedDb.withSceneFromItems([item], { isLegacy });
+    const scene = await seedDb.withSceneFromItems([item], { isLegacy });
     await renderTestApp(`/${scene.key}`);
 
     await findItemByTestId(item.id);
@@ -33,7 +33,7 @@ test.each([
 test("banner is not shown once permanently dismissed", async () => {
   localStorage.setItem(DISMISSED_KEY, "true");
   const item = makeItem(MIT.Point);
-  const scene = seedDb.withSceneFromItems([item], { isLegacy: true });
+  const scene = await seedDb.withSceneFromItems([item], { isLegacy: true });
   await renderTestApp(`/${scene.key}`);
 
   await findItemByTestId(item.id);
@@ -47,7 +47,7 @@ test("banner is not shown once permanently dismissed", async () => {
 
 test("View details in the banner opens the legacy dialog", async () => {
   const item = makeItem(MIT.Point);
-  const scene = seedDb.withSceneFromItems([item], { isLegacy: true });
+  const scene = await seedDb.withSceneFromItems([item], { isLegacy: true });
   await renderTestApp(`/${scene.key}`);
 
   await findItemByTestId(item.id);
@@ -63,9 +63,9 @@ test("View details in the banner opens the legacy dialog", async () => {
 
 test("dismissing the banner on one legacy scene does not suppress it on a different legacy scene navigated to client-side", async () => {
   const itemA = makeItem(MIT.Point);
-  const sceneA = seedDb.withSceneFromItems([itemA], { isLegacy: true });
+  const sceneA = await seedDb.withSceneFromItems([itemA], { isLegacy: true });
   const itemB = makeItem(MIT.Point);
-  const sceneB = seedDb.withSceneFromItems([itemB], { isLegacy: true });
+  const sceneB = await seedDb.withSceneFromItems([itemB], { isLegacy: true });
 
   const { router } = await renderTestApp(`/${sceneA.key}`);
   await findItemByTestId(itemA.id);

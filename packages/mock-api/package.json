@@ -14,11 +14,14 @@
     "@faker-js/faker": "^10.6.0",
     "@math3d/api": "workspace:^",
     "@math3d/mathitem-configs": "workspace:^",
-    "@mswjs/data": "^0.16.2",
+    "@msw/data": "^1.1.9",
+    "@standard-schema/spec": "^1.1.0",
     "@types/lodash-es": "^4.17.12",
     "lodash-es": "^4.18.1",
     "msw": "^2.15.0",
-    "tiny-invariant": "^1.3.3"
+    "tiny-invariant": "^1.3.3",
+    "type-fest": "5.7.0",
+    "yup": "^1.7.1"
   },
   "devDependencies": {
     "@math3d/eslint-config": "workspace:^",

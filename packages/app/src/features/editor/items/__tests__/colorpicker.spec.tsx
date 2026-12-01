@@ -18,7 +18,7 @@ const setup = async <R extends MIT>(
 ) => {
   const user = userEvent.setup();
   const item = makeItem(type, itemProps);
-  const scene = seedDb.withSceneFromItems([item]);
+  const scene = await seedDb.withSceneFromItems([item]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   const findButton = () =>

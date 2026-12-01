@@ -1,76 +1,96 @@
-import { cloneDeep } from "lodash-es";
-import { factory, primaryKey, nullable } from "@mswjs/data";
+import { Collection } from "@msw/data";
 import { faker } from "@faker-js/faker";
+import invariant from "tiny-invariant";
+import * as yup from "yup";
+import type { IsEqual, SimplifyDeep } from "type-fest";
+import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { MathItem } from "@math3d/mathitem-configs";
-import type { User } from "@math3d/api";
+import type { Scene, User } from "@math3d/api";
 
 import { makeSceneFromItems } from "./factories";
 import type { SceneRecord } from "./factories";
 import { sceneFixtures } from "./fixtures";
 
-const db = factory({
-  scene: {
-    key: primaryKey(faker.string.uuid),
-    title: faker.lorem.sentence,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    items: () => [] as any[],
-    /**
-     * This is a string because @mswjs/data does not have great support for
-     * unstructured data at the moment.
-     *
-     * So this factory uses a stringified itemOrder, and the msw handler will
-     * parse it (and re-stringify the whole body).
-     */
-    itemOrder: () => JSON.stringify({}),
-    author: nullable(faker.number.int),
-    archived: (): boolean => false,
-    createdDate: () => faker.date.recent().toISOString(),
-    modifiedDate: () => faker.date.recent().toISOString(),
-    isLegacy: faker.datatype.boolean,
-    imageUrl: nullable<string>(() => null),
-  },
-  user: {
-    id: primaryKey(faker.number.int),
-    email: faker.internet.email,
-  },
-  exampleScene: {
-    sceneKey: primaryKey(String),
-    position: Number,
-  },
+/**
+ * Types a schema whose every field has a default as accepting any subset of
+ * fields: yup types an object schema's input as its output, ignoring defaults.
+ */
+const allDefaulted = <T extends object>(
+  schema: StandardSchemaV1<T, T>,
+): StandardSchemaV1<Partial<T>, T> => schema;
+
+const sceneSchema = yup.object({
+  key: yup.string().default(() => faker.string.uuid()),
+  title: yup
+    .string()
+    .nullable()
+    .default(() => faker.lorem.sentence()),
+  items: yup.mixed<Scene["items"]>().default(() => []),
+  itemOrder: yup.mixed<Scene["itemOrder"]>().default(() => ({})),
+  author: yup
+    .number()
+    .nullable()
+    .default(() => faker.number.int()),
+  archived: yup.boolean().default(false),
+  createdDate: yup.string().default(() => faker.date.recent().toISOString()),
+  modifiedDate: yup.string().default(() => faker.date.recent().toISOString()),
+  isLegacy: yup.boolean().default(() => faker.datatype.boolean()),
+  imageUrl: yup.string().nullable().default(null),
 });
 
-const addUser = (user?: Partial<User>): User => {
-  const created = db.user.create(user);
-  return created;
+const userSchema = yup.object({
+  id: yup.number().default(() => faker.number.int()),
+  email: yup.string().default(() => faker.internet.email()),
+});
+
+const exampleSceneSchema = yup.object({
+  sceneKey: yup.string().required(),
+  position: yup.number().required(),
+});
+
+type Assert<T extends true> = T;
+type DeepEqual<A, B> = IsEqual<SimplifyDeep<A>, SimplifyDeep<B>>;
+// Catches a schema field the API lacks, which `toScene` would pass through;
+// the seedDb signatures catch missing fields and nullability.
+type _SceneMatchesApi = Assert<
+  DeepEqual<yup.InferType<typeof sceneSchema>, Required<SceneRecord>>
+>;
+
+const db = {
+  scene: new Collection({ schema: allDefaulted(sceneSchema) }),
+  user: new Collection({ schema: allDefaulted(userSchema) }),
+  exampleScene: new Collection({ schema: exampleSceneSchema }),
 };
 
-/**
- * A wrapper around `db.scene.create` to fix some ts issues.
- */
-const addScene = (scene?: Partial<SceneRecord>): SceneRecord => {
-  const { itemOrder } = scene ?? {};
+// Seeders return copies: `create` returns the stored record itself.
+const addUser = async (user: Partial<User> = {}): Promise<User> =>
+  structuredClone(await db.user.create(user));
 
-  // @ts-expect-error Having trouble with msw types
-  const created = db.scene.create({
-    ...scene,
-    ...(itemOrder ? { itemOrder: JSON.stringify(itemOrder) } : {}),
-  });
-  const copy = cloneDeep(created);
-  const theScene: SceneRecord = {
-    ...copy,
-    itemOrder: JSON.parse(copy.itemOrder),
-  };
-  return theScene;
+const addScene = async (
+  scene: Partial<SceneRecord> = {},
+): Promise<SceneRecord> => {
+  const { key } = scene;
+  invariant(
+    key === undefined || !db.scene.findFirst((q) => q.where({ key })),
+    `A scene with key "${key}" already exists`,
+  );
+  return structuredClone(await db.scene.create(scene));
 };
+
+let nextExamplePosition = 0;
 
 const seedDb = {
-  withFixtures: (): void => {
-    Object.values(sceneFixtures).forEach((f) => addScene(f()));
+  withFixtures: async (): Promise<void> => {
+    await Promise.all(Object.values(sceneFixtures).map((f) => addScene(f())));
   },
   withScene: addScene,
-  withScenes(count: number, overrides?: Partial<SceneRecord>): SceneRecord[] {
-    const scenes = Array.from({ length: count });
-    return scenes.map(() => addScene(overrides));
+  withScenes(
+    count: number,
+    overrides?: Partial<SceneRecord>,
+  ): Promise<SceneRecord[]> {
+    return Promise.all(
+      Array.from({ length: count }, () => addScene(overrides)),
+    );
   },
   /**
    * Create a schene with given items in a single folder, in the given order
@@ -85,21 +105,21 @@ const seedDb = {
   /**
    * Create an empty scene listed last among the examples
    */
-  withExampleScene: (
+  withExampleScene: async (
     overrides: Partial<SceneRecord> & { title?: string } = {},
   ) => {
-    const scene = addScene(makeSceneFromItems([], overrides));
-    db.exampleScene.create({
-      sceneKey: scene.key,
-      position: db.exampleScene.count(),
-    });
+    // Taken before the first await, so concurrent calls list in call order.
+    const position = nextExamplePosition;
+    nextExamplePosition += 1;
+    const scene = await addScene(makeSceneFromItems([], overrides));
+    await db.exampleScene.create({ sceneKey: scene.key, position });
     // makeSceneFromItems titles every scene, and the override must be a string.
     return scene as SceneRecord & { title: string };
   },
   withUser: addUser,
 };
 
-seedDb.withFixtures();
+await seedDb.withFixtures();
 
 type SeedDb = typeof seedDb;
 

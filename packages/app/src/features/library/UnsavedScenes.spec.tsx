@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { nanoid } from "@reduxjs/toolkit";
 import { delay, http, HttpResponse } from "msw";
 import { server } from "@math3d/mock-api/node";
-import { makeItem, seedDb, urls } from "@math3d/mock-api";
+import { makeItem, seedDb, makeSceneFromItems, urls } from "@math3d/mock-api";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import {
   act,
@@ -22,7 +22,7 @@ import {
 import type { DraftRecord } from "@/store/scene/drafts/storage";
 import { navigateTo } from "@/test_util/routerTesting";
 
-type SavedScene = ReturnType<typeof seedDb.withSceneFromItems>;
+type SavedScene = Awaited<ReturnType<typeof seedDb.withSceneFromItems>>;
 
 /** A draft of `scene` as it was saved. */
 const draftOf = (scene: SavedScene, updatedAt = Date.now()): DraftRecord => ({
@@ -38,7 +38,7 @@ const draftOf = (scene: SavedScene, updatedAt = Date.now()): DraftRecord => ({
 });
 
 const newSceneDraft = (updatedAt?: number): DraftRecord => ({
-  ...draftOf(seedDb.withSceneFromItems([makeItem(MIT.Point)]), updatedAt),
+  ...draftOf(makeSceneFromItems([makeItem(MIT.Point)]), updatedAt),
   key: null,
   author: null,
   baseModifiedDate: null,
@@ -102,7 +102,7 @@ test("rows are newest first, and this tab's own session is marked current", asyn
 });
 
 test("behind \"Scene not found\", the editor's session isn't current and can be reopened", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { store, router, location } = await renderTestApp(`/${scene.key}`);
   await waitFor(() => expect(store.getState().scene.key).toBe(scene.key));
   const own = { ...draftOf(scene), id: store.getState().scene.draftId };
@@ -121,7 +121,7 @@ test("behind \"Scene not found\", the editor's session isn't current and can be 
 });
 
 test("a row names a new scene by its title, and a saved one as changes to it", async () => {
-  const saved = draftOf(seedDb.withSceneFromItems([]));
+  const saved = draftOf(await seedDb.withSceneFromItems([]));
   const untitled = { ...newSceneDraft(), title: "" };
   writeDraft(saved);
   writeDraft(untitled);
@@ -144,18 +144,18 @@ test("a row names a new scene by its title, and a saved one as changes to it", a
 test("a row describes when it was last changed and how many objects it has", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 20, 18, 0));
-  const threePoints = seedDb.withSceneFromItems([
+  const threePoints = await seedDb.withSceneFromItems([
     makeItem(MIT.Point),
     makeItem(MIT.Point),
     makeItem(MIT.Point),
   ]);
   const drafts = [
     draftOf(
-      seedDb.withSceneFromItems([makeItem(MIT.Point)]),
+      await seedDb.withSceneFromItems([makeItem(MIT.Point)]),
       +new Date(2026, 10, 20, 15, 42),
     ),
     draftOf(threePoints, +new Date(2026, 10, 19, 15, 42)),
-    draftOf(seedDb.withSceneFromItems([]), +new Date(2026, 10, 17, 9, 5)),
+    draftOf(await seedDb.withSceneFromItems([]), +new Date(2026, 10, 17, 9, 5)),
   ];
   drafts.forEach((draft) => writeDraft(draft));
   await openUnsaved();
@@ -210,10 +210,10 @@ test("with drafts, the tab says where they come from", async () => {
 });
 
 test("a signed-in user sees drafts written while signed out and their own, not another user's", async () => {
-  const me = seedDb.withUser();
+  const me = await seedDb.withUser();
   const signedOut = newSceneDraft();
   const mine = { ...newSceneDraft(), owner: me.id };
-  const theirs = { ...newSceneDraft(), owner: seedDb.withUser().id };
+  const theirs = { ...newSceneDraft(), owner: (await seedDb.withUser()).id };
   [signedOut, mine, theirs].forEach((draft) => writeDraft(draft));
   await openUnsaved({ user: me });
 
@@ -224,7 +224,7 @@ test("a signed-in user sees drafts written while signed out and their own, not a
 test("signed out, a user's drafts aren't listed", async () => {
   const signedOut = newSceneDraft();
   writeDraft(signedOut);
-  writeDraft({ ...newSceneDraft(), owner: seedDb.withUser().id });
+  writeDraft({ ...newSceneDraft(), owner: (await seedDb.withUser()).id });
   await openUnsaved();
 
   await screen.findByRole("button", { name: signedOut.title });
@@ -232,7 +232,7 @@ test("signed out, a user's drafts aren't listed", async () => {
 });
 
 test("opening a draft loads it as unsaved work at its scene's URL, under a new id, with the list still open", async () => {
-  const scene = seedDb.withSceneFromItems([makeItem(MIT.Point)]);
+  const scene = await seedDb.withSceneFromItems([makeItem(MIT.Point)]);
   const draft = { ...draftOf(scene), title: "Edited title" };
   writeDraft(draft);
   const { store, location, dialog } = await openUnsaved();
@@ -262,7 +262,7 @@ test("opening a draft loads it as unsaved work at its scene's URL, under a new i
 });
 
 test("clicking through drafts keeps their order, and the one you left stays listed, no longer current", async () => {
-  const saved = draftOf(seedDb.withSceneFromItems([]), Date.now() - 1000);
+  const saved = draftOf(await seedDb.withSceneFromItems([]), Date.now() - 1000);
   const untitled = newSceneDraft(Date.now() - 2000);
   writeDraft(saved);
   writeDraft(untitled);
@@ -291,7 +291,7 @@ test("clicking through drafts keeps their order, and the one you left stays list
 
 test("a draft written by another tab while it opens opens as written", async () => {
   const release = holdSceneFetch();
-  const draft = draftOf(seedDb.withSceneFromItems([]));
+  const draft = draftOf(await seedDb.withSceneFromItems([]));
   writeDraft(draft);
   const { store, queryClient } = await openUnsaved();
 
@@ -307,7 +307,7 @@ test("a draft written by another tab while it opens opens as written", async () 
 });
 
 test("opening a draft keeps controls=0", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const draft = draftOf(scene);
   writeDraft(draft);
   const { location } = await renderTestApp(
@@ -326,7 +326,7 @@ test("opening a draft keeps controls=0", async () => {
 
 test("where the drawer covers the scene, opening a draft closes the drawer", async () => {
   matchMediaQueries([DRAWER_COVERS_SCENE]);
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const draft = draftOf(scene);
   writeDraft(draft);
   const { location } = await openUnsaved();
@@ -358,7 +358,7 @@ test("where the drawer covers the scene, opening a draft at the current URL clos
 });
 
 test("a draft of a legacy scene opens as legacy", async () => {
-  const scene = seedDb.withSceneFromItems([], { isLegacy: true });
+  const scene = await seedDb.withSceneFromItems([], { isLegacy: true });
   const draft = draftOf(scene);
   writeDraft(draft);
   const { store, location } = await openUnsaved();
@@ -372,7 +372,7 @@ test("a draft of a legacy scene opens as legacy", async () => {
 });
 
 test("a draft whose scene was saved since opens flagged as such", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const draft = {
     ...draftOf(scene),
     baseModifiedDate: new Date(
@@ -391,7 +391,10 @@ test("a draft whose scene was saved since opens flagged as such", async () => {
 });
 
 test("a draft whose scene was deleted opens as a new scene", async () => {
-  const draft = { ...draftOf(seedDb.withSceneFromItems([])), key: "deleted" };
+  const draft = {
+    ...draftOf(await seedDb.withSceneFromItems([])),
+    key: "deleted",
+  };
   writeDraft(draft);
   const { store, location } = await openUnsaved();
   const entry = location.current.state.__TSR_key;
@@ -412,7 +415,7 @@ test("a draft whose scene was deleted opens as a new scene", async () => {
 
 test("a draft whose scene can't be checked opens at its scene's URL", async () => {
   server.use(http.get(urls.scenes.detail, () => HttpResponse.error()));
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const draft = draftOf(scene);
   writeDraft(draft);
   const { store, location } = await openUnsaved();
@@ -427,7 +430,7 @@ test("a draft whose scene can't be checked opens at its scene's URL", async () =
 
 test("a draft says it's opening while its scene is checked, and opens once however often it's clicked", async () => {
   const release = holdSceneFetch();
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const draft = draftOf(scene);
   writeDraft(draft);
   const { location } = await openUnsaved();
@@ -446,7 +449,7 @@ test("a draft says it's opening while its scene is checked, and opens once howev
 
 test("closing the list while a draft's scene is checked leaves the editor as it was", async () => {
   const release = holdSceneFetch();
-  const draft = draftOf(seedDb.withSceneFromItems([]));
+  const draft = draftOf(await seedDb.withSceneFromItems([]));
   writeDraft(draft);
   const { store, location, dialog, queryClient } = await openUnsaved();
   const before = store.getState().scene.draftId;
@@ -467,7 +470,7 @@ test("closing the list while a draft's scene is checked leaves the editor as it 
 
 test("switching tabs while a draft's scene is checked leaves the editor as it was", async () => {
   const release = holdSceneFetch();
-  const draft = draftOf(seedDb.withSceneFromItems([]));
+  const draft = draftOf(await seedDb.withSceneFromItems([]));
   writeDraft(draft);
   const { store, queryClient } = await openUnsaved();
   const before = store.getState().scene.draftId;
@@ -489,7 +492,7 @@ test("switching tabs while a draft's scene is checked leaves the editor as it wa
 
 test("deleting a draft while it opens leaves it deleted, and the editor as it was", async () => {
   const release = holdSceneFetch();
-  const draft = draftOf(seedDb.withSceneFromItems([]));
+  const draft = draftOf(await seedDb.withSceneFromItems([]));
   writeDraft(draft);
   const { store, queryClient } = await openUnsaved();
   const before = store.getState().scene.draftId;

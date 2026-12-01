@@ -191,7 +191,7 @@ test("Closing a returned error's dialog keeps the overlay and forgets the error"
 });
 
 test("opening/closing the dialog preserves other params and the hash", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { location } = await renderTestApp(`/${scene.key}?controls=0#frag`);
   await user.click(
     await screen.findByRole("button", { name: "Sign in", hidden: true }),

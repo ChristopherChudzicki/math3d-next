@@ -10,7 +10,7 @@ vi.mock("@/services/auth/useAuthStatus", () => ({
 }));
 
 test("Does not redirect while auth status is loading", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { location } = await renderTestApp(`/${scene.key}?overlay=logout`, {
     isAuthenticated: true,
   });

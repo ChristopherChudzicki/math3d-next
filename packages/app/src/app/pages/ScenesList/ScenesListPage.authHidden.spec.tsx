@@ -7,7 +7,7 @@ vi.mock("@/config/displayAuthFlows", () => ({
 }));
 
 test("My Scenes tab is hidden for unauthenticated users when DISPLAY_AUTH_FLOWS is false, but Unsaved is not", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   await renderTestApp(`/${scene.key}?overlay=scenes&list=examples`);
   const tablist = await screen.findByRole("tablist", { name: "Scenes" });
   expect(within(tablist).queryByRole("tab", { name: "My Scenes" })).toBeNull();
@@ -18,7 +18,7 @@ test("My Scenes tab is hidden for unauthenticated users when DISPLAY_AUTH_FLOWS 
 });
 
 test("My Scenes tab is shown for authenticated users even when DISPLAY_AUTH_FLOWS is false", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   await renderTestApp(`/${scene.key}?overlay=scenes&list=examples`, {
     isAuthenticated: true,
   });
@@ -29,7 +29,7 @@ test("My Scenes tab is shown for authenticated users even when DISPLAY_AUTH_FLOW
 });
 
 test("?overlay=scenes&list=me redirects to list=examples when DISPLAY_AUTH_FLOWS is false", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { location } = await renderTestApp(
     `/${scene.key}?overlay=scenes&list=me`,
   );

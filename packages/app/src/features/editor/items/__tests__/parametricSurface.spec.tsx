@@ -122,7 +122,7 @@ test.each([
       colorExpr: colorExpr.initial,
     });
     const id = nodeId(item);
-    const scene = seedDb.withSceneFromItems([item]);
+    const scene = await seedDb.withSceneFromItems([item]);
     const { store } = await renderTestApp(`/${scene.key}`);
 
     await screen.findByLabelText("Name for 1st parameter");
@@ -201,7 +201,7 @@ test.each([
   async ({ expression, param }) => {
     const item = makeItem(MIT.ParametricSurface, { expr: expression.initial });
     const id = nodeId(item);
-    const scene = seedDb.withSceneFromItems([item]);
+    const scene = await seedDb.withSceneFromItems([item]);
     const { store } = await renderTestApp(`/${scene.key}`);
 
     await screen.findByLabelText("Name for 1st parameter");

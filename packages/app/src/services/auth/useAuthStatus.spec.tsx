@@ -34,7 +34,7 @@ test("A me-query that never succeeds settles on unauthenticated", async () => {
 });
 
 test("A me-query that fails after a success keeps the authenticated view", async () => {
-  mockAuth.setCurrentUser(seedDb.withUser().id);
+  mockAuth.setCurrentUser((await seedDb.withUser()).id);
   const queryClient = createQueryClient();
 
   const { result } = renderHook(

@@ -1,6 +1,6 @@
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import type { MathGraphic, MathItem } from "@math3d/mathitem-configs";
-import { makeItem, seedDb } from "@math3d/mock-api";
+import { makeItem, makeSceneFromItems } from "@math3d/mock-api";
 import { getStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
 
@@ -15,7 +15,7 @@ const setup = (driver: MathItem, calculatedVisibility: string) => {
   });
   const store = getStore();
   const load = (items: MathItem[]) => {
-    const scene = seedDb.withSceneFromItems(items);
+    const scene = makeSceneFromItems(items);
     store.dispatch(
       actions.setScene({
         key: scene.key,

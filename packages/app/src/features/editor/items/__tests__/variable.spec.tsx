@@ -7,7 +7,7 @@ test("left-hand parse errors are indicated on left-hand side", async () => {
   const variable = makeItem(MIT.Variable, {
     value: { lhs: "a+", rhs: "123", type: "assignment" },
   });
-  const scene = seedDb.withSceneFromItems([variable]);
+  const scene = await seedDb.withSceneFromItems([variable]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   const lhs = await screen.findByLabelText("left-hand side", { exact: false });
@@ -22,7 +22,7 @@ test("right-hand parse errors are indicated on right-hand side", async () => {
   const variable = makeItem(MIT.Variable, {
     value: { lhs: "a", rhs: "123 + ", type: "assignment" },
   });
-  const scene = seedDb.withSceneFromItems([variable]);
+  const scene = await seedDb.withSceneFromItems([variable]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   const lhs = await screen.findByLabelText("left-hand side", { exact: false });

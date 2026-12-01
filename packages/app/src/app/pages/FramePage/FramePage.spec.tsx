@@ -27,7 +27,7 @@ const NoBackend = ({ hooks }: ThreeViewportProps) => {
 
 test("renders the scene with its data loaded and no editor UI", async () => {
   const scene = new SceneBuilder();
-  seedDb.withScene(scene.json());
+  await seedDb.withScene(scene.json());
 
   const { store } = await renderTestApp(`/app/frame/${scene.key}`);
 
@@ -54,7 +54,7 @@ test("draws no loading knot, which would show in a capture", async () => {
   });
   stubKnotLoaderSupport();
   const scene = new SceneBuilder();
-  seedDb.withScene(scene.json());
+  await seedDb.withScene(scene.json());
 
   const { store } = await renderTestApp(`/app/frame/${scene.key}`);
 
@@ -69,7 +69,7 @@ test("draws no loading knot, which would show in a capture", async () => {
 
 test("does not animate a slider saved mid-animation", async () => {
   const item = makeItem(MIT.VariableSlider, { isAnimating: "true" });
-  const scene = seedDb.withSceneFromItems([item]);
+  const scene = await seedDb.withSceneFromItems([item]);
   const { store } = await renderTestApp(`/app/frame/${scene.key}`);
   const getValue = () =>
     store.mathScope.get().results.get(mathScopeId(item.id, "value"));
@@ -95,7 +95,7 @@ test("a missing scene neither alerts nor redirects (silent 404)", async () => {
 test("without ?renderer it draws three.js, whatever the stored preference", async () => {
   storeRendererPreference("mathbox");
   const scene = new SceneBuilder();
-  seedDb.withScene(scene.json());
+  await seedDb.withScene(scene.json());
 
   await renderTestApp(`/app/frame/${scene.key}`);
 
@@ -107,7 +107,7 @@ test("without ?renderer it draws three.js, whatever the stored preference", asyn
 
 test("?renderer=mathbox draws MathBox", async () => {
   const scene = new SceneBuilder();
-  seedDb.withScene(scene.json());
+  await seedDb.withScene(scene.json());
 
   await renderTestApp(`/app/frame/${scene.key}?renderer=mathbox`);
 
@@ -121,7 +121,7 @@ test("a renderer that can't start marks the page failed, with no fallback", asyn
   vi.spyOn(console, "warn").mockImplementation(() => {});
   threeViewport.Component = NoBackend;
   const scene = new SceneBuilder();
-  seedDb.withScene(scene.json());
+  await seedDb.withScene(scene.json());
 
   await renderTestApp(`/app/frame/${scene.key}`);
 
@@ -138,7 +138,7 @@ test.each(["foo", "null"])(
   "?renderer=%s marks the page failed",
   async (renderer) => {
     const scene = new SceneBuilder();
-    seedDb.withScene(scene.json());
+    await seedDb.withScene(scene.json());
 
     await renderTestApp(`/app/frame/${scene.key}?renderer=${renderer}`);
 

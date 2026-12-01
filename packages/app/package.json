@@ -74,7 +74,6 @@
     "@math3d/mock-api": "workspace:^",
     "@math3d/test-utils": "workspace:^",
     "@math3d/tsconfig": "workspace:^",
-    "@mswjs/data": "^0.16.2",
     "@sentry/vite-plugin": "^11.21.0",
     "@storybook/addon-a11y": "^10.6.9",
     "@storybook/react-vite": "^10.6.9",

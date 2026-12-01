@@ -12,7 +12,7 @@ import {
 import { seedDb, urls } from "@math3d/mock-api";
 
 test("Sign out closes the overlay and signs the user out", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const logouts = countRequests("DELETE", "/auth/session");
   const { location } = await renderTestApp(`/${scene.key}?overlay=logout`, {
     isAuthenticated: true,
@@ -29,7 +29,7 @@ test("Sign out closes the overlay and signs the user out", async () => {
 });
 
 test("Cancel closes the overlay without signing the user out", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const logouts = countRequests("DELETE", "/auth/session");
   const { location } = await renderTestApp(`/${scene.key}?overlay=logout`, {
     isAuthenticated: true,

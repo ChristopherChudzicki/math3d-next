@@ -40,7 +40,7 @@ test.each([
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const item = makeItem(MIT.Point, { coords: coordsString });
     const id = nodeId(item);
-    const scene = seedDb.withSceneFromItems([item]);
+    const scene = await seedDb.withSceneFromItems([item]);
     const { store } = await renderTestApp(`/${scene.key}`);
 
     await findItemByDescription(item.properties.description);
@@ -77,7 +77,7 @@ test.each([
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const item = makeItem(MIT.Point);
     const id = nodeId(item);
-    const scene = seedDb.withSceneFromItems([item]);
+    const scene = await seedDb.withSceneFromItems([item]);
     const { store } = await renderTestApp(`/${scene.key}`);
 
     const coordsInput = await screen.findByLabelText("Coordinates");
@@ -92,7 +92,7 @@ test.each([
 );
 
 test("Adding items adds to mathScope", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   await user.click(await screen.findByRole("button", { name: "Add Object" }));
@@ -121,7 +121,7 @@ test("Deleting items removes them from mathScope", async () => {
     size: "1 + ",
     opacity: "2^[1,2,3]",
   });
-  const scene = seedDb.withSceneFromItems([point]);
+  const scene = await seedDb.withSceneFromItems([point]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   const item = await findItemByDescription(point.properties.description);

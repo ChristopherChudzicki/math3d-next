@@ -21,20 +21,22 @@ const ME_LIST = "*/v1/me/scenes/";
 const DRAWER_COVERS_SCENE = "(max-width: 672px)";
 
 /** Seeds scenes for a new user, newest first in the order given. */
-const seedScenes = (titles: string[]) => {
-  const owner = seedDb.withUser();
-  const scenes = titles.map((title, i) =>
-    seedDb.withSceneFromItems([], {
-      title,
-      author: owner.id,
-      modifiedDate: new Date(Date.UTC(2026, 0, 30 - i)).toISOString(),
-    }),
+const seedScenes = async (titles: string[]) => {
+  const owner = await seedDb.withUser();
+  const scenes = await Promise.all(
+    titles.map((title, i) =>
+      seedDb.withSceneFromItems([], {
+        title,
+        author: owner.id,
+        modifiedDate: new Date(Date.UTC(2026, 0, 30 - i)).toISOString(),
+      }),
+    ),
   );
   return { owner, scenes };
 };
 
 const openMyScenes = async (
-  owner: ReturnType<typeof seedDb.withUser>,
+  owner: Awaited<ReturnType<typeof seedDb.withUser>>,
   path = "/",
 ) => {
   const { location } = await renderTestApp(`${path}?overlay=scenes&list=me`, {
@@ -97,7 +99,7 @@ const titles = (n: number) =>
 
 test("pages keep loading while the end of the list stays in view", async () => {
   const { reachEnd } = stubIntersection();
-  const { owner } = seedScenes(titles(2 * PAGE_SIZE + 1));
+  const { owner } = await seedScenes(titles(2 * PAGE_SIZE + 1));
   await openMyScenes(owner);
   await screen.findByRole("link", { name: `Scene ${PAGE_SIZE}` });
   expect(
@@ -113,7 +115,7 @@ test("pages keep loading while the end of the list stays in view", async () => {
 
 test("a failed next page waits for Retry loading more", async () => {
   const { reachEnd } = stubIntersection();
-  const { owner } = seedScenes(titles(PAGE_SIZE + 1));
+  const { owner } = await seedScenes(titles(PAGE_SIZE + 1));
   let failing = true;
   let nextPageRequests = 0;
   let release = () => {};
@@ -164,7 +166,7 @@ test("a failed next page waits for Retry loading more", async () => {
 });
 
 test("a slow filter response keeps the current results, and the field keeps focus", async () => {
-  const { owner } = seedScenes(["Alpha", "Beta"]);
+  const { owner } = await seedScenes(["Alpha", "Beta"]);
   await openMyScenes(owner);
   await screen.findByRole("link", { name: "Alpha" });
 
@@ -195,7 +197,7 @@ test("a slow filter response keeps the current results, and the field keeps focu
 });
 
 test("empty states say whether nothing is saved or nothing matches", async () => {
-  const { owner } = seedScenes([]);
+  const { owner } = await seedScenes([]);
   await openMyScenes(owner);
 
   expect(
@@ -211,7 +213,7 @@ test("empty states say whether nothing is saved or nothing matches", async () =>
 });
 
 test("archiving hides the card, announces it, and focuses the next card", async () => {
-  const { owner } = seedScenes(["Alpha", "Beta", "Gamma"]);
+  const { owner } = await seedScenes(["Alpha", "Beta", "Gamma"]);
   const { dialog } = await openMyScenes(owner);
   await screen.findByRole("link", { name: "Alpha" });
 
@@ -228,7 +230,7 @@ test("archiving hides the card, announces it, and focuses the next card", async 
 
 test("where the drawer covers the scene, choosing the open scene closes the drawer, popping its entry", async () => {
   matchMediaQueries([DRAWER_COVERS_SCENE]);
-  const { owner, scenes } = seedScenes(["Alpha"]);
+  const { owner, scenes } = await seedScenes(["Alpha"]);
   const [{ key }] = scenes;
   const { router, location } = await renderTestApp(`/${key}`, { user: owner });
   await user.click(
@@ -247,7 +249,7 @@ test("where the drawer covers the scene, choosing the open scene closes the draw
 
 test("where the drawer covers the scene, cards link to scenes without the drawer, and archiving focuses the next card", async () => {
   matchMediaQueries([DRAWER_COVERS_SCENE]);
-  const { owner, scenes } = seedScenes(["Alpha", "Beta"]);
+  const { owner, scenes } = await seedScenes(["Alpha", "Beta"]);
   await openMyScenes(owner);
   await screen.findByRole("link", { name: "Alpha" });
 
@@ -262,7 +264,7 @@ test("where the drawer covers the scene, cards link to scenes without the drawer
 });
 
 test("a failed archive toasts, and archiving on retry dismisses the toast", async () => {
-  const { owner } = seedScenes(["Alpha"]);
+  const { owner } = await seedScenes(["Alpha"]);
   server.use(
     http.patch(
       "*/v1/scenes/:key/",
@@ -286,7 +288,7 @@ test("a failed archive toasts, and archiving on retry dismisses the toast", asyn
 });
 
 test("deleting confirms first, then focuses the next card", async () => {
-  const { owner } = seedScenes(["Alpha", "Beta"]);
+  const { owner } = await seedScenes(["Alpha", "Beta"]);
   await openMyScenes(owner);
   await screen.findByRole("link", { name: "Alpha" });
 
@@ -310,7 +312,7 @@ test("deleting confirms first, then focuses the next card", async () => {
 });
 
 test("deleting the only card focuses the filter field", async () => {
-  const { owner } = seedScenes(["Alpha"]);
+  const { owner } = await seedScenes(["Alpha"]);
   await openMyScenes(owner);
   await screen.findByRole("link", { name: "Alpha" });
 
@@ -326,7 +328,7 @@ test("deleting the only card focuses the filter field", async () => {
 });
 
 test("deleting the open scene replaces its URL with the scenes list, keeping controls=0", async () => {
-  const { owner, scenes } = seedScenes(["Alpha"]);
+  const { owner, scenes } = await seedScenes(["Alpha"]);
   const { location } = await renderTestApp(
     `/${scenes[0].key}?controls=0&overlay=scenes&list=me`,
     { user: owner },
@@ -342,7 +344,7 @@ test("deleting the open scene replaces its URL with the scenes list, keeping con
 });
 
 test("beside the scene, clicking the open scene's card does nothing, so Close still pops the drawer's entry", async () => {
-  const { owner, scenes } = seedScenes(["Alpha"]);
+  const { owner, scenes } = await seedScenes(["Alpha"]);
   const [{ key }] = scenes;
   const { router, location } = await renderTestApp(`/${key}`, { user: owner });
   // As useOverlay's open(): a pushed entry, marked so close() pops it.
@@ -364,7 +366,7 @@ test("beside the scene, clicking the open scene's card does nothing, so Close st
 });
 
 test("cancelling a delete returns focus to the card's menu button", async () => {
-  const { owner } = seedScenes(["Alpha"]);
+  const { owner } = await seedScenes(["Alpha"]);
   await openMyScenes(owner);
   await screen.findByRole("link", { name: "Alpha" });
 
@@ -381,7 +383,7 @@ test("cancelling a delete returns focus to the card's menu button", async () => 
 });
 
 test("a failed delete says so in the confirmation, which stays open", async () => {
-  const { owner } = seedScenes(["Alpha"]);
+  const { owner } = await seedScenes(["Alpha"]);
   server.use(
     http.delete("*/v1/scenes/:key/", () =>
       HttpResponse.json({ detail: "boom" }, { status: 500 }),
@@ -401,7 +403,7 @@ test("a failed delete says so in the confirmation, which stays open", async () =
 });
 
 test("filtering announces the result count", async () => {
-  const { owner } = seedScenes(["Alpha", "Beta", "Gamma"]);
+  const { owner } = await seedScenes(["Alpha", "Beta", "Gamma"]);
   const { dialog } = await openMyScenes(owner);
   await screen.findByRole("link", { name: "Alpha" });
 
@@ -413,7 +415,7 @@ test("filtering announces the result count", async () => {
 });
 
 test("Try again keeps the error and focus while it retries", async () => {
-  const { owner } = seedScenes(["Alpha"]);
+  const { owner } = await seedScenes(["Alpha"]);
   let calls = 0;
   let release = () => {};
   server.use(
@@ -448,7 +450,7 @@ test("Try again keeps the error and focus while it retries", async () => {
 });
 
 test("a failed filter keeps its error through a retry", async () => {
-  const { owner } = seedScenes(["Alpha", "Beta"]);
+  const { owner } = await seedScenes(["Alpha", "Beta"]);
   const { dialog } = await openMyScenes(owner);
   await screen.findByRole("link", { name: "Beta" });
   let filtered = 0;
@@ -489,15 +491,15 @@ test("a failed filter keeps its error through a retry", async () => {
 });
 
 test("cards show the scene's imageUrl as their thumbnail", async () => {
-  const owner = seedDb.withUser();
+  const owner = await seedDb.withUser();
   const imageUrl = "https://s.test/screenshots/scene/x.png?fallback=none&v=1";
-  seedDb.withSceneFromItems([], {
+  await seedDb.withSceneFromItems([], {
     title: "Alpha",
     author: owner.id,
     imageUrl,
     modifiedDate: new Date(Date.UTC(2026, 0, 30)).toISOString(),
   });
-  seedDb.withSceneFromItems([], {
+  await seedDb.withSceneFromItems([], {
     title: "Beta",
     author: owner.id,
     modifiedDate: new Date(Date.UTC(2026, 0, 29)).toISOString(),
@@ -514,7 +516,7 @@ test("cards show the scene's imageUrl as their thumbnail", async () => {
 });
 
 test("an untitled scene's card reads Untitled", async () => {
-  const { owner } = seedScenes([""]);
+  const { owner } = await seedScenes([""]);
   await openMyScenes(owner);
 
   expect(

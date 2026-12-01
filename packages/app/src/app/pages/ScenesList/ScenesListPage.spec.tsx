@@ -17,7 +17,7 @@ import { beforeEach, describe, test, expect, vi } from "vitest";
 const DRAWER_COVERS_SCENE = "(max-width: 672px)";
 
 test("the scenes dialog opens via ?overlay=scenes&list=examples, focusing the selected tab", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   await renderTestApp(`/${scene.key}?overlay=scenes&list=examples`);
   expect(
     await screen.findByRole("dialog", { name: "Scenes" }),
@@ -28,8 +28,8 @@ test("the scenes dialog opens via ?overlay=scenes&list=examples, focusing the se
 });
 
 test("Tab goes from the close button straight to the first card", async () => {
-  const scene = seedDb.withSceneFromItems([]);
-  const example = seedDb.withExampleScene();
+  const scene = await seedDb.withSceneFromItems([]);
+  const example = await seedDb.withExampleScene();
   await renderTestApp(`/${scene.key}?overlay=scenes&list=examples`);
   await screen.findByRole("link", { name: example.title });
   const close = screen.getByRole("button", { name: "Close" });
@@ -42,8 +42,11 @@ test("Tab goes from the close button straight to the first card", async () => {
 });
 
 test("examples are listed in order, as the API returns them", async () => {
-  const scene = seedDb.withSceneFromItems([]);
-  const examples = [seedDb.withExampleScene(), seedDb.withExampleScene()];
+  const scene = await seedDb.withSceneFromItems([]);
+  const examples = [
+    await seedDb.withExampleScene(),
+    await seedDb.withExampleScene(),
+  ];
   await renderTestApp(`/${scene.key}?overlay=scenes&list=examples`);
   await screen.findByRole("link", { name: examples[1].title });
 
@@ -54,8 +57,8 @@ test("examples are listed in order, as the API returns them", async () => {
 });
 
 test("a failed examples request offers to try again", async () => {
-  const scene = seedDb.withSceneFromItems([]);
-  const example = seedDb.withExampleScene();
+  const scene = await seedDb.withSceneFromItems([]);
+  const example = await seedDb.withExampleScene();
   server.use(
     http.get(
       "*/v1/examples/scenes/",
@@ -73,7 +76,7 @@ test("a failed examples request offers to try again", async () => {
 });
 
 test("with no examples, the tab says so", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   server.use(
     http.get("*/v1/examples/scenes/", () =>
       HttpResponse.json({ count: 0, items: [] }),
@@ -85,7 +88,7 @@ test("with no examples, the tab says so", async () => {
 });
 
 test("signed in, the tabs are My Scenes, Examples, then Unsaved", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   await renderTestApp(`/${scene.key}?overlay=scenes&list=examples`, {
     isAuthenticated: true,
   });
@@ -98,8 +101,8 @@ test("signed in, the tabs are My Scenes, Examples, then Unsaved", async () => {
 });
 
 test("beside the scene, choosing an example opens it, keeping the drawer open with focus on the card", async () => {
-  const scene = seedDb.withSceneFromItems([]);
-  const example = seedDb.withExampleScene();
+  const scene = await seedDb.withSceneFromItems([]);
+  const example = await seedDb.withExampleScene();
   const { location } = await renderTestApp(
     `/${scene.key}?overlay=scenes&list=examples`,
   );
@@ -124,8 +127,8 @@ test.each([
 ])(
   "a card's link keeps only controls=0 from ?$from",
   async ({ from, carried }) => {
-    const scene = seedDb.withSceneFromItems([]);
-    const example = seedDb.withExampleScene();
+    const scene = await seedDb.withSceneFromItems([]);
+    const example = await seedDb.withExampleScene();
     await renderTestApp(`/${scene.key}?${from}&overlay=scenes&list=examples`);
 
     expect(
@@ -139,7 +142,7 @@ test.each([
 
 test("an unknown ?list= value is dropped and shows Examples", async () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { location } = await renderTestApp(
     `/${scene.key}?overlay=scenes&list=garbage`,
   );
@@ -153,7 +156,7 @@ test("an unknown ?list= value is dropped and shows Examples", async () => {
 });
 
 test("closing the dialog (Escape) returns to the scene", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { location } = await renderTestApp(
     `/${scene.key}?overlay=scenes&list=examples`,
   );
@@ -166,7 +169,7 @@ test("closing the dialog (Escape) returns to the scene", async () => {
 });
 
 test("switching tabs replaces history; Back leaves the dialog entirely", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { location, router } = await renderTestApp(`/${scene.key}`);
   // Open the dialog from the user menu (a push → 2 entries). This scene is
   // viewed signed out, so the trigger is the hamburger.
@@ -188,8 +191,8 @@ describe("where the drawer covers the scene", () => {
   beforeEach(() => matchMediaQueries([DRAWER_COVERS_SCENE]));
 
   test("choosing an example closes the drawer, and Back reopens it over the previous scene", async () => {
-    const scene = seedDb.withSceneFromItems([]);
-    const example = seedDb.withExampleScene();
+    const scene = await seedDb.withSceneFromItems([]);
+    const example = await seedDb.withExampleScene();
     const { location, router } = await renderTestApp(`/${scene.key}`);
     const openScenes = await screen.findByRole("button", {
       name: "Math3d, open scenes",
@@ -213,8 +216,8 @@ describe("where the drawer covers the scene", () => {
   });
 
   test("a card's link keeps controls=0", async () => {
-    const scene = seedDb.withSceneFromItems([]);
-    const example = seedDb.withExampleScene();
+    const scene = await seedDb.withSceneFromItems([]);
+    const example = await seedDb.withExampleScene();
     await renderTestApp(
       `/${scene.key}?controls=0&overlay=scenes&list=examples`,
     );
@@ -225,7 +228,7 @@ describe("where the drawer covers the scene", () => {
   });
 
   test("choosing the open scene closes the drawer, popping its entry", async () => {
-    const example = seedDb.withExampleScene();
+    const example = await seedDb.withExampleScene();
     const { location, router } = await renderTestApp(`/${example.key}`);
     await user.click(
       await screen.findByRole("button", { name: "Math3d, open scenes" }),

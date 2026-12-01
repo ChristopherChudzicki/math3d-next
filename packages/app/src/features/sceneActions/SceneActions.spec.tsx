@@ -103,13 +103,13 @@ const noMenu = () =>
     screen.queryByRole("button", { name: "More scene actions" }),
   ).toBeNull();
 const renderOwnedScene = async () => {
-  const me = seedDb.withUser();
-  const scene = seedDb.withSceneFromItems([], { author: me.id });
+  const me = await seedDb.withUser();
+  const scene = await seedDb.withSceneFromItems([], { author: me.id });
   return { scene, ...(await renderTestApp(`/${scene.key}`, { user: me })) };
 };
 
 test("a signed-out visitor gets Share and no menu", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   await renderTestApp(`/${scene.key}`);
 
   expect(await primary()).toHaveTextContent(/^Share$/);
@@ -202,7 +202,7 @@ test("a save that lands after another scene loads removes the draft it saved", a
   await renameScene(`${scene.title} saved`);
   const draftId = writeSessionDraft(store);
   await user.click(await primary());
-  const other = seedDb.withSceneFromItems([]);
+  const other = await seedDb.withSceneFromItems([]);
   act(() => {
     store.dispatch(
       actions.setScene({
@@ -254,7 +254,7 @@ test("a failed save's toast closes once another scene loads", async () => {
     ),
   );
   const { scene, router } = await renderOwnedScene();
-  const other = seedDb.withSceneFromItems([]);
+  const other = await seedDb.withSceneFromItems([]);
   await renameScene(`${scene.title} edited`);
   await user.click(await primary());
   await expectToast("Couldn’t save your changes. Try again.");
@@ -323,7 +323,7 @@ test("a refused copy shows the link instead", async () => {
 });
 
 test("the link step copies the link and announces it", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   await renderTestApp(`/${scene.key}`);
 
   await user.click(await primary());
@@ -337,8 +337,8 @@ test("the link step copies the link and announces it", async () => {
 });
 
 test("someone else's scene offers Save a copy, saved as Copy of …", async () => {
-  const author = seedDb.withUser();
-  const scene = seedDb.withSceneFromItems([], { author: author.id });
+  const author = await seedDb.withUser();
+  const scene = await seedDb.withSceneFromItems([], { author: author.id });
   const { store } = await renderTestApp(`/${scene.key}`, {
     isAuthenticated: true,
   });
@@ -354,7 +354,7 @@ test("someone else's scene offers Save a copy, saved as Copy of …", async () =
 test("Save a copy of an anonymous scene keeps its title", async () => {
   // Seeded scenes are author-less, like a visitor's own anonymous scene
   // after signing in.
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { store } = await renderTestApp(`/${scene.key}`, {
     isAuthenticated: true,
   });
@@ -391,7 +391,7 @@ test("a signed-out re-share of an unedited published scene reuses its link", asy
 
 test("a signed-out share of an edited scene mints a new link under its title", async () => {
   const item = makeItem(MIT.Point);
-  const scene = seedDb.withSceneFromItems([item]);
+  const scene = await seedDb.withSceneFromItems([item]);
   const { location, store } = await renderTestApp(`/${scene.key}`);
   await waitFor(() => expect(store.getState().scene.key).toBe(scene.key));
   act(() => {
@@ -414,7 +414,7 @@ test("a signed-out share of an edited scene mints a new link under its title", a
 });
 
 test("the signed-out link step offers sign-in", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { location } = await renderTestApp(`/${scene.key}`);
 
   await user.click(await primary());
@@ -427,7 +427,7 @@ test("the signed-out link step offers sign-in", async () => {
 
 test("no scene action is offered until the route's scene has loaded", async () => {
   server.use(http.get(urls.scenes.detail, () => delay("infinite")));
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { queryClient } = await renderTestApp(`/${scene.key}`);
 
   // Auth has settled, so only the scene load holds the action back.
@@ -448,7 +448,7 @@ test("no scene action is offered while auth is still loading", async () => {
 describe("an opened draft whose scene was saved since", () => {
   const openAsDraft = (
     store: Awaited<ReturnType<typeof renderTestApp>>["store"],
-    scene: ReturnType<typeof seedDb.withSceneFromItems>,
+    scene: Awaited<ReturnType<typeof seedDb.withSceneFromItems>>,
   ) =>
     act(() => {
       store.dispatch(
@@ -496,8 +496,8 @@ describe("an opened draft whose scene was saved since", () => {
   });
 
   test("doesn't warn anyone else, whose Save makes a copy anyway", async () => {
-    const author = seedDb.withUser();
-    const scene = seedDb.withSceneFromItems([], { author: author.id });
+    const author = await seedDb.withUser();
+    const scene = await seedDb.withSceneFromItems([], { author: author.id });
     const { store } = await renderTestApp(`/${scene.key}`, {
       isAuthenticated: true,
     });
@@ -535,7 +535,7 @@ describe("on a phone", () => {
     user.click(await screen.findByRole("button", { name: "Scene actions" }));
 
   test("a lone action is an icon button named for it", async () => {
-    const scene = seedDb.withSceneFromItems([]);
+    const scene = await seedDb.withSceneFromItems([]);
     await renderTestApp(`/${scene.key}`);
 
     const share = await screen.findByRole("button", { name: "Share" });
@@ -662,7 +662,7 @@ describe("on a phone", () => {
 
   test("a dialog opened from a lone button and closed after crossing the breakpoint returns focus to the new button", async () => {
     setPhone(false);
-    const scene = seedDb.withSceneFromItems([]);
+    const scene = await seedDb.withSceneFromItems([]);
     await renderTestApp(`/${scene.key}`);
     await user.click(await primary());
     const dialog = await screen.findByRole("dialog", { name: "Share scene" });
