@@ -14,7 +14,7 @@ type RenameDialogProps = {
 const RenameDialog: React.FC<RenameDialogProps> = ({ onClose }) => {
   const dispatch = useAppDispatch();
   const title = useAppSelector(select.title);
-  const { titleRef, handleSubmit, renderFields } = useTitleForm({
+  const { titleRef, onFormSubmit, renderFields } = useTitleForm({
     defaultTitle: title,
     onSubmit: async (newTitle) => {
       // setTitle marks the scene dirty even when the title is unchanged.
@@ -35,7 +35,7 @@ const RenameDialog: React.FC<RenameDialogProps> = ({ onClose }) => {
         <Dialog.Header>
           <Dialog.Title>Rename scene</Dialog.Title>
         </Dialog.Header>
-        <Dialog.Form onSubmit={handleSubmit}>
+        <Dialog.Form onFormSubmit={onFormSubmit}>
           <Dialog.Body>{renderFields()}</Dialog.Body>
           <Dialog.Actions>
             <Dialog.Close render={<Button>Cancel</Button>} />

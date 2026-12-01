@@ -1,16 +1,11 @@
 import React, { useRef } from "react";
-import * as yup from "yup";
 import Alert from "@/ui/Alert";
 import TextField from "@/ui/TextField";
-import composeRefs from "@/util/composeRefs";
-import { useValidatedForm } from "@/util/forms";
+import { useFormSubmit } from "@/util/forms";
 import { UNTITLED } from "@/store/scene/sceneTitle";
 import styles from "./useTitleForm.module.css";
 
-// A blank title means untitled.
-const schema = yup.object({
-  title: yup.string().trim().default(""),
-});
+type TitleValues = { title: string };
 
 type UseTitleFormOptions = {
   defaultTitle: string;
@@ -18,19 +13,16 @@ type UseTitleFormOptions = {
 };
 
 /**
- * A scene-title form. The dialog renders the form element, with
- * `handleSubmit` as its onSubmit, around the fields and its submit button.
+ * A scene-title form. The dialog renders `Dialog.Form`, with `onFormSubmit`,
+ * around the fields and its submit button.
  */
 const useTitleForm = ({ defaultTitle, onSubmit }: UseTitleFormOptions) => {
   /** The title input, for the dialog's initial focus. */
   const titleRef = useRef<HTMLInputElement>(null);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useValidatedForm({ schema, defaultValues: { title: defaultTitle } });
-
-  const { ref: registerRef, ...titleField } = register("title");
+  const { onFormSubmit, isSubmitting, error } = useFormSubmit(
+    // A blank title means untitled.
+    ({ title }: TitleValues) => onSubmit(title.trim()),
+  );
 
   /** `note` is shown above the title field. */
   const renderFields = (note?: React.ReactNode) => (
@@ -38,23 +30,16 @@ const useTitleForm = ({ defaultTitle, onSubmit }: UseTitleFormOptions) => {
       {note}
       <TextField
         label="Title"
+        name="title"
         placeholder={UNTITLED}
-        ref={composeRefs(titleRef, registerRef)}
-        {...titleField}
+        defaultValue={defaultTitle}
+        ref={titleRef}
       />
-      {errors.root?.message ? (
-        <Alert severity="error">{errors.root.message}</Alert>
-      ) : null}
+      {error ? <Alert severity="error">{error}</Alert> : null}
     </div>
   );
 
-  return {
-    titleRef,
-    isSubmitting,
-    /** The form element's submit handler; trims, then calls `onSubmit`. */
-    handleSubmit: handleSubmit(({ title }) => onSubmit(title)),
-    renderFields,
-  };
+  return { titleRef, isSubmitting, onFormSubmit, renderFields };
 };
 
 export default useTitleForm;

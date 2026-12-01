@@ -122,7 +122,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
     setPublishedUrl(sceneUrl(result.key));
   };
 
-  const { titleRef, isSubmitting, handleSubmit, renderFields } = useTitleForm({
+  const { titleRef, isSubmitting, onFormSubmit, renderFields } = useTitleForm({
     defaultTitle,
     onSubmit: (newTitle) => {
       setAutoPublishError(null);
@@ -188,7 +188,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
       );
     }
     return (
-      <Dialog.Form onSubmit={handleSubmit}>
+      <Dialog.Form onFormSubmit={onFormSubmit}>
         <Dialog.Body>
           {renderFields(
             autoPublishError ? (

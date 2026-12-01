@@ -1,1 +1,1 @@
-export { useValidatedForm } from "./useValidatedForm";
+export { useFormSubmit } from "./useFormSubmit";
