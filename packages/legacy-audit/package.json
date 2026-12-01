@@ -8,7 +8,8 @@
     "@math3d/tsconfig": "workspace:^",
     "@types/node": "^24.0.0",
     "eslint": "^8.57.1",
-    "vitest": "^4.1.12"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "test": "vitest --run",

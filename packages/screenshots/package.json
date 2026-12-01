@@ -20,7 +20,8 @@
     "@math3d/tsconfig": "workspace:*",
     "eslint": "^8.57.1",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.12",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
     "wrangler": "4.169.1"
   }
 }

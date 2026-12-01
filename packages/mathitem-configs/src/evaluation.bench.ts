@@ -1,4 +1,4 @@
-import { bench, describe } from "vitest";
+import { test } from "vitest";
 import { latexParser } from "@math3d/parser";
 import { validators } from "@math3d/validators";
 
@@ -6,7 +6,9 @@ import { validators } from "@math3d/validators";
  * Times sampling user functions the way the viewport does: parsed and
  * validated as an item property is, then called once per sample.
  *
- * Run with `yarn workspace @math3d/mathitem-configs bench`.
+ * Run with `yarn workspace @math3d/mathitem-configs bench`. Vitest's module
+ * runner routes calls between workspace modules through export getters (it
+ * warns about this), so compare timings with each other, not with production.
  */
 
 type Scope = Map<string, unknown>;
@@ -94,35 +96,32 @@ const surface = (rhs: string) => {
 
 const options = { iterations: 10, time: 0, warmupIterations: 3, warmupTime: 0 };
 
-describe(`implicit surface, ${CELLS} cells per axis`, () => {
-  bench("sphere", implicit("x^2 + y^2 + z^2", "a"), options);
-  bench("torus", implicit("(\\sqrt{x^2 + y^2} - a)^2 + z^2", "1"), options);
-  bench(
-    "gyroid",
-    implicit("\\sin(a x)\\cos(y) + \\sin(y)\\cos(z) + \\sin(z)\\cos(x)", "0"),
-    options,
-  );
-  bench(
-    "torus via user function",
-    implicit("(g(x, y) - a)^2 + z^2", "1"),
-    options,
-  );
-  bench(
-    "constant subexpression",
-    implicit("x^2 + y^2 + z^2", "\\frac{\\sqrt{a^2 + 1}}{2 a} + \\sin(a)"),
+test(`implicit surface, ${CELLS} cells per axis`, async ({ bench }) => {
+  await bench.compare(
+    bench("sphere", implicit("x^2 + y^2 + z^2", "a")),
+    bench("torus", implicit("(\\sqrt{x^2 + y^2} - a)^2 + z^2", "1")),
+    bench(
+      "gyroid",
+      implicit("\\sin(a x)\\cos(y) + \\sin(y)\\cos(z) + \\sin(z)\\cos(x)", "0"),
+    ),
+    bench("torus via user function", implicit("(g(x, y) - a)^2 + z^2", "1")),
+    bench(
+      "constant subexpression",
+      implicit("x^2 + y^2 + z^2", "\\frac{\\sqrt{a^2 + 1}}{2 a} + \\sin(a)"),
+    ),
     options,
   );
 });
 
-describe(`parametric surface, ${SURFACE_SAMPLES}×${SURFACE_SAMPLES}`, () => {
-  bench(
-    "helicoid",
-    surface("\\left[v \\cos(u), v \\sin(u), a u\\right]"),
-    options,
-  );
-  bench(
-    "graph with a derivative",
-    surface("\\left[u, v, diff(g, u, v) \\cdot [1, 1]\\right]"),
+test(`parametric surface, ${SURFACE_SAMPLES}×${SURFACE_SAMPLES}`, async ({
+  bench,
+}) => {
+  await bench.compare(
+    bench("helicoid", surface("\\left[v \\cos(u), v \\sin(u), a u\\right]")),
+    bench(
+      "graph with a derivative",
+      surface("\\left[u, v, diff(g, u, v) \\cdot [1, 1]\\right]"),
+    ),
     options,
   );
 });

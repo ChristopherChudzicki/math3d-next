@@ -150,15 +150,13 @@ export default defineConfig({
   test: {
     projects: [
       {
-        // The app's jsdom tests. `extends: true` inherits this file's plugins
+        // The app's jsdom tests. Inline projects inherit this file's plugins
         // and resolve (react, tsconfig paths, validate-env). The worker tests
         // live in a separate workerd project (vitest.worker.config.ts) and are
         // excluded here so they don't run under jsdom.
-        extends: true,
         test: {
           name: "jsdom",
           globals: true,
-          clearMocks: true,
           // RTK's dev checks warn on wall-clock time, so a GC pause or CPU contention
           // fails a test via failOnConsole. Real slowness fails every attempt.
           retry: { count: 2, condition: /InvariantMiddleware took \d+ms/ },
@@ -179,7 +177,9 @@ export default defineConfig({
         },
       },
       {
-        // Build-time plugin code runs in Node, not the browser.
+        // Build-time plugin code runs in Node, not the browser, and needs
+        // none of the app's plugins.
+        extends: false,
         test: {
           name: "node",
           globals: true,
