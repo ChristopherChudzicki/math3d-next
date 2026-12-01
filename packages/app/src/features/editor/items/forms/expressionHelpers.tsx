@@ -8,7 +8,7 @@ import {
 } from "@math3d/parser";
 
 import invariant from "tiny-invariant";
-import ordinal from "ordinal";
+import ordinal from "@/util/ordinal";
 import u from "@/util/styles/utils.module.css";
 import classNames from "classnames";
 import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
