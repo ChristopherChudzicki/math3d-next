@@ -1,4 +1,4 @@
-import Graph from "tarjan-graph";
+import Graph from "./tarjanGraph";
 
 export type DirectedEdge<T> = {
   from: T;

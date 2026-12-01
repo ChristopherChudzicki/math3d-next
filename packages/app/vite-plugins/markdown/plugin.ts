@@ -1,6 +1,6 @@
 import type { Plugin } from "vite";
-import { parseFrontMatter } from "./parseFrontMatter";
-import { renderMarkdown } from "./renderMarkdown";
+import { parseFrontMatter } from "./parseFrontMatter.ts";
+import { renderMarkdown } from "./renderMarkdown.ts";
 
 type MarkdownSource = {
   /** Absolute path of the `.md` file. */

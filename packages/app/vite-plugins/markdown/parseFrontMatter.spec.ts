@@ -1,4 +1,4 @@
-import { parseFrontMatter } from "./parseFrontMatter";
+import { parseFrontMatter } from "./parseFrontMatter.ts";
 
 describe("parseFrontMatter", () => {
   test("parses the leading YAML block and returns the rest as the body", () => {

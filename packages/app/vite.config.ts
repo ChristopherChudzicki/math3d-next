@@ -3,14 +3,13 @@ import { defineConfig } from "vitest/config";
 import { visualizer } from "rollup-plugin-visualizer";
 import react from "@vitejs/plugin-react";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
-import viteTsconfigPaths from "vite-tsconfig-paths";
 import { Schema, ValidateEnv } from "@julr/vite-plugin-validate-env";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import type { PluginOption } from "vite";
 import { realpathSync } from "node:fs";
-import { markdown } from "./vite-plugins/markdown/plugin";
-import { compileHelpDoc } from "./vite-plugins/help-docs/compileHelpDoc";
-import { csp } from "./vite-plugins/csp/plugin";
+import { markdown } from "./vite-plugins/markdown/plugin.ts";
+import { compileHelpDoc } from "./vite-plugins/help-docs/compileHelpDoc.ts";
+import { csp } from "./vite-plugins/csp/plugin.ts";
 
 /**
  * Identify which checkout this server serves, so the e2e suite can refuse to
@@ -21,7 +20,7 @@ import { csp } from "./vite-plugins/csp/plugin";
  */
 const checkoutIdentity = (): PluginOption => {
   // realpath'd so symlinked checkout paths compare equal.
-  const checkoutRoot = realpathSync(path.resolve(__dirname, "../.."));
+  const checkoutRoot = realpathSync(path.resolve(import.meta.dirname, "../.."));
   const addHeader: import("vite").Connect.NextHandleFunction = (
     _req,
     res,
@@ -121,7 +120,6 @@ export default defineConfig({
     // Must precede react().
     tanstackRouter(),
     react(),
-    viteTsconfigPaths(),
     visualizer({
       filename: "dist/stats.html",
       template: "sunburst",
@@ -131,7 +129,10 @@ export default defineConfig({
     markdown({
       query: "help-doc",
       compile: compileHelpDoc({
-        docsRoot: path.resolve(__dirname, "./src/app/pages/HelpPage/docs"),
+        docsRoot: path.resolve(
+          import.meta.dirname,
+          "./src/app/pages/HelpPage/docs",
+        ),
       }),
     }),
     checkoutIdentity(),
@@ -144,14 +145,14 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
   test: {
     projects: [
       {
         // The app's jsdom tests. Inline projects inherit this file's plugins
-        // and resolve (react, tsconfig paths, validate-env). The worker tests
+        // and resolve (react, the @/ alias, validate-env). The worker tests
         // live in a separate workerd project (vitest.worker.config.ts) and are
         // excluded here so they don't run under jsdom.
         test: {
