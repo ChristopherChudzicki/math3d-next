@@ -23,7 +23,6 @@ const FORBIDDEN_TOAST =
 
 type DeleteAccountContentProps = {
   onDelete: () => Promise<void>;
-  pending: boolean;
   succeeded: boolean;
   confirmRef: React.Ref<HTMLInputElement>;
   children?: React.ReactNode;
@@ -32,17 +31,16 @@ type DeleteAccountContentProps = {
 /** The form, inside the popup, so the typed phrase resets each time it opens. */
 const DeleteAccountContent: React.FC<DeleteAccountContentProps> = ({
   onDelete,
-  pending,
   succeeded,
   confirmRef,
   children,
 }) => {
   const { open } = useOverlay();
-  const { formProps, error } = useFormSubmit(onDelete);
+  const { formProps, error, submitting } = useFormSubmit(onDelete);
 
   return (
     <>
-      <Dialog.Header closeDisabled={pending}>
+      <Dialog.Header closeDisabled={submitting}>
         <Dialog.Title>Delete Account</Dialog.Title>
       </Dialog.Header>
       <Dialog.Form {...formProps}>
@@ -69,12 +67,15 @@ const DeleteAccountContent: React.FC<DeleteAccountContentProps> = ({
           {error ? <Alert severity="error">{error}</Alert> : null}
         </Dialog.Body>
         <Dialog.Actions>
-          <Dialog.Close render={<Button>Cancel</Button>} disabled={pending} />
+          <Dialog.Close
+            render={<Button>Cancel</Button>}
+            disabled={submitting}
+          />
           <Button
             type="submit"
             variant="solid"
             tone="danger"
-            loading={pending || succeeded}
+            loading={submitting || succeeded}
           >
             Delete Account
           </Button>
@@ -159,7 +160,6 @@ const DeleteAccountPage: React.FC<OverlayProps> = ({ open, children }) => {
       <Dialog.Popup size="md" initialFocus={confirmRef}>
         <DeleteAccountContent
           onDelete={onDelete}
-          pending={deleteAccount.isPending}
           succeeded={deleteAccount.isSuccess}
           confirmRef={confirmRef}
         >

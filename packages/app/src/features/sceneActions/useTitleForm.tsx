@@ -9,6 +9,7 @@ type TitleValues = { title: string };
 
 type UseTitleFormOptions = {
   defaultTitle: string;
+  /** Gets the title trimmed; a blank title means untitled. */
   onSubmit: (title: string) => Promise<void>;
 };
 
@@ -19,8 +20,7 @@ type UseTitleFormOptions = {
 const useTitleForm = ({ defaultTitle, onSubmit }: UseTitleFormOptions) => {
   /** The title input, for the dialog's initial focus. */
   const titleRef = useRef<HTMLInputElement>(null);
-  const { formProps, error } = useFormSubmit(
-    // A blank title means untitled.
+  const { formProps, error, submitting } = useFormSubmit(
     ({ title }: TitleValues) => onSubmit(title.trim()),
   );
 
@@ -39,7 +39,7 @@ const useTitleForm = ({ defaultTitle, onSubmit }: UseTitleFormOptions) => {
     </div>
   );
 
-  return { titleRef, formProps, renderFields };
+  return { titleRef, formProps, submitting, renderFields };
 };
 
 export default useTitleForm;

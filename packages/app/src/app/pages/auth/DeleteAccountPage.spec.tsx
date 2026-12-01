@@ -5,6 +5,7 @@ import { UNREACHABLE_COPY } from "@/util/failureCopy";
 import { server } from "@math3d/mock-api/node";
 import { mockAuth } from "@math3d/mock-api";
 import {
+  countRequests,
   expectToast,
   renderTestApp,
   screen,
@@ -55,6 +56,7 @@ test("opens on the confirmation field", async () => {
 });
 
 test("the wrong confirmation phrase does not delete the account", async () => {
+  const deletes = countRequests("DELETE", "/v1/me/");
   await renderTestApp("/?overlay=delete-account", { isAuthenticated: true });
   const dialog = await screen.findByRole("dialog", {
     name: "Delete Account",
@@ -70,6 +72,7 @@ test("the wrong confirmation phrase does not delete the account", async () => {
   // also what a still-in-flight deletion looks like.
   await waitFor(() => expect(confirm).toBeInvalid());
   expect(dialog).toBeInTheDocument();
+  expect(deletes.count).toBe(0);
 });
 
 test("a failed deletion surfaces the error instead of silently reopening", async () => {
@@ -92,7 +95,7 @@ test("a failed deletion surfaces the error instead of silently reopening", async
   );
 
   // The confirmation phrase is the form's only field, so a server-side failure
-  // has no field to attach to and is invisible unless the root error renders.
+  // has no field to attach to and is invisible unless the form's error renders.
   expect(
     await within(dialog).findByText(/something went wrong/i),
   ).toBeVisible();
@@ -103,7 +106,7 @@ test("a failed deletion surfaces the error instead of silently reopening", async
   expect(Sentry.captureException).toHaveBeenCalledTimes(1);
 });
 
-test("a resubmit with the wrong phrase replaces a failed deletion's error", async () => {
+test("a resubmit with the wrong phrase clears a failed deletion's error", async () => {
   server.use(
     http.delete("*/v1/me/", () =>
       HttpResponse.json({ detail: "boom" }, { status: 500 }),
@@ -120,9 +123,9 @@ test("a resubmit with the wrong phrase replaces a failed deletion's error", asyn
   const error = await within(dialog).findByText(/something went wrong/i);
 
   await user.type(confirm, "!");
+  await waitFor(() => expect(confirm).toBeInvalid());
   await user.click(submit);
 
-  await waitFor(() => expect(confirm).toBeInvalid());
   expect(error).not.toBeInTheDocument();
 });
 

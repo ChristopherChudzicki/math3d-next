@@ -122,7 +122,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
     setPublishedUrl(sceneUrl(result.key));
   };
 
-  const { titleRef, formProps, renderFields } = useTitleForm({
+  const { titleRef, formProps, submitting, renderFields } = useTitleForm({
     defaultTitle,
     onSubmit: (newTitle) => {
       setAutoPublishError(null);
@@ -131,7 +131,7 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
   });
   const { copy, message } = useLinkCopy(publishedUrl ?? "");
   const autoPublishing = !publishedUrl && !asksTitle;
-  const busy = createScene.isPending || autoPublishing;
+  const busy = submitting || autoPublishing;
 
   useEffect(() => {
     if (!autoPublishing || autoPublishStarted.current) return;
@@ -202,9 +202,9 @@ const PublishDialog: React.FC<PublishDialogProps> = ({
             type="submit"
             variant="solid"
             tone="primary"
-            loading={createScene.isPending}
+            loading={submitting}
           >
-            {createScene.isPending ? headings.submitting : headings.confirm}
+            {submitting ? headings.submitting : headings.confirm}
           </Button>
         </Dialog.Actions>
       </Dialog.Form>
