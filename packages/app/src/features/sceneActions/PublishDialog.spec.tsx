@@ -139,7 +139,10 @@ test("while a titled publish is in flight, the title step can be neither resubmi
   await user.keyboard("{Escape}");
   expect(dialog).toBeInTheDocument();
   release();
-  await waitFor(() => expect(save).not.toHaveAttribute("aria-disabled"));
+  expect(
+    await within(dialog).findByText(/something went wrong/i),
+  ).toBeVisible();
+  expect(save).not.toHaveAttribute("aria-disabled");
   expect(save).toHaveTextContent("Save");
 });
 

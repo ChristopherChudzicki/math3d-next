@@ -107,6 +107,9 @@ type FormProps<Values extends Record<string, unknown>> = Omit<
  * Wraps `Body` and `Actions` in a form dialog, so a submit button in the
  * footer submits the fields in the body. For Dialog only; AlertDialog has no
  * form layout.
+ *
+ * A Base UI `Form`: it checks only `Field`s (a plain `<input required>` isn't
+ * checked), and `onFormSubmit` gets their values by `name`.
  */
 const Form = <Values extends Record<string, unknown>>({
   className,

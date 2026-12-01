@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
 import Alert from "@/ui/Alert";
 import TextField from "@/ui/TextField";
-import { useFormSubmit } from "@/util/forms";
+import { useFormSubmit } from "@/util/hooks";
 import { UNTITLED } from "@/store/scene/sceneTitle";
 import styles from "./useTitleForm.module.css";
 
@@ -13,13 +13,13 @@ type UseTitleFormOptions = {
 };
 
 /**
- * A scene-title form. The dialog renders `Dialog.Form`, with `onFormSubmit`,
+ * A scene-title form. The dialog renders `Dialog.Form`, with `formProps`,
  * around the fields and its submit button.
  */
 const useTitleForm = ({ defaultTitle, onSubmit }: UseTitleFormOptions) => {
   /** The title input, for the dialog's initial focus. */
   const titleRef = useRef<HTMLInputElement>(null);
-  const { onFormSubmit, isSubmitting, error } = useFormSubmit(
+  const { formProps, error } = useFormSubmit(
     // A blank title means untitled.
     ({ title }: TitleValues) => onSubmit(title.trim()),
   );
@@ -39,7 +39,7 @@ const useTitleForm = ({ defaultTitle, onSubmit }: UseTitleFormOptions) => {
     </div>
   );
 
-  return { titleRef, isSubmitting, onFormSubmit, renderFields };
+  return { titleRef, formProps, renderFields };
 };
 
 export default useTitleForm;

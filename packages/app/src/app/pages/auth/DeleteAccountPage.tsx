@@ -11,7 +11,7 @@ import Alert from "@/ui/Alert";
 import Button from "@/ui/Button";
 import TextField from "@/ui/TextField";
 import { TextButton } from "@/ui/TextLink";
-import { useFormSubmit } from "@/util/forms";
+import { useFormSubmit } from "@/util/hooks";
 import { useNotifications } from "@/ui/Notifications/NotificationsContext";
 import { dismissToast, showToast } from "@/ui/Toast/toasts";
 import styles from "./DeleteAccountPage.module.css";
@@ -38,14 +38,14 @@ const DeleteAccountContent: React.FC<DeleteAccountContentProps> = ({
   children,
 }) => {
   const { open } = useOverlay();
-  const { onFormSubmit, error } = useFormSubmit(onDelete);
+  const { formProps, error } = useFormSubmit(onDelete);
 
   return (
     <>
       <Dialog.Header closeDisabled={pending}>
         <Dialog.Title>Delete Account</Dialog.Title>
       </Dialog.Header>
-      <Dialog.Form onFormSubmit={onFormSubmit}>
+      <Dialog.Form {...formProps}>
         <Dialog.Body className={styles.fields}>
           <Alert severity="error" announce={false}>
             This action cannot be undone. Scenes you have saved stay published

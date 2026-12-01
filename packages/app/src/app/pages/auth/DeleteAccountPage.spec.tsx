@@ -103,6 +103,29 @@ test("a failed deletion surfaces the error instead of silently reopening", async
   expect(Sentry.captureException).toHaveBeenCalledTimes(1);
 });
 
+test("a resubmit with the wrong phrase replaces a failed deletion's error", async () => {
+  server.use(
+    http.delete("*/v1/me/", () =>
+      HttpResponse.json({ detail: "boom" }, { status: 500 }),
+    ),
+  );
+  await renderTestApp("/?overlay=delete-account", { isAuthenticated: true });
+  const dialog = await screen.findByRole("dialog", {
+    name: "Delete Account",
+  });
+  const confirm = within(dialog).getByLabelText("Confirm");
+  const submit = within(dialog).getByRole("button", { name: "Delete Account" });
+  await user.type(confirm, "Yes, permanently delete");
+  await user.click(submit);
+  const error = await within(dialog).findByText(/something went wrong/i);
+
+  await user.type(confirm, "!");
+  await user.click(submit);
+
+  await waitFor(() => expect(confirm).toBeInvalid());
+  expect(error).not.toBeInTheDocument();
+});
+
 test("a deletion that can't reach the server says so", async () => {
   server.use(http.delete("*/v1/me/", () => HttpResponse.error()));
   await renderTestApp("/?overlay=delete-account", { isAuthenticated: true });

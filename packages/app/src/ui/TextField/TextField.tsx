@@ -11,8 +11,8 @@ type TextFieldProps = Omit<Field.Control.Props, "className"> & {
   /** Marks the input invalid and shows `description` as an error. */
   invalid?: boolean;
   /**
-   * Inside a `Form`, a value it returns a message for is invalid, as if
-   * `invalid` were set, and blocks the submit.
+   * Runs on a `Form`'s submit. A returned message marks the field invalid, as
+   * `invalid` does, and blocks the submit; the message isn't rendered.
    */
   validate?: Field.Root.Props["validate"];
   /** Content inside the input's border, before the text. */
