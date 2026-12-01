@@ -10,6 +10,11 @@ type TextFieldProps = Omit<Field.Control.Props, "className"> & {
   description?: React.ReactNode;
   /** Marks the input invalid and shows `description` as an error. */
   invalid?: boolean;
+  /**
+   * Runs on a `Form`'s submit, then on each change. A returned message marks
+   * the field invalid, as `invalid` does, and blocks the submit; it isn't shown.
+   */
+  validate?: Field.Root.Props["validate"];
   /** Content inside the input's border, before the text. */
   startAdornment?: React.ReactNode;
   className?: string;
@@ -22,11 +27,16 @@ const TextField: React.FC<TextFieldProps> = ({
   label,
   description,
   invalid,
+  validate,
   startAdornment,
   className,
   ...others
 }) => (
-  <Field.Root invalid={invalid} className={classNames(styles.field, className)}>
+  <Field.Root
+    invalid={invalid}
+    validate={validate}
+    className={classNames(styles.field, className)}
+  >
     <Field.Label className={styles.label}>{label}</Field.Label>
     <div className={styles.box}>
       {startAdornment ? (

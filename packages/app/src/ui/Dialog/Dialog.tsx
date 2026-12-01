@@ -1,6 +1,7 @@
 import React from "react";
 import classNames from "classnames";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { Form as BaseForm } from "@base-ui/react/form";
 import { Icon } from "@iconify/react/offline";
 import xIcon from "@iconify-icons/lucide/x";
 import IconButton from "@/ui/IconButton";
@@ -97,15 +98,28 @@ const Body: React.FC<React.ComponentProps<"div">> = ({
   ...others
 }) => <div {...others} className={classNames(styles.body, className)} />;
 
+type FormProps<Values extends Record<string, unknown>> = Omit<
+  BaseForm.Props<Values>,
+  "className"
+> & { className?: string };
+
 /**
  * Wraps `Body` and `Actions` in a form dialog, so a submit button in the
  * footer submits the fields in the body. For Dialog only; AlertDialog has no
  * form layout.
+ *
+ * A Base UI `Form`: it checks only `Field`s (a plain `<input required>` isn't
+ * checked), and `onFormSubmit` gets their values by `name`.
  */
-const Form: React.FC<React.ComponentProps<"form">> = ({
+const Form = <Values extends Record<string, unknown>>({
   className,
   ...others
-}) => <form {...others} className={classNames(styles.form, className)} />;
+}: FormProps<Values>) => (
+  <BaseForm<Values>
+    {...others}
+    className={classNames(styles.form, className)}
+  />
+);
 
 /**
  * The footer's buttons, right-aligned. Put the primary action last, so it sits

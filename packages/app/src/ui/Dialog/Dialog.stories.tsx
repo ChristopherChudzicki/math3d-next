@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import Button from "@/ui/Button";
+import TextField from "@/ui/TextField";
 import { Dialog } from ".";
 
 /** Confirmations that interrupt use AlertDialog; this is the same footer. */
@@ -40,25 +41,14 @@ const FormSubmit: React.FC = () => {
           <Dialog.Description>Give your scene a title.</Dialog.Description>
         </Dialog.Header>
         {/* The form wraps Body and Actions, so Enter or Save submits it. */}
-        <Dialog.Form
-          onSubmit={(event) => {
-            event.preventDefault();
-            setOpen(false);
-          }}
-        >
+        <Dialog.Form onFormSubmit={() => setOpen(false)}>
           <Dialog.Body>
-            <label
-              htmlFor="dialog-story-title"
-              style={{ display: "grid", gap: 4 }}
-            >
-              Title
-              <input
-                ref={titleRef}
-                id="dialog-story-title"
-                defaultValue="Untitled"
-                style={{ font: "inherit" }}
-              />
-            </label>
+            <TextField
+              label="Title"
+              name="title"
+              defaultValue="Untitled"
+              ref={titleRef}
+            />
           </Dialog.Body>
           <Dialog.Actions>
             <Dialog.Close render={<Button>Cancel</Button>} />

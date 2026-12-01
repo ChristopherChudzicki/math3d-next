@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from "vitest";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";
 import type { Scene } from "@math3d/api";
@@ -7,6 +7,7 @@ import { actions } from "@/store/scene/state/scene.slice";
 import { listDrafts } from "@/store/scene/drafts/storage";
 import {
   act,
+  fireEvent,
   countRequests,
   renderTestApp,
   screen,
@@ -139,8 +140,28 @@ test("while a titled publish is in flight, the title step can be neither resubmi
   await user.keyboard("{Escape}");
   expect(dialog).toBeInTheDocument();
   release();
-  await waitFor(() => expect(save).not.toHaveAttribute("aria-disabled"));
+  expect(
+    await within(dialog).findByText(/something went wrong/i),
+  ).toBeVisible();
+  expect(save).not.toHaveAttribute("aria-disabled");
   expect(save).toHaveTextContent("Save");
+});
+
+test("a double activation of the title step's Save publishes once", async () => {
+  holdPosts();
+  const posts = countRequests("POST", "/v1/scenes/");
+  await renderOwnedScene({ title: "" });
+
+  const dialog = await openDuplicate();
+  const save = within(dialog).getByRole("button", { name: "Save" });
+  // Microtasks run between the clicks, but no timer, as on a busy main thread.
+  fireEvent.click(save);
+  await act(() => Promise.resolve());
+  fireEvent.click(save);
+
+  await waitFor(() => expect(posts.count).toBeGreaterThan(0));
+  await act(() => delay(50));
+  expect(posts.count).toBe(1);
 });
 
 test("a blank title publishes the scene untitled", async () => {

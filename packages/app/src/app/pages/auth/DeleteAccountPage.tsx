@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from "react";
-import * as yup from "yup";
 import { useNavigate } from "@tanstack/react-router";
 import { homeLink } from "@/services/navigation/links";
 import { isApiError, useUserMeDelete } from "@math3d/api";
@@ -12,23 +11,18 @@ import Alert from "@/ui/Alert";
 import Button from "@/ui/Button";
 import TextField from "@/ui/TextField";
 import { TextButton } from "@/ui/TextLink";
-import composeRefs from "@/util/composeRefs";
-import { useValidatedForm } from "@/util/forms";
+import { useFormSubmit } from "@/util/hooks";
 import { useNotifications } from "@/ui/Notifications/NotificationsContext";
 import { dismissToast, showToast } from "@/ui/Toast/toasts";
 import styles from "./DeleteAccountPage.module.css";
 
 const CONFIRM_PROMPT = "Yes, permanently delete";
+const CONFIRM_DESCRIPTION = `To proceed, enter "${CONFIRM_PROMPT}" exactly.`;
 const FORBIDDEN_TOAST =
   "Your sign-in couldn’t be verified, so nothing was deleted. Try again.";
 
-const schema = yup.object({
-  confirm: yup.string().required().oneOf([CONFIRM_PROMPT]),
-});
-
 type DeleteAccountContentProps = {
   onDelete: () => Promise<void>;
-  pending: boolean;
   succeeded: boolean;
   confirmRef: React.Ref<HTMLInputElement>;
   children?: React.ReactNode;
@@ -37,26 +31,19 @@ type DeleteAccountContentProps = {
 /** The form, inside the popup, so the typed phrase resets each time it opens. */
 const DeleteAccountContent: React.FC<DeleteAccountContentProps> = ({
   onDelete,
-  pending,
   succeeded,
   confirmRef,
   children,
 }) => {
   const { open } = useOverlay();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useValidatedForm({ schema });
-  const { ref: registerRef, ...confirmField } = register("confirm");
-  const onSubmit = handleSubmit(onDelete);
+  const { formProps, error, submitting } = useFormSubmit(onDelete);
 
   return (
     <>
-      <Dialog.Header closeDisabled={pending}>
+      <Dialog.Header closeDisabled={submitting}>
         <Dialog.Title>Delete Account</Dialog.Title>
       </Dialog.Header>
-      <Dialog.Form onSubmit={onSubmit}>
+      <Dialog.Form {...formProps}>
         <Dialog.Body className={styles.fields}>
           <Alert severity="error" announce={false}>
             This action cannot be undone. Scenes you have saved stay published
@@ -69,23 +56,26 @@ const DeleteAccountContent: React.FC<DeleteAccountContentProps> = ({
             later creates a new, empty account.
           </Alert>
           <TextField
-            invalid={!!errors.confirm?.message}
-            description={`To proceed, enter "${CONFIRM_PROMPT}" exactly.`}
+            validate={(value) =>
+              value === CONFIRM_PROMPT ? null : CONFIRM_DESCRIPTION
+            }
+            description={CONFIRM_DESCRIPTION}
             label="Confirm"
-            ref={composeRefs(confirmRef, registerRef)}
-            {...confirmField}
+            name="confirm"
+            ref={confirmRef}
           />
-          {errors.root?.message ? (
-            <Alert severity="error">{errors.root.message}</Alert>
-          ) : null}
+          {error ? <Alert severity="error">{error}</Alert> : null}
         </Dialog.Body>
         <Dialog.Actions>
-          <Dialog.Close render={<Button>Cancel</Button>} disabled={pending} />
+          <Dialog.Close
+            render={<Button>Cancel</Button>}
+            disabled={submitting}
+          />
           <Button
             type="submit"
             variant="solid"
             tone="danger"
-            loading={pending || succeeded}
+            loading={submitting || succeeded}
           >
             Delete Account
           </Button>
@@ -170,7 +160,6 @@ const DeleteAccountPage: React.FC<OverlayProps> = ({ open, children }) => {
       <Dialog.Popup size="md" initialFocus={confirmRef}>
         <DeleteAccountContent
           onDelete={onDelete}
-          pending={deleteAccount.isPending}
           succeeded={deleteAccount.isSuccess}
           confirmRef={confirmRef}
         >
