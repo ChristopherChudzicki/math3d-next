@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw/http";
 import { server } from "@math3d/mock-api/node";
 import {
   countRequests,

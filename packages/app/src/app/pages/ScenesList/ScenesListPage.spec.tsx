@@ -7,7 +7,7 @@ import {
   matchMediaQueries,
 } from "@/test_util";
 import { goBack } from "@/test_util/routerTesting";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw/http";
 import { seedDb } from "@math3d/mock-api";
 import { server } from "@math3d/mock-api/node";
 import { beforeEach, describe, test, expect, vi } from "vitest";

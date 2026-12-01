@@ -1,5 +1,6 @@
 import { test, expect, onTestFinished, vi } from "vitest";
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { server } from "@math3d/mock-api/node";
 import { seedDb } from "@math3d/mock-api";
 import {

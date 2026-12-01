@@ -1,6 +1,7 @@
 import { test, expect } from "vitest";
 import * as Sentry from "@sentry/react";
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { UNREACHABLE_COPY } from "@/util/failureCopy";
 import { server } from "@math3d/mock-api/node";
 import { mockAuth, urls } from "@math3d/mock-api";

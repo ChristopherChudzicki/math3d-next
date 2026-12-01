@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { delay, http } from "msw";
+import { http } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";
 import { renderTestApp, screen, user, waitFor, within } from "@/test_util";

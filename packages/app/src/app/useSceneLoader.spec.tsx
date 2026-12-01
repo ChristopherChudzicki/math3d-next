@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, http } from "msw/http";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";
 import type { Scene } from "@math3d/api";

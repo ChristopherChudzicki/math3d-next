@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from "vitest";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, http } from "msw/http";
 import { onlineManager } from "@tanstack/react-query";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";

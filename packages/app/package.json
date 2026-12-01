@@ -97,7 +97,7 @@
     "js-yaml": "^4.3.2",
     "jsdom": "^31.0.1",
     "marked": "^18.2.1",
-    "msw": "^2.15.0",
+    "msw": "^3.0.8",
     "rollup-plugin-visualizer": "5.14.0",
     "storybook": "^10.6.9",
     "storybook-addon-pseudo-states": "^10.6.9",

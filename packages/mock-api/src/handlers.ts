@@ -1,4 +1,4 @@
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw/http";
 import type { MiniScene, PagedMiniSceneSchema, Scene, User } from "@math3d/api";
 import db from "./db";
 import type { SceneRecord } from "./factories";
