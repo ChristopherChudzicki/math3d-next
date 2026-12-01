@@ -1,10 +1,10 @@
-FROM python:3.12.5
+FROM python:3.15
 
 WORKDIR /src/webserver
 
 # Install just (task runner) and uv (package manager). just matches the
 # version pinned in .github/workflows/test.yaml.
-RUN pip install --no-cache-dir rust-just==1.58.0 uv
+RUN pip install --no-cache-dir rust-just==1.59.0 uv
 
 # Copy only dependency metadata first for better layer caching
 COPY webserver/pyproject.toml ./

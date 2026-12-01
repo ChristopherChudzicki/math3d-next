@@ -10,6 +10,8 @@ repos:
       - id: check-merge-conflict
       - id: check-toml
       - id: debug-statements
+        # Parses our Python, so it must run the version webserver/.python-version names.
+        language_version: "3.15"
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.14.1-1
     hooks:

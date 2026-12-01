@@ -125,7 +125,7 @@ The production build writes the Content-Security-Policy header into `dist/_heade
 
 ### Backend Stack
 
-- **Framework**: Django 5 + django-ninja (v1 API), Python 3.12
+- **Framework**: Django 6 + django-ninja (v1 API), Python 3.15
 - **DB**: PostgreSQL 18 (Docker, port 5431 host / 5432 container)
 - **Auth**: django-allauth headless (browser flows) + Django session auth
 - **API specs**: `webserver/openapi.v1.yaml` and `webserver/openapi.allauth.yaml`, dumped via management commands (see API Client Generation above)
@@ -157,7 +157,7 @@ DATABASE_URL=postgresql://docker:docker@localhost:5431/math3d TEST_DB_NAME=test_
 docker compose run --rm webserver uv sync --frozen --all-groups
 ```
 
-(`docker volume rm math3d-next_venv-data` also works, at the cost of a full rebuild.) CI is unaffected: each run starts with an empty volume.
+(`docker volume rm math3d-next_venv-data` also works, at the cost of a full rebuild.) After a Python version change, run `docker compose build webserver` first; the re-sync then replaces the venv, which still points at the old interpreter. CI is unaffected: each run starts with an empty volume.
 
 **After the postgres image major version changes** (e.g. the 16 → 18 bump), the `db` service comes up empty: `PGDATA` is major-versioned (`/var/lib/postgresql/<major>/docker`), so a new major finds no data directory and runs `initdb`. The previous major's files are left intact — in the `db-data` volume, or, for majors predating it, in the orphaned anonymous volume. Repopulate:
 

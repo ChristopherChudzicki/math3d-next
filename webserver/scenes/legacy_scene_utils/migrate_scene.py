@@ -38,7 +38,7 @@ def parse_value(value: str, default: float) -> float:
             result = float(numerator) / float(denominator)
         else:
             result = float(value)
-    except (ValueError, ZeroDivisionError):
+    except ValueError, ZeroDivisionError:
         return default
     return sign * result if math.isfinite(result) else default
 
