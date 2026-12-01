@@ -140,9 +140,14 @@ const DeleteAccountPage: React.FC<OverlayProps> = ({ open, children }) => {
   };
 
   // Without a session there is no account to delete, and firing the request
-  // anyway would race the redirect above.
+  // anyway would race the redirect above. A 403 resets the identity and
+  // re-checks it before the delete settles; the dialog stays, with its typed
+  // phrase, until that check says whether the session survived.
   const dialogOpen =
-    open && (isAuthenticated === "authenticated" || deleteAccount.isSuccess);
+    open &&
+    (isAuthenticated === "authenticated" ||
+      deleteAccount.isSuccess ||
+      (deleteAccount.isPending && isAuthenticated === "loading"));
 
   return (
     <Dialog.Root

@@ -1,9 +1,9 @@
 import { test, expect } from "vitest";
 import * as Sentry from "@sentry/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { UNREACHABLE_COPY } from "@/util/failureCopy";
 import { server } from "@math3d/mock-api/node";
-import { mockAuth } from "@math3d/mock-api";
+import { mockAuth, urls } from "@math3d/mock-api";
 import {
   countRequests,
   expectToast,
@@ -184,6 +184,9 @@ test("a 403 with the session intact keeps the dialog open under the toast", asyn
     http.delete("*/v1/me/", () =>
       HttpResponse.json({ detail: "Forbidden." }, { status: 403 }),
     ),
+    // Outlasts React Query's next render, as a real re-check does; the
+    // resolver returns nothing, so the default handler answers.
+    http.get(urls.auth.me, () => delay(20)),
   );
   const { location } = await renderTestApp("/?overlay=delete-account", {
     isAuthenticated: true,
