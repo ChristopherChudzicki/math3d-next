@@ -4710,7 +4710,6 @@ __metadata:
     classnames: "npm:2.5.1"
     concurrently: "npm:^9.2.5"
     eslint: "npm:^8.57.1"
-    fast-json-patch: "npm:^3.1.1"
     js-yaml: "npm:^4.3.2"
     jsdom: "npm:^31.0.1"
     lodash-es: "npm:4.18.1"
@@ -6876,13 +6875,6 @@ __metadata:
     grammex: "npm:^3.1.2"
     string-escape-regex: "npm:^1.0.0"
   checksum: 10/12d33fe53e140ac902ec9f32f2c69f3a74d3412b1011007248a0a0a50d290bc1efe2c6725f5c60cb94256c34b9bff6e9ef90abce3d14a8402301bce3699296f6
-  languageName: node
-  linkType: hard
-
-"fast-json-patch@npm:^3.1.1":
-  version: 3.1.1
-  resolution: "fast-json-patch@npm:3.1.1"
-  checksum: 10/3e56304e1c95ad1862a50e5b3f557a74c65c0ff2ba5b15caab983b43e70e86ddbc5bc887e9f7064f0aacfd0f0435a29ab2f000fe463379e72b906486345e6671
   languageName: node
   linkType: hard
 

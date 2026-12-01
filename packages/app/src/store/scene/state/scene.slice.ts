@@ -12,7 +12,7 @@ import type {
   MathItemPatch,
 } from "@math3d/mathitem-configs";
 import { keyBy } from "lodash-es";
-import jsonPatch from "fast-json-patch";
+import { replaceAtPointer } from "@math3d/utils";
 
 import invariant from "tiny-invariant";
 import { assertNotNil } from "@/util/predicates";
@@ -252,17 +252,7 @@ const slice = createSlice({
       value: unknown;
     }>((state, action) => {
       const { id, path, value } = action.payload;
-
-      const [result] = jsonPatch.applyPatch(
-        state.items[id].properties,
-        [{ op: "replace", path, value }],
-        false, // skip validating the patch against JsonPatch spec
-        true, // do mutate the object. (But not really, since it's a WriteableDraft)
-      );
-      invariant(
-        result.removed !== undefined,
-        "patch should have replaced and existing property.",
-      );
+      replaceAtPointer(state.items[id].properties, path, value);
     }),
     move: (
       state,
