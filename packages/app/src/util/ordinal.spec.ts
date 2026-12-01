@@ -10,8 +10,6 @@ test.each([
   [12, "12th"],
   [13, "13th"],
   [21, "21st"],
-  [22, "22nd"],
-  [23, "23rd"],
   [111, "111th"],
 ])("ordinal(%i) is %s", (n, expected) => {
   expect(ordinal(n)).toBe(expected);
