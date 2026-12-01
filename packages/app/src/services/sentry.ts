@@ -10,7 +10,11 @@ if (dsn) {
     dsn,
     environment: "production",
     release: APP_VERSION,
-    sendDefaultPii: false,
+    // Keeps Sentry from inferring the user's IP address.
+    dataCollection: { userInfo: false },
+    // A synthetic stack would make `captureMessage` (an info-level "renderer
+    // unsupported", say) count as an errored session.
+    attachStacktrace: false,
     tracesSampleRate: 1,
   });
 }
