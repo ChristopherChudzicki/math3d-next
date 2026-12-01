@@ -55,7 +55,6 @@
     "mathbox": "^2.3.1",
     "mathbox-react": "^1.0.1",
     "mathlive": "^0.111.4",
-    "ordinal": "1.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.56.1",
