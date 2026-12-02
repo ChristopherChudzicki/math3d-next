@@ -30,12 +30,14 @@ dialed back by config alone.
 
 **No PII, no user identification.** Both SDKs set data collection explicitly,
 since their defaults collect user info, cookies, headers and bodies. The SPA sets
-`dataCollection: { userInfo: false }`, the only field its default integrations
-act on, and `attachStacktrace: false`, so an info-level `captureMessage` doesn't
-mark the session errored. Django's `data_collection` (`main/sentry.py`) sends no
-user info, cookies, request bodies or SQL parameters, and filters IP- and
-identity-bearing headers and query params and sensitive frame locals. No
-`set_user` / `setUser` code on any surface.
+`dataCollection: { userInfo: false }`, which stops IP inference, and
+`attachStacktrace: false`, so an info-level `captureMessage` doesn't mark the
+session errored. The other fields the browser SDK reads, `httpHeaders.request`
+and `urlQueryParams`, stay at their defaults: the user agent, referrer and page
+URL are sent, with sensitive-looking query values redacted. Django's
+`data_collection` (`main/sentry.py`) sends no user info, cookies, request bodies
+or SQL parameters, and filters IP- and identity-bearing headers and query params
+and sensitive frame locals. No `set_user` / `setUser` code on any surface.
 
 **Source maps are uploaded to Sentry _and_ served publicly.** Math3d is open
 source, and public maps make browser devtools match what Sentry shows. Upload
