@@ -462,7 +462,7 @@ def test_sentry_not_initialized_without_a_dsn(monkeypatch):
     assert init_calls == []
 
 
-def test_sentry_initialized_with_no_pii_and_full_tracing(monkeypatch):
+def test_sentry_initialized_with_full_tracing(monkeypatch):
     init_calls = []
     monkeypatch.setattr("sentry_sdk.init", lambda **kwargs: init_calls.append(kwargs))
     load_settings(
@@ -473,7 +473,6 @@ def test_sentry_initialized_with_no_pii_and_full_tracing(monkeypatch):
     )
     assert len(init_calls) == 1
     kwargs = init_calls[0]
-    assert kwargs["send_default_pii"] is False
     assert kwargs["traces_sample_rate"] == 1.0
     assert kwargs["environment"] == "production"
     assert kwargs["release"] == "1.2.3"

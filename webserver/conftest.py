@@ -1,9 +1,10 @@
 import pytest
 import sentry_sdk
 from django.conf import settings
+from sentry_sdk.envelope import Envelope
 from sentry_sdk.transport import Transport
 
-from main.sentry import drop_sign_in_frame_locals
+from main.sentry import init_sentry
 
 TEST_SETTINGS_MODULE = "main.test_settings"
 
@@ -26,26 +27,37 @@ def pytest_configure() -> None:
         )
 
 
-class _DiscardTransport(Transport):
-    def capture_envelope(self, envelope):
-        pass
+@pytest.fixture
+def _sentry_capture():
+    """Production's Sentry config at full tracing; envelopes stop at the
+    transport."""
+    envelopes: list[Envelope] = []
+    events: list[dict] = []
+
+    class _CaptureTransport(Transport):
+        def capture_envelope(self, envelope):
+            envelopes.append(envelope)
+            if (event := envelope.get_event()) is not None:
+                events.append(event)
+
+    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    init_sentry(
+        dsn="https://key@o1.ingest.sentry.io/1",
+        traces_sample_rate=1.0,
+        transport=_CaptureTransport,
+    )
+    yield envelopes, events
+    # sentry_sdk.init() without a DSN still binds a recording client.
+    sentry_sdk.get_global_scope().set_client(None)
 
 
 @pytest.fixture
-def sentry_events():
-    """Events as they leave before_send; nothing is sent."""
-    events: list[dict] = []
+def sentry_events(_sentry_capture):
+    """Error events as they would leave for Sentry."""
+    return _sentry_capture[1]
 
-    def before_send(event, hint):
-        event = drop_sign_in_frame_locals(event, hint)
-        events.append(event)
-        # Returning the event keeps it "sent", so last_event_id() names it.
-        return event
 
-    sentry_sdk.init(
-        dsn="https://key@o1.ingest.sentry.io/1",
-        before_send=before_send,
-        transport=_DiscardTransport,
-    )
-    yield events
-    sentry_sdk.init()
+@pytest.fixture
+def sentry_envelopes(_sentry_capture):
+    """Everything that would leave for Sentry, spans included once flushed."""
+    return _sentry_capture[0]

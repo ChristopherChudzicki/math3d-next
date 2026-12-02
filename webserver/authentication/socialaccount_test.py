@@ -520,6 +520,22 @@ def test_a_failed_code_exchange_is_logged_with_its_cause(caplog, monkeypatch):
 
 @pytest.mark.django_db
 @GOOGLE_REDIRECT_SETTINGS
+def test_a_failed_code_exchange_reaches_sentry_without_a_stack(sentry_events):
+    """A stack would carry the exchange's frame locals."""
+    client = Client()
+    authorize = _start_google_sign_in(client)
+
+    _finish_google_sign_in(
+        client, authorize, _token_endpoint_reply({"error": "invalid_client"}, 401)
+    )
+
+    (event,) = sentry_events
+    assert event["level"] == "error"
+    assert not event.keys() & {"exception", "stacktrace", "threads"}
+
+
+@pytest.mark.django_db
+@GOOGLE_REDIRECT_SETTINGS
 def test_a_callback_with_unknown_state_lands_on_the_sign_in_error_page():
     """Without its state allauth can't know callback_url, so it falls back to
     socialaccount_login_error. A forged or replayed callback signs no one in."""
