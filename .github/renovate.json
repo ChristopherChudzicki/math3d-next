@@ -26,6 +26,12 @@
         "@tanstack/router-cli"
       ],
       "groupName": "TanStack Router"
+    },
+    {
+      "description": "Heroku, CI and the Docker image name only Python's minor version and take its latest patch themselves, so a patch bump would only raise requires-python's floor.",
+      "matchDepNames": ["python"],
+      "matchUpdateTypes": ["patch"],
+      "enabled": false
     }
   ]
 }
