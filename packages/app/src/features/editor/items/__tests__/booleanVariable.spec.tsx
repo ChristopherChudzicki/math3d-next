@@ -7,7 +7,7 @@ test("left-hand parse errors are indicated on left-hand side", async () => {
   const variable = makeItem(MIT.BooleanVariable, {
     value: { lhs: "a+", rhs: "123", type: "assignment" },
   });
-  const scene = seedDb.withSceneFromItems([variable]);
+  const scene = await seedDb.withSceneFromItems([variable]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   const lhs = await screen.findByLabelText("Switch name", {
@@ -23,7 +23,7 @@ test("Clicking switch on Boolean variable toggles value", async () => {
     value: { lhs: "a", rhs: "true", type: "assignment" },
     description: "Test Switch",
   });
-  const scene = seedDb.withSceneFromItems([variable]);
+  const scene = await seedDb.withSceneFromItems([variable]);
   const id = nodeId(variable);
   const { store } = await renderTestApp(`/${scene.key}`);
   const form = await findItemByDescription("Test Switch");

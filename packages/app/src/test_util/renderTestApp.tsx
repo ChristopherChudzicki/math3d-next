@@ -81,7 +81,7 @@ const renderTestApp = async (
     queries: { ...defaults.queries, retry: false },
   });
 
-  const user = seededUser ?? (isAuthenticated ? seedDb.withUser() : null);
+  const user = seededUser ?? (isAuthenticated ? await seedDb.withUser() : null);
   if (user) {
     // Set the mock API's current user to simulate session auth
     mockAuth.setCurrentUser(user.id);

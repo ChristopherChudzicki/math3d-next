@@ -22,7 +22,7 @@ describe("Visible and calculatedVisibility", () => {
         useCalculatedVisibility,
       }),
     };
-    const scene = seedDb.withSceneFromItems([
+    const scene = await seedDb.withSceneFromItems([
       initialItems.boolean,
       initialItems.point,
     ]);
@@ -151,7 +151,7 @@ describe("Visible and calculatedVisibility", () => {
       calculatedVisibility: "foo",
       useCalculatedVisibility: false,
     });
-    const { key } = seedDb.withScene({
+    const { key } = await seedDb.withScene({
       items: [main, boolean, setupFolder, axis],
       itemOrder: {
         main: [main.id],

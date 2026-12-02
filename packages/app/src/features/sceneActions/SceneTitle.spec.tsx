@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { http } from "msw";
+import { http } from "msw/http";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";
 import type { Scene } from "@math3d/api";
@@ -14,7 +14,7 @@ import {
 import { navigateTo } from "@/test_util/routerTesting";
 
 const renderScene = async (overrides: Partial<Scene> = {}) => {
-  const scene = seedDb.withSceneFromItems([], overrides);
+  const scene = await seedDb.withSceneFromItems([], overrides);
   return { scene, ...(await renderTestApp(`/${scene.key}`)) };
 };
 
@@ -57,7 +57,7 @@ test("confirming the rename dialog unchanged leaves the scene clean", async () =
 });
 
 test("loading another scene closes the rename dialog", async () => {
-  const other = seedDb.withSceneFromItems([]);
+  const other = await seedDb.withSceneFromItems([]);
   const { router } = await renderScene();
 
   const dialog = await openRenameDialog();
@@ -68,7 +68,7 @@ test("loading another scene closes the rename dialog", async () => {
 });
 
 test("the heading and rename control wait for the route's scene to load", async () => {
-  const other = seedDb.withSceneFromItems([]);
+  const other = await seedDb.withSceneFromItems([]);
   const { scene, router } = await renderScene();
   await screen.findByRole("heading", { level: 1, name: scene.title ?? "" });
   const gate = Promise.withResolvers<void>();
@@ -90,8 +90,8 @@ test("the heading and rename control wait for the route's scene to load", async 
 });
 
 test("publishing keeps the heading in place", async () => {
-  const me = seedDb.withUser();
-  const scene = seedDb.withSceneFromItems([], { author: me.id });
+  const me = await seedDb.withUser();
+  const scene = await seedDb.withSceneFromItems([], { author: me.id });
   await renderTestApp(`/${scene.key}`, { user: me });
   const heading = await screen.findByRole("heading", {
     level: 1,

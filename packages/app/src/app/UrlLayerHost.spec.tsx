@@ -67,7 +67,7 @@ test("Escape closes sign-in and leaves the overlay beneath it open", async () =>
 });
 
 test("Closed overlays run no queries and render no dialogs", async () => {
-  mockAuth.setCurrentUser(seedDb.withUser().id);
+  mockAuth.setCurrentUser((await seedDb.withUser()).id);
   const queryClient = new QueryClient();
   const router = createTestRouter(<UrlLayerHost />);
   await renderRouter(

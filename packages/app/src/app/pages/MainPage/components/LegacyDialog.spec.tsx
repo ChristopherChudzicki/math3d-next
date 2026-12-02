@@ -12,7 +12,7 @@ test.each([
   "Legacy Scene button $case rendered when isLegacy=$isLegacy",
   async ({ isLegacy }) => {
     const item = makeItem(MIT.Point);
-    const scene = seedDb.withSceneFromItems([item], { isLegacy });
+    const scene = await seedDb.withSceneFromItems([item], { isLegacy });
     await renderTestApp(`/${scene.key}`);
 
     await findItemByTestId(item.id);
@@ -23,7 +23,7 @@ test.each([
 
 test("Legacy Dialog opens and closes", async () => {
   const item = makeItem(MIT.Point);
-  const scene = seedDb.withSceneFromItems([item], { isLegacy: true });
+  const scene = await seedDb.withSceneFromItems([item], { isLegacy: true });
   await renderTestApp(`/${scene.key}`);
 
   const legacyButton = await screen.findByRole("button", {
@@ -41,9 +41,9 @@ test("Legacy Dialog opens and closes", async () => {
 
 test("leaving the dialog open on one legacy scene does not pop it open on a different legacy scene navigated to client-side", async () => {
   const itemA = makeItem(MIT.Point);
-  const sceneA = seedDb.withSceneFromItems([itemA], { isLegacy: true });
+  const sceneA = await seedDb.withSceneFromItems([itemA], { isLegacy: true });
   const itemB = makeItem(MIT.Point);
-  const sceneB = seedDb.withSceneFromItems([itemB], { isLegacy: true });
+  const sceneB = await seedDb.withSceneFromItems([itemB], { isLegacy: true });
 
   const { router } = await renderTestApp(`/${sceneA.key}`);
   const legacyButton = await screen.findByRole("button", {

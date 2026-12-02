@@ -82,7 +82,7 @@ Element.prototype.scrollIntoView ??= () => {};
  * Reset any test-specific handlers between tests.
  */
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: "error" });
+  server.listen({ onUnhandledFrame: "error" });
 });
 beforeEach(() => {
   localStorage.clear();

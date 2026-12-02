@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, http } from "msw/http";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";
 import type { Scene } from "@math3d/api";
@@ -35,7 +35,7 @@ const editedDraftOf = (scene: Scene) => {
 };
 
 test("a draft saved on this scene wins over the fetched copy", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   saveSignInDraft(
     editedDraftOf(scene),
     `${window.location.origin}/${scene.key}`,
@@ -54,7 +54,7 @@ test("a draft saved on this scene wins over the fetched copy", async () => {
 
 test("a draft saved before its page's scene loaded is not applied", async () => {
   // Signing in while the scene is still loading saves the empty store.
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   saveSignInDraft(
     getStore().getState(),
     `${window.location.origin}/${scene.key}`,
@@ -67,8 +67,8 @@ test("a draft saved before its page's scene loaded is not applied", async () => 
 });
 
 test("a draft saved on another scene is discarded, not applied", async () => {
-  const here = seedDb.withSceneFromItems([]);
-  const elsewhere = seedDb.withSceneFromItems([]);
+  const here = await seedDb.withSceneFromItems([]);
+  const elsewhere = await seedDb.withSceneFromItems([]);
   saveSignInDraft(
     editedDraftOf(elsewhere),
     `${window.location.origin}/${elsewhere.key}`,
@@ -82,7 +82,7 @@ test("a draft saved on another scene is discarded, not applied", async () => {
 });
 
 test("a refetch of the open scene keeps unsaved edits", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { store, queryClient } = await renderTestApp(`/${scene.key}`);
   const edited = `${scene.title} (unsaved edit)`;
   await renameScene(edited);
@@ -107,7 +107,7 @@ test("a refetch of the open scene keeps unsaved edits", async () => {
 });
 
 test("a failed refetch of the open scene keeps the editor", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { store, queryClient } = await renderTestApp(`/${scene.key}`);
   await waitFor(() => expect(store.getState().scene.key).toBe(scene.key));
   server.use(
@@ -152,7 +152,7 @@ test("marking the open scene saved under a new key does not reload the route's s
 });
 
 test("a route whose GET fails while the store holds its scene never shows the card, even as the store moves on", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   saveSignInDraft(
     editedDraftOf(scene),
     `${window.location.origin}/${scene.key}`,
@@ -190,7 +190,7 @@ test("a route whose GET fails while the store holds its scene never shows the ca
 });
 
 test("a paused fetch in a background tab while online isn't offline", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   server.use(http.get(urls.scenes.detail, () => HttpResponse.error()));
   focusManager.setFocused(false);
   try {
@@ -215,7 +215,7 @@ test("a paused fetch in a background tab while online isn't offline", async () =
 });
 
 test("loading a scene records its modifiedDate", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   await waitFor(() =>

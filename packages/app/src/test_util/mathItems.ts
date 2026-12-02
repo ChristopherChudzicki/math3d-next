@@ -46,7 +46,7 @@ const setupItemTest = async <T extends MathItemType>(
   props: Partial<MathItem<T>["properties"]> = {},
 ) => {
   const item = makeItem(type, props);
-  const scene = seedDb.withSceneFromItems([item]);
+  const scene = await seedDb.withSceneFromItems([item]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   const form = await findItemByDescription(item.properties.description);

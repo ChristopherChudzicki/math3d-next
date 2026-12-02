@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
-import { makeItem, seedDb } from "@math3d/mock-api";
+import { makeItem, makeSceneFromItems } from "@math3d/mock-api";
 import type { Scene } from "@math3d/api";
 import { actions, reducer } from "./scene.slice";
 import type { SceneState } from "./scene.slice";
@@ -30,7 +30,7 @@ const setSceneFrom = (scene: Scene) =>
 const load = (scene: Scene) => reducer(undefined, setSceneFrom(scene));
 
 test("markSaved clears dirty when nothing changed since the save began", () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = makeSceneFromItems([]);
   const edited = reducer(load(scene), actions.setTitle({ title: "edited" }));
 
   const saved = reducer(
@@ -47,7 +47,7 @@ test("markSaved clears dirty when nothing changed since the save began", () => {
 });
 
 test("markSaved leaves dirty set after an edit made during the save", () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = makeSceneFromItems([]);
   const edited = reducer(load(scene), actions.setTitle({ title: "edited" }));
   const { revision } = edited;
   // Already dirty: the counter must still move.
@@ -71,7 +71,7 @@ test("markSaved leaves dirty set after an edit made during the save", () => {
 
 test("clean actions, like an animating slider's, do not count as edits", () => {
   const item = makeItem(MIT.Point);
-  const scene = seedDb.withSceneFromItems([item]);
+  const scene = makeSceneFromItems([item]);
   const edited = reducer(load(scene), actions.setTitle({ title: "edited" }));
   const { revision } = edited;
   const animated = reducer(
@@ -99,7 +99,7 @@ test("markSaved adopts the published key, author, title, and legacy flag", () =>
   const legacy = reducer(
     undefined,
     actions.setScene({
-      ...setSceneFrom(seedDb.withSceneFromItems([])).payload,
+      ...setSceneFrom(makeSceneFromItems([])).payload,
       isLegacy: true,
     }),
   );
@@ -126,8 +126,8 @@ test("markSaved adopts the published key, author, title, and legacy flag", () =>
 });
 
 test("loading a scene clears dirty", () => {
-  const first = seedDb.withSceneFromItems([]);
-  const second = seedDb.withSceneFromItems([]);
+  const first = makeSceneFromItems([]);
+  const second = makeSceneFromItems([]);
   const edited = reducer(load(first), actions.setTitle({ title: "edited" }));
 
   expect(reducer(edited, setSceneFrom(second)).dirty).toBe(false);
@@ -135,7 +135,7 @@ test("loading a scene clears dirty", () => {
 
 describe("draft session", () => {
   test("each load starts a session with its own draft id", () => {
-    const scene = seedDb.withSceneFromItems([]);
+    const scene = makeSceneFromItems([]);
     const first = load(scene);
     const second = reducer(first, setSceneFrom(scene));
 
@@ -144,7 +144,7 @@ describe("draft session", () => {
 
   test("markSaved records the saved version's modifiedDate", () => {
     const edited = reducer(
-      load(seedDb.withSceneFromItems([])),
+      load(makeSceneFromItems([])),
       actions.setTitle({ title: "edited" }),
     );
 
@@ -163,7 +163,7 @@ describe("draft session", () => {
 });
 
 test("removing a folder removes its entry in the order", () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = makeSceneFromItems([]);
   const [folderId] = scene.itemOrder.main;
   const loaded = load(scene);
   expect(loaded.order[folderId]).toEqual([]);
@@ -179,7 +179,7 @@ describe("calculated visibility", () => {
     useCalculatedVisibility: boolean;
   }) => {
     const point = makeItem(MIT.Point, properties);
-    return { point, state: load(seedDb.withSceneFromItems([point])) };
+    return { point, state: load(makeSceneFromItems([point])) };
   };
   const setText = (id: string, calculatedVisibility: string) =>
     actions.setProperties({

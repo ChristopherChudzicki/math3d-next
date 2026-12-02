@@ -52,7 +52,7 @@ test("Updating parameter names updates the lhs and rhs appropriately", async () 
     lhs: lhs.initial,
     rhs: rhs.initial,
   });
-  const scene = seedDb.withSceneFromItems([item]);
+  const scene = await seedDb.withSceneFromItems([item]);
   const { store } = await renderTestApp(`/${scene.key}`);
   await screen.findByLabelText("Name for 1st parameter");
   const mathScope = store.mathScope.get();
@@ -89,7 +89,7 @@ test.each([{ name: "lhs" as const }, { name: "rhs" as const }])(
     const item = makeItem(MIT.ImplicitSurface, {
       [name]: initial,
     });
-    const scene = seedDb.withSceneFromItems([item]);
+    const scene = await seedDb.withSceneFromItems([item]);
     const { store } = await renderTestApp(`/${scene.key}`);
 
     const input = (await screen.findByLabelText(

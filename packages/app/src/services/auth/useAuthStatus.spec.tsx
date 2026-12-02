@@ -1,7 +1,7 @@
 import React from "react";
 import { test, expect } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw/http";
 import { server } from "@math3d/mock-api/node";
 import { mockAuth, seedDb, urls } from "@math3d/mock-api";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -34,7 +34,7 @@ test("A me-query that never succeeds settles on unauthenticated", async () => {
 });
 
 test("A me-query that fails after a success keeps the authenticated view", async () => {
-  mockAuth.setCurrentUser(seedDb.withUser().id);
+  mockAuth.setCurrentUser((await seedDb.withUser()).id);
   const queryClient = createQueryClient();
 
   const { result } = renderHook(

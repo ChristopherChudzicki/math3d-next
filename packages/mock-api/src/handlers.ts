@@ -1,6 +1,7 @@
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw/http";
 import type { MiniScene, PagedMiniSceneSchema, Scene, User } from "@math3d/api";
 import db from "./db";
+import type { SceneRecord } from "./factories";
 
 type ErrorResponseBody = Record<string, string | string[]>;
 
@@ -17,16 +18,13 @@ export const mockAuth = {
   },
 };
 
-type DbScene = NonNullable<ReturnType<typeof db.scene.findFirst>>;
+type DbScene = Required<SceneRecord>;
 
 /**
  * A stored scene as the detail endpoints return it: no `imageUrl`, which the
  * real API computes only for its list responses.
  */
-const toScene = ({ imageUrl: _imageUrl, ...scene }: DbScene): Scene => ({
-  ...scene,
-  itemOrder: JSON.parse(scene.itemOrder),
-});
+const toScene = ({ imageUrl: _imageUrl, ...scene }: DbScene): Scene => scene;
 
 const toMiniScene = (s: DbScene): MiniScene => ({
   title: s.title,
@@ -40,10 +38,9 @@ const toMiniScene = (s: DbScene): MiniScene => ({
 
 const getUser = () => {
   // Session-based auth: check module-level current user
-  if (currentUserId !== null) {
-    const user = db.user.findFirst({
-      where: { id: { equals: currentUserId } },
-    });
+  const id = currentUserId;
+  if (id !== null) {
+    const user = db.user.findFirst((q) => q.where({ id }));
     if (user) return user;
   }
   return false;
@@ -85,9 +82,13 @@ export const handlers = [
       const limit = Number(params.get("limit") ?? 100);
 
       const scenes = db.scene
-        .findMany({ where: { author: { equals: user.id } } })
-        .filter((s) => !title || s.title.toLowerCase().includes(title))
-        .filter((s) => archived === null || String(s.archived) === archived)
+        .findMany((q) =>
+          q.where({
+            author: user.id,
+            title: (t) => !title || !!t?.toLowerCase().includes(title),
+            archived: (a) => archived === null || String(a) === archived,
+          }),
+        )
         .sort(
           (a, b) => Date.parse(b.modifiedDate) - Date.parse(a.modifiedDate),
         );
@@ -105,12 +106,9 @@ export const handlers = [
       const offset = Number(params.get("offset") ?? 0);
       const limit = Number(params.get("limit") ?? 20);
       const scenes = db.exampleScene
-        .getAll()
-        .sort((a, b) => a.position - b.position)
-        .map((e) =>
-          db.scene.findFirst({ where: { key: { equals: e.sceneKey } } }),
-        )
-        .filter((s): s is DbScene => s !== null);
+        .findMany(undefined, { orderBy: { position: "asc" } })
+        .map((e) => db.scene.findFirst((q) => q.where({ key: e.sceneKey })))
+        .filter((s) => s !== undefined);
       return HttpResponse.json({
         count: scenes.length,
         items: scenes.slice(offset, offset + limit).map(toMiniScene),
@@ -124,9 +122,7 @@ export const handlers = [
       if (typeof key !== "string") {
         throw new Error("key should be string");
       }
-      const scene = db.scene.findFirst({
-        where: { key: { equals: key } },
-      });
+      const scene = db.scene.findFirst((q) => q.where({ key }));
       if (!scene) {
         // Ninja's default Http404 body.
         return HttpResponse.json({ detail: "Not Found" }, { status: 404 });
@@ -148,10 +144,10 @@ export const handlers = [
         throw new Error("itemOrder should be object");
       }
       const user = getUser();
-      const sceneRecord = db.scene.create({
+      const sceneRecord = await db.scene.create({
         title,
         items,
-        itemOrder: JSON.stringify(itemOrder),
+        itemOrder,
         author: user ? user.id : null,
         isLegacy: false,
       });
@@ -166,8 +162,8 @@ export const handlers = [
       if (!user) {
         return HttpResponse.json({ detail: "Forbidden." }, { status: 403 });
       }
-      const where = { key: { equals: params.key } };
-      const scene = db.scene.findFirst({ where });
+      const { key } = params;
+      const scene = db.scene.findFirst((q) => q.where({ key }));
       if (!scene) {
         return HttpResponse.json({ detail: "Not Found" }, { status: 404 });
       }
@@ -175,17 +171,18 @@ export const handlers = [
         return HttpResponse.json({ detail: "Forbidden." }, { status: 403 });
       }
       const { title, items, itemOrder, archived } = await request.json();
-      const updated = db.scene.update({
-        where,
-        data: {
-          ...(typeof title === "string" ? { title } : {}),
-          ...(items ? { items } : {}),
-          ...(itemOrder ? { itemOrder: JSON.stringify(itemOrder) } : {}),
-          ...(typeof archived === "boolean" ? { archived } : {}),
-          modifiedDate: new Date().toISOString(),
+      const updated = await db.scene.update(scene, {
+        strict: true,
+        data(draft) {
+          /* eslint-disable no-param-reassign */
+          if (typeof title === "string") draft.title = title;
+          if (items) draft.items = items;
+          if (itemOrder) draft.itemOrder = itemOrder;
+          if (typeof archived === "boolean") draft.archived = archived;
+          draft.modifiedDate = new Date().toISOString();
+          /* eslint-enable no-param-reassign */
         },
       });
-      if (!updated) throw new Error("scene vanished mid-update");
       return HttpResponse.json(toScene(updated));
     },
   ),
@@ -197,15 +194,15 @@ export const handlers = [
       if (!user) {
         return HttpResponse.json({ detail: "Forbidden." }, { status: 403 });
       }
-      const where = { key: { equals: params.key } };
-      const scene = db.scene.findFirst({ where });
+      const { key } = params;
+      const scene = db.scene.findFirst((q) => q.where({ key }));
       if (!scene) {
         return HttpResponse.json({ detail: "Not Found" }, { status: 404 });
       }
       if (scene.author !== user.id) {
         return HttpResponse.json({ detail: "Forbidden." }, { status: 403 });
       }
-      db.scene.delete({ where });
+      db.scene.delete(scene);
       return new HttpResponse(null, { status: 204 });
     },
   ),

@@ -1,5 +1,6 @@
 import { describe, test, expect } from "vitest";
-import { delay, http } from "msw";
+import { http } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { server } from "@math3d/mock-api/node";
 import { urls } from "@math3d/mock-api";
 import invariant from "tiny-invariant";

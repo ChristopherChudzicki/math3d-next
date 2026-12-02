@@ -19,7 +19,7 @@ import { seedDb, makeItem } from "@math3d/mock-api";
 const setup = async (initialValue: string) => {
   const point = makeItem(MIT.Point, { labelVisible: initialValue });
   const id = nodeId(point);
-  const scene = seedDb.withSceneFromItems([point]);
+  const scene = await seedDb.withSceneFromItems([point]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   await user.click(await screen.findByLabelText("More Settings"), {

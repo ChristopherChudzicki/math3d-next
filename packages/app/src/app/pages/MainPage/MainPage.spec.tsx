@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from "vitest";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, http } from "msw/http";
 import { onlineManager } from "@tanstack/react-query";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";
@@ -81,7 +81,7 @@ test("Clicking the 'Expand/Collapse Controls' button toggles the controls and pr
 });
 
 test("Sets the document title from the loaded scene's title", async () => {
-  const scene = seedDb.withSceneFromItems([], { title: "My Torus" });
+  const scene = await seedDb.withSceneFromItems([], { title: "My Torus" });
   await renderTestApp(`/${scene.key}`);
   await waitFor(() => {
     // Matches the format the OG Worker writes into <title> at the edge, so a
@@ -94,7 +94,7 @@ test("Uses the site default title for an untitled scene", async () => {
   // An untitled scene reads like the home page — the rich site default —
   // matching what the OG Worker leaves in <title> at the edge.
   document.title = "Math3d: Online 3d Graphing Calculator";
-  const scene = seedDb.withSceneFromItems([], { title: "" });
+  const scene = await seedDb.withSceneFromItems([], { title: "" });
   const { queryClient } = await renderTestApp(`/${scene.key}`);
   await waitForAppReady(queryClient);
   expect(document.title).toBe("Math3d: Online 3d Graphing Calculator");
@@ -135,7 +135,7 @@ const answer = (status: number) => () =>
   HttpResponse.json({ detail: "boom" }, { status });
 
 test("a 500 shows the failed card, not the error page", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   server.use(http.get(urls.scenes.detail, answer(500)));
   await renderTestApp(`/${scene.key}`);
 
@@ -150,7 +150,7 @@ test("a 500 shows the failed card, not the error page", async () => {
 });
 
 test("a network failure shows the unreachable card", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   server.use(http.get(urls.scenes.detail, () => HttpResponse.error()));
   await renderTestApp(`/${scene.key}`);
 
@@ -175,7 +175,7 @@ test("a 404 shows the not-found card at the same URL", async () => {
 });
 
 test("Try again keeps the card and focus, then focuses the title", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   let calls = 0;
   let release = () => {};
   server.use(
@@ -213,9 +213,9 @@ test("Try again keeps the card and focus, then focuses the title", async () => {
 });
 
 test("from the Scenes drawer, a 404 keeps the drawer open and toasts; opening a scene that loads dismisses it", async () => {
-  const current = seedDb.withSceneFromItems([]);
-  const missing = seedDb.withExampleScene();
-  const working = seedDb.withExampleScene();
+  const current = await seedDb.withSceneFromItems([]);
+  const missing = await seedDb.withExampleScene();
+  const working = await seedDb.withExampleScene();
   server.use(
     http.get(urls.scenes.detail, ({ params }) =>
       params.key === missing.key ? answer(404)() : undefined,
@@ -259,7 +259,7 @@ test("New scene from not-found loads the default scene and resets the tab title"
 });
 
 test("Says the scene will load once back online", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   onlineManager.setOnline(false);
   try {
     const { store } = await renderTestApp(`/${scene.key}`);
@@ -294,7 +294,7 @@ test("from an unsaved scene, the card goes back to it instead of a new scene", a
 });
 
 test("offline from the Scenes drawer toasts too", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   onlineManager.setOnline(false);
   try {
     await renderTestApp(`/${scene.key}?overlay=scenes&list=examples`);

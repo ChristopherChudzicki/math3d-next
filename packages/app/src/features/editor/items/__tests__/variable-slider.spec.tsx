@@ -59,7 +59,7 @@ const setupTest = async (overrides: Overrides = {}) => {
   };
 
   const item = makeItem(MIT.VariableSlider, props);
-  const scene = seedDb.withSceneFromItems([item]);
+  const scene = await seedDb.withSceneFromItems([item]);
   const { store } = await renderTestApp(`/${scene.key}`);
 
   const itemEl = await findItemByDescription(item.properties.description);

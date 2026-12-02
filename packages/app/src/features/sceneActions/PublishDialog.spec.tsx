@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test } from "vitest";
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";
 import type { Scene } from "@math3d/api";
@@ -19,8 +20,11 @@ import {
 import { navigateTo } from "@/test_util/routerTesting";
 
 const renderOwnedScene = async (overrides: Partial<Scene> = {}) => {
-  const me = seedDb.withUser();
-  const scene = seedDb.withSceneFromItems([], { author: me.id, ...overrides });
+  const me = await seedDb.withUser();
+  const scene = await seedDb.withSceneFromItems([], {
+    author: me.id,
+    ...overrides,
+  });
   return { scene, ...(await renderTestApp(`/${scene.key}`, { user: me })) };
 };
 
@@ -211,7 +215,7 @@ test("a copy of a legacy scene is not legacy", async () => {
 });
 
 test("loading another scene closes the dialog", async () => {
-  const other = seedDb.withSceneFromItems([]);
+  const other = await seedDb.withSceneFromItems([]);
   const { router } = await renderOwnedScene({ title: "" });
 
   const dialog = await openDuplicate();
@@ -235,7 +239,7 @@ test("a publish that lands after another scene loads leaves the user there, and 
   onTestFinished(() => {
     server.events.removeListener("response:mocked", onResponse);
   });
-  const other = seedDb.withSceneFromItems([]);
+  const other = await seedDb.withSceneFromItems([]);
   const { router, store, location } = await renderOwnedScene();
 
   await screen.findByRole("button", { name: "More scene actions" });

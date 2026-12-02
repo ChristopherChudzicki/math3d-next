@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { delay, http } from "msw";
+import { http } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { server } from "@math3d/mock-api/node";
 import { seedDb, urls } from "@math3d/mock-api";
 import { renderTestApp, screen, user, waitFor, within } from "@/test_util";
@@ -191,7 +192,7 @@ test("Closing a returned error's dialog keeps the overlay and forgets the error"
 });
 
 test("opening/closing the dialog preserves other params and the hash", async () => {
-  const scene = seedDb.withSceneFromItems([]);
+  const scene = await seedDb.withSceneFromItems([]);
   const { location } = await renderTestApp(`/${scene.key}?controls=0#frag`);
   await user.click(
     await screen.findByRole("button", { name: "Sign in", hidden: true }),

@@ -28,10 +28,11 @@ repos:
         args:
           - --baseline
           - .secrets.baseline
-        # Generated API clients are not hand-written and hold no real secrets;
-        # the generator's `common.ts` trips the apiKey keyword heuristic and its
-        # line numbers churn the baseline on every regeneration. Skip them.
-        exclude: ^packages/api/src/generated
+        # Generated API clients and msw's worker script are not hand-written and
+        # hold no real secrets; the generator's `common.ts` trips the apiKey
+        # keyword heuristic, and the worker's INTEGRITY_CHECKSUM changes with
+        # every msw release. Skip them.
+        exclude: ^(packages/api/src/generated|packages/app/public/mockServiceWorker\.js$)
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: "v0.17.6"
     hooks:
