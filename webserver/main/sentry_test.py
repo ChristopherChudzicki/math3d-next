@@ -125,6 +125,8 @@ def test_cache_keys_stay_out_of_traces(sentry_envelopes):
         _serve("/v1/scenes/abc/")
     sentry_sdk.flush()
 
+    # Spans were sent, so the absences below mean something.
+    assert any(item.type == "span" for env in sentry_envelopes for item in env.items)
     assert not any(envelope.get_event() for envelope in sentry_envelopes)
     assert not any(IP.encode() in envelope.serialize() for envelope in sentry_envelopes)
 
