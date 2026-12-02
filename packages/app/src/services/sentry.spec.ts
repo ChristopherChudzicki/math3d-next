@@ -35,7 +35,8 @@ describe("Sentry init", () => {
         dsn: "https://abc123@o1.ingest.sentry.io/42",
         environment: "production",
         release: "1.2.3",
-        sendDefaultPii: false,
+        dataCollection: { userInfo: false },
+        attachStacktrace: false,
         tracesSampleRate: 1,
       }),
     );

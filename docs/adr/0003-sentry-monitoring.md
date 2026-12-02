@@ -28,12 +28,16 @@ guard `init()` on the DSN rather than relying on an SDK's no-op state. No
 `SENTRY_TRACES_SAMPLE_RATE`, which defaults to 1.0, so the backend can be
 dialed back by config alone.
 
-**No PII, no user identification.** `send_default_pii=False` (Python) /
-`sendDefaultPii: false` (JS) set explicitly, not relied on as a default. No
-`set_user` / `setUser` code on any surface. Revisit this on the `@sentry/react`
-v11 upgrade: v11 replaces `sendDefaultPii` with `dataCollection`, which collects
-`userInfo`, `cookies`, and `httpBodies` by default, so a `sendDefaultPii: false`
-carried across that major stops meaning "no PII".
+**No PII, no user identification.** Both SDKs set data collection explicitly,
+since their defaults collect user info, cookies, headers and bodies. The SPA sets
+`dataCollection: { userInfo: false }`, which stops IP inference, and
+`attachStacktrace: false`, so an info-level `captureMessage` doesn't mark the
+session errored. The other fields the browser SDK reads, `httpHeaders.request`
+and `urlQueryParams`, stay at their defaults: the user agent, referrer and page
+URL are sent, with sensitive-looking query values redacted. Django's
+`data_collection` (`main/sentry.py`) sends no user info, cookies, request bodies
+or SQL parameters, and filters IP- and identity-bearing headers and query params
+and sensitive frame locals. No `set_user` / `setUser` code on any surface.
 
 **Source maps are uploaded to Sentry _and_ served publicly.** Math3d is open
 source, and public maps make browser devtools match what Sentry shows. Upload
@@ -78,10 +82,9 @@ isolation.
   data; what's lost is a single linked frontend→backend waterfall.
 - Anonymous traffic has no "users affected" count, since no user identity is
   attached to events.
-- `send_default_pii=False` does not stop IP collection — Sentry's server
-  infers the client IP from the connection regardless. Suppressing it is a
-  per-project dashboard toggle ("Prevent Storing of IP Addresses"), left as an
-  optional follow-up.
+- With user info off, the SDKs attach no IP, but whether Sentry's server
+  stores the connection's IP is a per-project dashboard toggle ("Prevent
+  Storing of IP Addresses"), left as an optional follow-up.
 - Malformed `SENTRY_DSN` fails the same way any other bad config value does.
   `sentry_sdk.init()` runs at `settings.py` import time, so an unvalidated typo
   would already fail the boot — with a raw `BadDsn`. `EnvConfig` validating it

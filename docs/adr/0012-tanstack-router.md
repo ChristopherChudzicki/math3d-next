@@ -215,7 +215,7 @@ is logged and dropped, never thrown.**
   `config/sceneKey.ts`: the Worker's tsconfig can't load route types.
 - **Bundle size is a wash:** about 28 KB gzipped for TanStack Router against
   33 KB for React Router, for the exports this app uses.[^bundle]
-- **Sentry transaction names become route ids** (`/{-$sceneKey}` in place of
+- **Sentry span names become route ids** (`/{-$sceneKey}` in place of
   `/:sceneKey`), and every URL edit (an overlay opening or closing, a
   `?controls=` toggle) starts a navigation span.
 - **Navigation is async:** code must not expect the route to follow a store
