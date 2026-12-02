@@ -1,5 +1,3 @@
-import Graph, { Vertex } from "tarjan-graph";
-
 import {
   AnonAssignmentNode,
   AnonMathNode,
@@ -25,20 +23,6 @@ const assertIsAssignmentNode: <
 ) => asserts node is AN = (node) => {
   if (isAssignmentNode(node)) return;
   throw new Error(`Node should be an assignment node; it is ${node.type}`);
-};
-
-const getAssignmentCycles = <N extends AnonMathNode>(
-  nodes: N[],
-): (AnonAssignmentNode & N)[][] => {
-  const assignmentNodes = nodes.filter(isAssignmentNode);
-  const graph = new Graph();
-  assignmentNodes.forEach((node) => {
-    graph.add(node.name, [...node.dependencies]);
-  });
-  const cycles = graph.getCycles();
-  const byName = Object.fromEntries(assignmentNodes.map((n) => [n.name, n]));
-  const toMathjsNode = (v: Vertex) => byName[v.name];
-  return cycles.map((cycle) => cycle.map(toMathjsNode));
 };
 
 const assertIsError: (err: unknown) => asserts err is Error = (err) => {
@@ -106,7 +90,6 @@ export {
   assertIsAssignmentNode,
   assertIsError,
   diff,
-  getAssignmentCycles,
   isAssignmentNode,
   isNotNil,
   setDifference,
