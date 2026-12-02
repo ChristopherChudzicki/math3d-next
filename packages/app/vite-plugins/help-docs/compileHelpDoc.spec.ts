@@ -1,5 +1,5 @@
 import { convertLatexToMarkup } from "mathlive";
-import { compileHelpDoc } from "./compileHelpDoc";
+import { compileHelpDoc } from "./compileHelpDoc.ts";
 
 const compile = compileHelpDoc({ docsRoot: "/docs" });
 

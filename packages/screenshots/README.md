@@ -172,12 +172,12 @@ RENDER_SECRET`.
 ## Development
 
 ```bash
-yarn workspace screenshots test        # vitest under @cloudflare/vitest-pool-workers
+yarn workspace screenshots test        # vitest under @cloudflare/vitest-plugin
 yarn workspace screenshots typecheck
 cp .dev.vars.example .dev.vars          # once: FRAME_ORIGIN for local dev (gitignored)
 yarn wrangler dev                       # from packages/screenshots (needs nodejs_compat)
 ```
 
-Note: `vitest-pool-workers` resolves node builtins through Vite, so unit tests
+Note: `@cloudflare/vitest-plugin` resolves node builtins through Vite, so unit tests
 pass even if `nodejs_compat` were missing — the flag can only be validated with
 `wrangler dev`/`deploy`.

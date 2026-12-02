@@ -1,5 +1,5 @@
 import type { TransformResult } from "vite";
-import { markdown } from "./plugin";
+import { markdown } from "./plugin.ts";
 
 const transform = (source: string, id: string) => {
   const hook = markdown({ query: "doc" }).transform as (

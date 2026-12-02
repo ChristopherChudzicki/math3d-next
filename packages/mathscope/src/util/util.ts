@@ -1,4 +1,4 @@
-import Graph, { Vertex } from "tarjan-graph";
+import Graph, { type Vertex } from "./tarjanGraph";
 
 import {
   AnonAssignmentNode,

@@ -5,11 +5,11 @@ import { resetRendererPreference } from "@/services/renderer/rendererPreference"
 import { threeViewport } from "@/test_util/threeViewport";
 import type { ThreeViewportProps } from "@/test_util/threeViewport";
 
-// jest-dom adds custom jest matchers for asserting on DOM nodes.
+// jest-dom adds custom matchers for asserting on DOM nodes.
 // allows you to do things like:
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 
 import { failOnConsole } from "@math3d/test-utils";
 
