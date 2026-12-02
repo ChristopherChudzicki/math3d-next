@@ -1,7 +1,7 @@
 import { defineProject } from "vitest/config";
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 
-// Runs in workerd via @cloudflare/vitest-pool-workers so runtime globals
+// Runs in workerd via @cloudflare/vitest-plugin so runtime globals
 // (HTMLRewriter, R2) exist. r2Buckets gives tests a REAL in-memory R2 binding
 // (env.SCREENSHOTS_BUCKET from "cloudflare:test") to exercise the cache
 // get/put semantics for real. Keep compatibilityDate in sync with

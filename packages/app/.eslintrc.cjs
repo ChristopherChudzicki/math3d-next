@@ -338,6 +338,14 @@ module.exports = {
         "no-void": ["error", { allowAsStatement: true }],
       },
     },
+    // Vite's native config loader runs these in Node, which needs the
+    // extension on a relative import.
+    {
+      files: ["vite.config.ts", "vite-plugins/**"],
+      rules: {
+        "import/extensions": ["error", "ignorePackages", { ts: "always" }],
+      },
+    },
     // The edge Worker (src/worker) is typechecked with Workers types via its
     // own tsconfig, excluded from the app's main tsconfig. Point ESLint's
     // typed-linting parser at that project so worker sources lint under the

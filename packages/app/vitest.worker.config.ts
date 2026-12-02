@@ -1,9 +1,9 @@
 import { defineProject } from "vitest/config";
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 
 /**
  * Vitest project for the edge OG Worker (src/worker). It runs inside workerd
- * (via @cloudflare/vitest-pool-workers) so runtime-only globals like
+ * (via @cloudflare/vitest-plugin) so runtime-only globals like
  * HTMLRewriter exist — they don't under jsdom, where the rest of the app tests.
  *
  * This project is deliberately standalone (not `extends`-ing vite.config.ts):

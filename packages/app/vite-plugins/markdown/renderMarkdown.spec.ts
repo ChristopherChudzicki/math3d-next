@@ -1,5 +1,5 @@
 import { convertLatexToMarkup } from "mathlive";
-import { renderMarkdown } from "./renderMarkdown";
+import { renderMarkdown } from "./renderMarkdown.ts";
 
 describe("renderMarkdown", () => {
   test("renders inline math without interpreting markdown inside it", () => {

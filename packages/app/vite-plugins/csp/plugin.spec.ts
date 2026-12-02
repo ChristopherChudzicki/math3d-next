@@ -1,7 +1,12 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { csp, headersRule, parseHeadersRule, securityHeaders } from "./plugin";
+import {
+  csp,
+  headersRule,
+  parseHeadersRule,
+  securityHeaders,
+} from "./plugin.ts";
 
 const directive = (policy: string, name: string) =>
   policy
