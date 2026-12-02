@@ -16,6 +16,7 @@ const stronglyConnectedComponents = <T>(
   const visit = (node: T): number => {
     const index = indexes.size;
     indexes.set(node, index);
+    const stackStart = stack.length;
     stack.push(node);
     onStack.add(node);
 
@@ -30,7 +31,7 @@ const stronglyConnectedComponents = <T>(
     });
 
     if (lowest === index) {
-      const component = stack.splice(stack.lastIndexOf(node));
+      const component = stack.splice(stackStart);
       component.forEach((member) => onStack.delete(member));
       components.push(component);
     }

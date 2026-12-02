@@ -53,4 +53,14 @@ describe("stronglyConnectedComponents", () => {
       ["d"],
     ]);
   });
+
+  it("finds what a single root reaches, through every successor", () => {
+    const edges = { a: ["b", "d"], b: ["c"], c: ["a", "b"] };
+    const components = scc(["a"], edges);
+
+    expect(components.map((c) => [...c].sort())).toEqual([
+      ["a", "b", "c"],
+      ["d"],
+    ]);
+  });
 });

@@ -262,7 +262,10 @@ describe("ExpressionGraphManager", () => {
     return { a, b, c, d, e, f, g, h, x, y, z };
   };
 
-  /** `order` holds exactly `members`, each after the members it depends on. */
+  /**
+   * `order` holds exactly `members`, each after the members it depends on.
+   * It reads every edge, so it doesn't fit a graph with a shadowed node.
+   */
   const expectValidOrder = <N extends AnonMathNode>(
     manager: ExpressionGraphManager<N>,
     order: N[],
@@ -280,7 +283,7 @@ describe("ExpressionGraphManager", () => {
 
   const asSets = <N>(cycles: N[][]) => cycles.map((cycle) => new Set(cycle));
 
-  describe("#getEvaluationOrder(every node)", () => {
+  describe("#getEvaluationOrder", () => {
     it("returns a valid evaluation order", () => {
       const { a, b, c, d, e, f, g, h, x, y, z } = getExpressions2();
       const expressions = [a, b, c, d, e, f, g, h, x, y, z];
@@ -347,9 +350,7 @@ describe("ExpressionGraphManager", () => {
       expect(order).toStrictEqual([b]);
       expect(cycles).toStrictEqual([[a]]);
     });
-  });
 
-  describe("#getEvaluationOrder(nodes)", () => {
     it("orders only the given nodes and what they reach", () => {
       const { a, b, c, d, e, f, g, h, x, y, z } = getExpressions2();
       const expressions = [a, b, c, d, e, f, g, h, x, y, z];

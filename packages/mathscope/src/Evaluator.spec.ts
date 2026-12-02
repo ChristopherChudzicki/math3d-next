@@ -183,6 +183,9 @@ describe("Evaluator", () => {
           "id-y": new CyclicAssignmentError([y, x]),
         }),
       );
+      expect(evaluator.errors.get("id-x")?.message).toBe(
+        "Cyclic dependencies: 'x', 'y'",
+      );
       expect(diff.errors).toStrictEqual({
         added: new Set(["id-x", "id-y"]),
         updated: new Set(),
