@@ -1,7 +1,9 @@
-import toposort from "toposort";
-
 import type { AnonAssignmentNode, AnonMathNode } from "./interfaces";
-import { DirectedGraph, isAssignmentNode } from "./util";
+import {
+  DirectedGraph,
+  isAssignmentNode,
+  stronglyConnectedComponents,
+} from "./util";
 
 const overridesNothing = () => false;
 
@@ -15,7 +17,7 @@ const overridesNothing = () => false;
  * const a = parse('a = 2')
  * const b = parse('b = a + 1')
  * const expr1 = parse('a + b')
- * manager.addExpressions([a, b, expr])
+ * manager.addExpressions([a, b, expr1])
  * ```
  *
  * Includes helpers for:
@@ -221,35 +223,30 @@ export default class ExpressionGraphManager<
     return duplicatesSet;
   }
 
-  getEvaluationOrder(sources?: Iterable<N>): {
+  getEvaluationOrder(sources: Iterable<N>): {
     order: N[];
     cycles: (N & AnonAssignmentNode)[][];
   } {
-    const subgraph =
-      sources === undefined
-        ? this.graph.copy()
-        : this.graph.getReachableSubgraph(sources);
+    const reachable = this.graph.getReachable(sources);
 
     // A shadowed node's value never reaches its dependents.
-    subgraph.getNodes().forEach((node) => {
-      if (!this.isShadowed(node)) return;
-      [...subgraph.getSuccessors(node)].forEach((successor) => {
-        subgraph.deleteEdge(node, successor);
-      });
-    });
+    const getSuccessors = (node: N): Set<N> =>
+      this.isShadowed(node) ? new Set() : this.graph.getSuccessors(node);
 
-    // Non-assignment nodes never have successors, so they can't be part of cycles
-    const cycles = subgraph.getCycles() as (AnonAssignmentNode & N)[][];
-
-    cycles.flat().forEach((node) => {
-      if (subgraph.hasNode(node)) {
-        subgraph.deleteNode(node);
-      }
-    });
-
-    const edges = subgraph.getEdges();
-    const isolated = Array.from(subgraph.getIsolatedNodes());
-    const order = toposort(edges.map((e) => [e.from, e.to])).concat(isolated);
+    const order: N[] = [];
+    // Only assignment nodes have successors, so only they form cycles.
+    const cycles: (AnonAssignmentNode & N)[][] = [];
+    stronglyConnectedComponents(reachable, getSuccessors).forEach(
+      (component) => {
+        const [node] = component;
+        // A lone node is a cycle only if it is its own successor.
+        if (component.length > 1 || getSuccessors(node).has(node)) {
+          cycles.push(component as (AnonAssignmentNode & N)[]);
+        } else {
+          order.push(node);
+        }
+      },
+    );
 
     return { order, cycles };
   }

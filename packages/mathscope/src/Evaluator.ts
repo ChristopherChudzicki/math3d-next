@@ -35,7 +35,8 @@ export class UnmetDependencyError extends EvaluationError {
 export class AssignmentError extends EvaluationError {}
 export class CyclicAssignmentError extends AssignmentError {
   constructor(cycle: AssignmentNode[]) {
-    const nodeNames = cycle.map((n) => `'${n.name}'`).join(", ");
+    const sorted = cycle.map((n) => `'${n.name}'`).sort();
+    const nodeNames = sorted.join(", ");
     const message = `Cyclic dependencies: ${nodeNames}`;
     super(message);
   }
@@ -192,7 +193,6 @@ export default class Evaluator {
    *   every expression that depends on one, so a function value may capture
    *   the scope values it reads when evaluated.
    * - Returns a diff indicating changes.
-   * - runs in O(|affectedSubgraph|)
    */
   evaluate(): EvaluationChange {
     const results = new DiffingMap(this.results);
@@ -201,9 +201,8 @@ export default class Evaluator {
     const willDelete = this.changeQueue
       .filter((a) => a.type === "delete")
       .flatMap((a) => a.nodes);
-    const affectedByDelete =
-      this.graphManager.graph.getReachableSubgraph(willDelete);
-    const nodesAffectedByDelete = affectedByDelete.getNodes();
+    const nodesAffectedByDelete =
+      this.graphManager.graph.getReachable(willDelete);
     nodesAffectedByDelete.forEach((node) => {
       results.delete(node.id);
       errors.delete(node.id);
