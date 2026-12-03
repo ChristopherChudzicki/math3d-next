@@ -90,6 +90,21 @@ test("a user's x_min wins, while rescale_x still follows the axis", () => {
   expect(scope().errors).toEqual(new Map());
 });
 
+test("a user's z_min ignores the axis until it is deleted", () => {
+  const { store, scope, setAxisZ } = setup(
+    "z_{\\operatorname{min}}",
+    (folder) =>
+      folder.variable(
+        { value: assignment("z_{\\operatorname{min}}", "100") },
+        "user",
+      ),
+  );
+  setAxisZ({ min: "-1" });
+  expect(scope().results.get("r-value")).toBe(100);
+  store.dispatch(actions.remove({ id: "user" }));
+  expect(scope().results.get("r-value")).toBe(-1);
+});
+
 test.each([
   { add: (f: Folder) => f.explicitSurface({}, "s"), args: [0, 0, 2.5] },
   {

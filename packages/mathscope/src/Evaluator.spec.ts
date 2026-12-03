@@ -258,6 +258,7 @@ describe("Evaluator", () => {
 
       expect(evaluate).not.toHaveBeenCalled();
       expect(evaluator.results.get("use")).toBe(11);
+      expect(evaluator.scope.get("k")).toBe(10);
     });
 
     it("can add and remove nodes", () => {
