@@ -194,7 +194,7 @@ describe("Evaluator", () => {
       });
     });
 
-    it("replaces a cycle error when the node becomes a duplicate", () => {
+    it("replaces a cycle error when the node becomes a duplicate, and the cycle lists each name once", () => {
       const evaluator = new Evaluator();
       evaluator.enqueueAddExpressions([
         node("id-x", "x = y"),
