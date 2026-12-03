@@ -383,7 +383,9 @@ describe("a definition that uses its own name", () => {
     mathScope.setExpressions([{ id: "def", parseable }]);
     const error = mathScope.errors.get("def");
     expect(error).toBeInstanceOf(CyclicAssignmentError);
-    expect(error?.message).toBe(`Name ${name} is defined in terms of itself.`);
+    expect(error?.message).toBe(
+      `Name ${name} cannot be defined in terms of itself.`,
+    );
   });
 
   test("an assignment that uses it has an unmet dependency", () => {

@@ -38,7 +38,7 @@ export class CyclicAssignmentError extends AssignmentError {
     const sorted = cycle.map((n) => `'${n.name}'`).sort();
     const message =
       cycle.length === 1
-        ? `Name ${cycle[0].name} is defined in terms of itself.`
+        ? `Name ${cycle[0].name} cannot be defined in terms of itself.`
         : `Cyclic dependencies: ${sorted.join(", ")}`;
     super(message);
   }
