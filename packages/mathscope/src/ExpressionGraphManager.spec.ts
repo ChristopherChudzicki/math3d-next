@@ -257,9 +257,7 @@ describe("ExpressionGraphManager", () => {
     });
 
     it("treats a node that depends on itself as a cycle", () => {
-      // `parse` can't build this node: it leaves an assignment's own name out
-      // of its dependencies.
-      const a = { ...parse("a = 1"), dependencies: new Set(["a"]) };
+      const a = parse("a = a + 1");
       const b = parse("b = a + 1");
       const manager = new ExpressionGraphManager([a, b]);
 

@@ -23,8 +23,6 @@ class SimplerMathJsParser {
 
   convertNode = (mjsNode: math.MathNode, evaluate: Evaluate): AnonMathNode => {
     const { math } = this;
-    // This leaves out the name an assignment defines even when its right-hand
-    // side uses it, so the assignments below read the right-hand side as well.
     const dependencies = getDependencies(mjsNode);
     if (math.isFunctionAssignmentNode(mjsNode)) {
       const { params } = mjsNode;
@@ -33,9 +31,7 @@ class SimplerMathJsParser {
         name: mjsNode.name,
         params,
         evaluate,
-        dependencies: new Set(
-          [...getDependencies(mjsNode.expr)].filter((d) => !params.includes(d)),
-        ),
+        dependencies,
         toString: () => mjsNode.toString(),
       };
     }
@@ -44,10 +40,7 @@ class SimplerMathJsParser {
         type: MathNodeType.ValueAssignment,
         name: mjsNode.name,
         evaluate,
-        dependencies: new Set([
-          ...dependencies,
-          ...getDependencies(mjsNode.value),
-        ]),
+        dependencies,
         toString: () => mjsNode.toString(),
       };
     }
