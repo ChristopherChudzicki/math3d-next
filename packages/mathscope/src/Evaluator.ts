@@ -69,6 +69,24 @@ const getUnmetDependencies = (
   return unmet;
 };
 
+const updateAssignmentErrors = (
+  errors: DiffingMap<string, Error>,
+  cycles: AssignmentNode[][],
+): void => {
+  const currentErrors = new Map(
+    cycles.flatMap((cycle) =>
+      cycle.map((node) => [node.id, makeAssignmentError(node, cycle)]),
+    ),
+  );
+  currentErrors.forEach((error, key) => {
+    // DiffingMap compares by identity, so rewriting an equal-message error
+    // would report it as updated.
+    if (errors.get(key)?.message !== error.message) {
+      errors.set(key, error);
+    }
+  });
+};
+
 /**
  * Evaluates a collection of mathematical expressions.
  *
@@ -118,24 +136,6 @@ export default class Evaluator {
     this.builtins = builtins;
     this.graphManager = new ExpressionGraphManager<MathNode>([], {
       isOverridable: (node) => isOverridable(node.id),
-    });
-  }
-
-  private updateAssignmentErrors(
-    errors: DiffingMap<string, Error>,
-    cycles: AssignmentNode[][],
-  ): void {
-    const currentErrors = new Map(
-      cycles.flatMap((cycle) =>
-        cycle.map((node) => [node.id, makeAssignmentError(node, cycle)]),
-      ),
-    );
-    currentErrors.forEach((error, key) => {
-      // DiffingMap compares by identity, so rewriting an equal-message error
-      // would report it as updated.
-      if (errors.get(key)?.message !== error.message) {
-        errors.set(key, error);
-      }
     });
   }
 
@@ -223,7 +223,7 @@ export default class Evaluator {
     );
     const { order, cycles } = this.graphManager.getEvaluationOrder(affected);
 
-    this.updateAssignmentErrors(errors, cycles);
+    updateAssignmentErrors(errors, cycles);
 
     cycles.flat().forEach((node) => {
       const exprId = node.id;
