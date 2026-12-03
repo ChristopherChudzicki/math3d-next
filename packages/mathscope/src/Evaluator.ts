@@ -35,7 +35,8 @@ export class UnmetDependencyError extends EvaluationError {
 export class AssignmentError extends EvaluationError {}
 export class CyclicAssignmentError extends AssignmentError {
   constructor(cycle: AssignmentNode[]) {
-    const sorted = cycle.map((n) => `'${n.name}'`).sort();
+    // A cycle through a duplicated name holds that name more than once.
+    const sorted = [...new Set(cycle.map((n) => `'${n.name}'`))].sort();
     const message =
       cycle.length === 1
         ? `Name ${cycle[0].name} is defined in terms of itself.`
@@ -130,8 +131,9 @@ export default class Evaluator {
       ),
     );
     currentErrors.forEach((error, key) => {
-      const existingError = this.errors.get(key);
-      if (!existingError || !(existingError instanceof AssignmentError)) {
+      // Each call builds new error objects; writing one whose message is
+      // already there would report an unchanged error as updated.
+      if (this.errors.get(key)?.message !== error.message) {
         errors.set(key, error);
       }
     });

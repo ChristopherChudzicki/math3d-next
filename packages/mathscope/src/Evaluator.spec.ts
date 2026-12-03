@@ -194,6 +194,52 @@ describe("Evaluator", () => {
       });
     });
 
+    it("replaces a cycle error when the node becomes a duplicate", () => {
+      const evaluator = new Evaluator();
+      evaluator.enqueueAddExpressions([
+        node("id-x", "x = y"),
+        node("id-y", "y = x"),
+      ]);
+      evaluator.evaluate();
+      evaluator.enqueueAddExpressions([node("id-x2", "x = 5")]);
+      evaluator.evaluate();
+
+      expect(evaluator.errors.get("id-x")).toBeInstanceOf(
+        DuplicateAssignmentError,
+      );
+      expect(evaluator.errors.get("id-y")?.message).toBe(
+        "Cyclic dependencies: 'x', 'y'",
+      );
+    });
+
+    it("replaces a cycle error when the cycle gains a name", () => {
+      const evaluator = new Evaluator();
+      evaluator.enqueueAddExpressions([
+        node("id-x", "x = y + z"),
+        node("id-y", "y = x"),
+      ]);
+      evaluator.evaluate();
+      evaluator.enqueueAddExpressions([node("id-z", "z = x")]);
+      evaluator.evaluate();
+
+      expect(evaluator.errors.get("id-y")?.message).toBe(
+        "Cyclic dependencies: 'x', 'y', 'z'",
+      );
+    });
+
+    it("does not report a cycle's errors as changed when an add leaves them the same", () => {
+      const evaluator = new Evaluator();
+      evaluator.enqueueAddExpressions([
+        node("id-x", "x = y + a"),
+        node("id-y", "y = x"),
+      ]);
+      evaluator.evaluate();
+      evaluator.enqueueAddExpressions([node("id-a", "a = 1")]);
+      const diff = evaluator.evaluate();
+
+      expect(diff.errors.touched).toStrictEqual(new Set());
+    });
+
     it("can add and remove nodes", () => {
       const a = node("id-a", "a = [b, b]");
       const b = node("id-b", "b = 2");
