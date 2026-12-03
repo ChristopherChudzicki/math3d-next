@@ -201,8 +201,8 @@ export default class Evaluator {
     const willDelete = this.changeQueue
       .filter((a) => a.type === "delete")
       .flatMap((a) => a.nodes);
-    // Before applyChanges: a node's edges are read from what the manager
-    // holds, so the deleted nodes must still be in it.
+    // Before applyChanges: edges are read from what the manager holds, and the
+    // deletes change them.
     const nodesAffectedByDelete = this.graphManager.getReachable(willDelete);
     nodesAffectedByDelete.forEach((node) => {
       results.delete(node.id);
