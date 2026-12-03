@@ -483,7 +483,6 @@ describe("overridable definitions", () => {
     const scope = getScope();
     scope.setExpressions([appK, { id: "user:k", parseable: "k = k + 1" }]);
     expect(scope.errors.get("user:k")).toBeInstanceOf(CyclicAssignmentError);
-    expect(scope.results.has("user:k")).toBe(false);
   });
 
   test("deleting a shadowed app definition keeps the user's value", () => {

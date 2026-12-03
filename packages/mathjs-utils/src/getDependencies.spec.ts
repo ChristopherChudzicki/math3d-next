@@ -41,3 +41,15 @@ test("getDependencies returns only symbols used in right-hand side of nested Fun
   // NOT "a"
   expect(dependencies).toEqual(new Set(["diff", "f", "x", "y"]));
 });
+
+test.each([
+  { expr: "a = a + 1", symbols: ["a"] },
+  { expr: "f(x) = 1 + f(x)", symbols: ["f"] },
+  { expr: "f(f) = f + 1", symbols: [] },
+  { expr: "a[i] = 3", symbols: ["a", "i"] },
+])(
+  "getDependencies includes the assigned name when $expr uses it",
+  ({ expr, symbols }) => {
+    expect(getDependencies(parse(expr))).toEqual(new Set(symbols));
+  },
+);

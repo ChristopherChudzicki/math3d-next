@@ -131,9 +131,9 @@ export default class Evaluator {
       ),
     );
     currentErrors.forEach((error, key) => {
-      // Each call builds new error objects; writing one whose message is
-      // already there would report an unchanged error as updated.
-      if (this.errors.get(key)?.message !== error.message) {
+      // DiffingMap compares by identity, so rewriting an equal-message error
+      // would report it as updated.
+      if (errors.get(key)?.message !== error.message) {
         errors.set(key, error);
       }
     });
@@ -205,8 +205,8 @@ export default class Evaluator {
     const willDelete = this.changeQueue
       .filter((a) => a.type === "delete")
       .flatMap((a) => a.nodes);
-    // Before applyChanges: a node's edges are read from what the manager
-    // holds, so the deleted nodes must still be in it.
+    // Before applyChanges: edges are read from what the manager holds, and the
+    // deletes change them.
     const nodesAffectedByDelete = this.graphManager.getReachable(willDelete);
     nodesAffectedByDelete.forEach((node) => {
       results.delete(node.id);
