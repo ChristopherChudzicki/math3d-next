@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import * as math from "mathjs";
 import { SimplerMathJsParser } from "./adapter";
 import Evaluator, {
@@ -238,6 +238,26 @@ describe("Evaluator", () => {
       const diff = evaluator.evaluate();
 
       expect(diff.errors.touched).toStrictEqual(new Set());
+    });
+
+    it("does not re-evaluate what uses a name when a shadowed definition of it changes", () => {
+      const use = node("use", "k + 1");
+      const evaluate = vi.spyOn(use, "evaluate");
+      const evaluator = new Evaluator(new Set(), (id) => id === "app-k");
+      evaluator.enqueueAddExpressions([
+        node("app-k", "k = 1"),
+        node("user-k", "k = 10"),
+        use,
+      ]);
+      evaluator.evaluate();
+      evaluate.mockClear();
+
+      evaluator.enqueueDeleteExpressions(["app-k"]);
+      evaluator.enqueueAddExpressions([node("app-k", "k = 2")]);
+      evaluator.evaluate();
+
+      expect(evaluate).not.toHaveBeenCalled();
+      expect(evaluator.results.get("use")).toBe(11);
     });
 
     it("can add and remove nodes", () => {

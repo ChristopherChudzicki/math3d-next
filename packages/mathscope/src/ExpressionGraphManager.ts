@@ -41,8 +41,8 @@ const removeFrom = <K, V>(index: Map<K, Set<V>>, key: K, value: V): void => {
  *
  * An assignment for which `isOverridable` is true is *shadowed* while the
  * manager also holds a non-overridable assignment of the same name. A shadowed
- * node is never a duplicate, and its value must not reach its dependents;
- * `getEvaluationOrder` cuts its edges to enforce that.
+ * node is never a duplicate and has no successors: its value does not reach
+ * the nodes that use its name.
  */
 export default class ExpressionGraphManager<
   N extends AnonMathNode = AnonMathNode,
@@ -101,10 +101,8 @@ export default class ExpressionGraphManager<
 
   /** `node`'s direct successors. See the class comment. */
   getSuccessors(node: N): ReadonlySet<N> {
-    if (!isAssignmentNode(node)) return NONE;
+    if (!isAssignmentNode(node) || this.isShadowed(node)) return NONE;
     const dependents = this.dependentsByName.get(node.name) ?? NONE;
-    if (this.isShadowed(node)) return new Set(dependents);
-
     const sameName = this.assignmentsByName.get(node.name) ?? NONE;
     const mayRepeat =
       this.allowedDuplicateLeafRegex.test(node.name) && dependents.size === 0;
@@ -135,26 +133,20 @@ export default class ExpressionGraphManager<
     order: N[];
     cycles: (N & AnonAssignmentNode)[][];
   } {
-    const reachable = this.getReachable(sources);
-
-    // A shadowed node's value never reaches its dependents.
-    const cutSuccessors = (node: N): ReadonlySet<N> =>
-      this.isShadowed(node) ? NONE : this.getSuccessors(node);
-
     const order: N[] = [];
     // Only assignment nodes have successors, so only they form cycles.
     const cycles: (AnonAssignmentNode & N)[][] = [];
-    stronglyConnectedComponents(reachable, cutSuccessors).forEach(
-      (component) => {
-        const [node] = component;
-        // A lone node is a cycle only if it is its own successor.
-        if (component.length > 1 || cutSuccessors(node).has(node)) {
-          cycles.push(component as (AnonAssignmentNode & N)[]);
-        } else {
-          order.push(node);
-        }
-      },
-    );
+    stronglyConnectedComponents(sources, (node) =>
+      this.getSuccessors(node),
+    ).forEach((component) => {
+      const [node] = component;
+      // A lone node is a cycle only if it is its own successor.
+      if (component.length > 1 || this.getSuccessors(node).has(node)) {
+        cycles.push(component as (AnonAssignmentNode & N)[]);
+      } else {
+        order.push(node);
+      }
+    });
 
     return { order, cycles };
   }
