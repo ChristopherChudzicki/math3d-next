@@ -374,6 +374,30 @@ test("deleting a duplicate together with what uses the name clears the other's e
   expect(scope.results.get("b")).toBe(3);
 });
 
+describe("a definition that uses its own name", () => {
+  test.each([
+    { parseable: "a = a + 1", name: "a" },
+    { parseable: "f(x) = 1 + f(x)", name: "f" },
+  ])("$parseable is a cycle", ({ parseable, name }) => {
+    const mathScope = getMathScope();
+    mathScope.setExpressions([{ id: "def", parseable }]);
+    const error = mathScope.errors.get("def");
+    expect(error).toBeInstanceOf(CyclicAssignmentError);
+    expect(error?.message).toBe(`Name ${name} is defined in terms of itself.`);
+  });
+
+  test("an assignment that uses it has an unmet dependency", () => {
+    const mathScope = getMathScope();
+    mathScope.setExpressions([
+      { id: "f", parseable: "f(x) = 1 + f(x)" },
+      { id: "g", parseable: "g(x) = f(x)" },
+    ]);
+    expect(mathScope.errors.get("g")).toStrictEqual(
+      new UnmetDependencyError(["f"]),
+    );
+  });
+});
+
 describe("overridable definitions", () => {
   const getScope = () =>
     new MathScope<Parseable>({
@@ -451,6 +475,13 @@ describe("overridable definitions", () => {
     expect(scope.errors.get("user:f")).toBeInstanceOf(CyclicAssignmentError);
     expect(scope.errors.get("user:k")).toBeInstanceOf(CyclicAssignmentError);
     expect(scope.errors.has("app:k")).toBe(false);
+  });
+
+  test("a user definition that uses its own name does not read the app's", () => {
+    const scope = getScope();
+    scope.setExpressions([appK, { id: "user:k", parseable: "k = k + 1" }]);
+    expect(scope.errors.get("user:k")).toBeInstanceOf(CyclicAssignmentError);
+    expect(scope.results.has("user:k")).toBe(false);
   });
 
   test("deleting a shadowed app definition keeps the user's value", () => {

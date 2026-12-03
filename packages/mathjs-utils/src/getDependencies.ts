@@ -11,7 +11,7 @@ import {
  *
  * Notes:
  *  - for AssignmentNodes and FunctionAssignmentNodes, only symbols used in the
- *    right-hand side are returned.
+ *    right-hand side are returned, minus the assigned name and any parameters.
  *  - `end` inside an index (`a[end]`) is the indexed object's size, not a
  *    symbol from scope.
  */
