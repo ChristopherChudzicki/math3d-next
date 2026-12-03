@@ -136,13 +136,24 @@ describe("ExpressionGraphManager", () => {
       },
     );
 
-    it("permits a matching name to repeat only while nothing uses it", () => {
+    it("makes a matching name's definitions duplicates once something uses it", () => {
       const f1 = parse("_f(x)=x");
       const f2 = parse("_f(x)=x");
       const a = parse("_f(5)");
       const expressions = [f1, f2, a];
       const manager = new ExpressionGraphManager(expressions);
       expect(cycleNodes(manager, expressions)).toStrictEqual(new Set([f1, f2]));
+    });
+
+    it("leads from an overriding assignment to the one it shadows even when the name may repeat", () => {
+      const app = parse("_k = 1");
+      const user = parse("_k = 2");
+      const manager = new ExpressionGraphManager([app, user], {
+        isOverridable: (node) => node === app,
+      });
+      expect(successorsOf(manager, [app, user])).toStrictEqual(
+        new Map([[user, new Set([app])]]),
+      );
     });
   });
 
