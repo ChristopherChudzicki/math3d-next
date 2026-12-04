@@ -17,7 +17,7 @@
     "@math3d/mathitem-configs": "workspace:^",
     "@math3d/mock-api": "workspace:^",
     "@playwright/test": "^1.65.2",
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.6.11",
     "@types/three": "^0.146.0",
     "envalid": "^8.2.0",
     "eslint": "^8.57.1",
