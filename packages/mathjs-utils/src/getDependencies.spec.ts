@@ -37,7 +37,7 @@ test("getDependencies returns symbols used in right-hand side of FunctionAssignm
 });
 
 test("getDependencies returns only symbols used in right-hand side of nested FunctionAssignmentNode", () => {
-  const node = parse("diff(_f(x$0) = f(x$0, y), x)");
+  const node = parse("diff($f(x$0) = f(x$0, y), x)");
   const dependencies = getDependencies(node);
   // NOT "a"
   expect(dependencies).toEqual(new Set(["diff", "f", "x", "y"]));

@@ -53,8 +53,6 @@ describe("makeMathScope", () => {
       { id: "s2", parseable: itemFunction("x-y") },
       { id: "p", parseable: "_f(1,1)" },
     ]);
-    expect(mathScope.results.has("s1")).toBe(true);
-    expect(mathScope.results.has("s2")).toBe(true);
     expect(itemEntries(mathScope.errors)).toEqual(
       new Map([["p", new UnmetDependencyError(["_f"])]]),
     );

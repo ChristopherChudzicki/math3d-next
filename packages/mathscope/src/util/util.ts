@@ -1,19 +1,11 @@
-import {
-  AnonAssignmentNode,
-  AnonMathNode,
-  ASSIGNMENT_TYPES,
-  FullDiff,
-} from "../interfaces";
+import { AnonAssignmentNode, AnonMathNode, FullDiff } from "../interfaces";
 
 const isAssignmentNode = <
   N extends AnonMathNode,
   AN extends N & AnonAssignmentNode,
 >(
   node: N,
-): node is AN => {
-  if (ASSIGNMENT_TYPES.includes(node.type)) return true;
-  return false;
-};
+): node is AN => node.name !== undefined;
 
 const assertIsAssignmentNode: <
   N extends AnonMathNode,
@@ -22,7 +14,7 @@ const assertIsAssignmentNode: <
   node: N,
 ) => asserts node is AN = (node) => {
   if (isAssignmentNode(node)) return;
-  throw new Error(`Node should be an assignment node; it is ${node.type}`);
+  throw new Error("Node should be an assignment node.");
 };
 
 const assertIsError: (err: unknown) => asserts err is Error = (err) => {

@@ -87,8 +87,10 @@ describe("Evaluator", () => {
 
     it("records a node's own unmetError, and does not evaluate the node", () => {
       const error = new Error("mine");
-      const expr = { ...node("id-expr", "a + b + 1"), unmetError: vi.fn() };
-      expr.unmetError.mockReturnValue(error);
+      const expr = {
+        ...node("id-expr", "a + b + 1"),
+        unmetError: vi.fn(() => error),
+      };
       const evaluate = vi.spyOn(expr, "evaluate");
       const evaluator = new Evaluator();
       evaluator.enqueueAddExpressions([expr, node("id-a", "a = 1")]);

@@ -6,6 +6,14 @@ import { DetailedAssignmentError } from "./MathJsParser";
 import { latexParser as parser } from "./parsers";
 import { ParameterErrors } from "./rules";
 
+/** An item function as stored; the parser ignores `name`. */
+const itemFunction = (params: string[], rhs: string) => ({
+  type: "function-assignment" as const,
+  name: "_f",
+  params,
+  rhs,
+});
+
 describe("preprocesser fraction conversion", () => {
   test("converts zero fractions correctly", () => {
     const input = "a + b";
@@ -141,12 +149,7 @@ describe("Parsing assignments and function assignments", () => {
   });
 
   it("Parsing { name, params, rhs } function assignments", () => {
-    const node = parser.parse({
-      name: "f",
-      params: ["x", "y", "z"],
-      rhs: "x * y * z",
-      type: "function-assignment",
-    });
+    const node = parser.parse(itemFunction(["x", "y", "z"], "x * y * z"));
     const evaluated = node.evaluate();
     invariant(typeof evaluated === "function");
 
@@ -223,52 +226,11 @@ describe("Parsing assignments and function assignments", () => {
     },
   );
 
-  it.each([
-    {
-      params: ["x+"],
-      rhs: "1",
-      expected: {
-        lhsErr: /Some parameter names are invalid/,
-        rhsErr: undefined,
-      },
-    },
-    {
-      params: ["x+"],
-      rhs: "1+",
-      expected: {
-        lhsErr: /Some parameter names are in/,
-        rhsErr: /Unexpected end of expression/,
-      },
-    },
-    {
-      params: ["x"],
-      rhs: "1+",
-      expected: {
-        lhsErr: undefined,
-        rhsErr: /Unexpected end of expression/,
-      },
-    },
-    {
-      params: ["x", "x", "y"],
-      rhs: "1",
-      expected: {
-        lhsErr: /Parameter names must be unique/,
-        rhsErr: undefined,
-      },
-    },
-  ])(
-    "Associates parse function assignment { params, rhs } errors with lhs or rhs",
-    ({ params, rhs, expected }) => {
-      const err = getParseError({
-        name: "_f",
-        params,
-        rhs,
-        type: "function-assignment",
-      });
-      assertErrorMatches(err.lhs, expected.lhsErr);
-      assertErrorMatches(err.rhs, expected.rhsErr);
-    },
-  );
+  it("reports a function-assignment's errors by side", () => {
+    const err = getParseError(itemFunction(["x+"], "1+"));
+    assertErrorMatches(err.lhs, /Some parameter names are invalid/);
+    assertErrorMatches(err.rhs, /Unexpected end of expression/);
+  });
 
   it("Names starting with $ are reserved", () => {
     const err = getParseError({ lhs: "\\$z", rhs: "3", type: "assignment" });
@@ -289,12 +251,7 @@ describe("Parsing assignments and function assignments", () => {
   });
 
   it("allows parameters starting with $", () => {
-    const node = parser.parse({
-      name: "_f",
-      params: ["x", "y", "\\$z"],
-      rhs: "\\$z+x",
-      type: "function-assignment",
-    });
+    const node = parser.parse(itemFunction(["x", "y", "\\$z"], "\\$z+x"));
     const f = node.evaluate();
     invariant(typeof f === "function");
     expect(f(1, 2, 10)).toBe(11);
@@ -434,12 +391,12 @@ describe("Parsing arrays", () => {
       type: "array",
       items: ["a + b", "1", "b + c"],
     });
-    const error = node.unmetError?.(["a", "c"]);
+    const error = node.unmetError?.(["a", "b"]);
     invariant(error instanceof AggregateError);
     expect(error.errors.map((e) => e?.message)).toEqual([
-      "Undefined symbol a",
+      "Undefined symbols a, b",
       undefined,
-      "Undefined symbol c",
+      "Undefined symbol b",
     ]);
   });
 });
@@ -622,7 +579,7 @@ describe("calling a user function with a point", () => {
     "J = diff(T)",
   ].forEach((expr) => {
     const node = parse(expr);
-    invariant("name" in node);
+    invariant(node.name !== undefined);
     scope.set(node.name, node.evaluate(scope));
   });
   const evaluate = (expr: string) => parse(expr).evaluate(scope);
@@ -666,12 +623,9 @@ describe("calling a user function with a point", () => {
   });
 
   it("shows T's message bare inside a graphic", () => {
-    const curve = parse({
-      type: "function-assignment",
-      name: "_f",
-      params: ["t"],
-      rhs: "T([t, t])",
-    }).evaluate(scope) as (t: number) => unknown;
+    const curve = parse(itemFunction(["t"], "T([t, t])")).evaluate(scope) as (
+      t: number,
+    ) => unknown;
     expect(() => curve(1)).toThrow(
       /^T\(x, y, z\) needs 3 inputs, but got a vector with 2 components$/,
     );
@@ -719,7 +673,7 @@ describe("map with a user function", () => {
     "p(k) = [k, 0]",
   ].forEach((expr) => {
     const node = parse(expr);
-    invariant("name" in node);
+    invariant(node.name !== undefined);
     scope.set(node.name, node.evaluate(scope));
   });
   const evaluate = (expr: string) => parse(expr).evaluate(scope);

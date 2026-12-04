@@ -21,16 +21,6 @@ const removeFrom = <K, V>(index: Map<K, Set<V>>, key: K, value: V): void => {
 /**
  * The dependency graph of a set of mathematical expressions.
  *
- * For example:
- * ```ts
- * import { parse } from 'mathjs'
- * const manager = new ExpressionGraphManager()
- * const a = parse('a = 2')
- * const b = parse('b = a + 1')
- * const expr1 = parse('a + b')
- * manager.addExpressions([a, b, expr1])
- * ```
- *
  * `getSuccessors` reads a node's edges from two indexes, the nodes assigning
  * each name and the nodes using it:
  *  - an assignment leads to every node that uses its name;

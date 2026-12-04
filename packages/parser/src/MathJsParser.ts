@@ -5,7 +5,6 @@ import { getDependencies } from "@math3d/mathjs-utils";
 import {
   AnonMathNode,
   AssignmentError,
-  MathNodeType,
   UnmetDependencyError,
 } from "@math3d/mathscope";
 import { aggregate } from "@math3d/utils";
@@ -26,23 +25,16 @@ const toMathNode = (
   mjsNode: mjs.MathNode,
   evaluate: AnonMathNode["evaluate"],
 ): AnonMathNode => {
-  const base = {
+  const isDefinition =
+    math.isAssignmentNode(mjsNode) || math.isFunctionAssignmentNode(mjsNode);
+  const node = {
     evaluate,
     dependencies: getDependencies(mjsNode),
+    // Not part of mathscope's node: the rewritten expression, for debugging.
     toString: () => mjsNode.toString(),
+    ...(isDefinition && { name: mjsNode.name }),
   };
-  if (math.isFunctionAssignmentNode(mjsNode)) {
-    return {
-      ...base,
-      type: MathNodeType.FunctionAssignmentNode,
-      name: mjsNode.name,
-      params: mjsNode.params,
-    };
-  }
-  if (math.isAssignmentNode(mjsNode)) {
-    return { ...base, type: MathNodeType.ValueAssignment, name: mjsNode.name };
-  }
-  return { ...base, type: MathNodeType.Value };
+  return node;
 };
 
 const isBeforeMathjsRule = (rule: ParserRule): rule is TextParserRule => {
@@ -104,13 +96,13 @@ class MathJsParser implements IMathJsParser {
 
   private parseAssignment = (
     { lhs, rhs, validate }: Omit<ValidatedParseableObjs["assignment"], "type">,
-    { reservedName = false } = {},
+    { allowReserved = false } = {},
   ): readonly [AnonMathNode, mjs.MathNode] => {
     let lhsError: Error | undefined;
     let rhsError: Error | undefined;
     try {
       const node = this.parse(`${lhs} = 0`);
-      if (!reservedName && "name" in node && node.name.startsWith("$")) {
+      if (!allowReserved && node.name?.startsWith("$")) {
         lhsError = new AssignmentError("Names starting with $ are reserved.");
       }
     } catch (err) {
@@ -142,7 +134,7 @@ class MathJsParser implements IMathJsParser {
    * An item function. The node has no name, so it is the expression's value
    * and nothing else can refer to it.
    */
-  private parseFunctionAssignment = ({
+  private parseItemFunction = ({
     params,
     rhs,
     validate,
@@ -153,9 +145,9 @@ class MathJsParser implements IMathJsParser {
     const lhs = `${UNNAMED_FUNCTION}(${params.join(",")})`;
     const [{ evaluate, dependencies }, mjsNode] = this.parseAssignment(
       { lhs, rhs, validate },
-      { reservedName: true },
+      { allowReserved: true },
     );
-    return [{ type: MathNodeType.Value, evaluate, dependencies }, mjsNode];
+    return [{ evaluate, dependencies }, mjsNode];
   };
 
   private parseArray = ({
@@ -186,7 +178,7 @@ class MathJsParser implements IMathJsParser {
       return this.parseAssignment(parseableObj);
     }
     if (parseableObj.type === "function-assignment") {
-      return this.parseFunctionAssignment(parseableObj);
+      return this.parseItemFunction(parseableObj);
     }
     if (parseableObj.type === "array") {
       return this.parseArray(parseableObj);
@@ -216,8 +208,8 @@ class MathJsParser implements IMathJsParser {
       nodes.flatMap((node) => [...node.dependencies]),
     );
 
-    // Each item reports the names it is missing, so an error lands on its
-    // own field.
+    // Each item's error lists only the undefined names it reads, so the error
+    // sits on that item.
     const unmetError = (names: string[]) =>
       new AggregateError(
         nodes.map((node) => {
@@ -226,12 +218,7 @@ class MathJsParser implements IMathJsParser {
         }),
       );
 
-    return {
-      type: MathNodeType.Value,
-      evaluate,
-      dependencies,
-      unmetError,
-    };
+    return { evaluate, dependencies, unmetError };
   };
 }
 

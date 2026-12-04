@@ -347,16 +347,16 @@ test("an assignment that uses an undefined name is an unmet dependency", () => {
   expect(scope.errors.get("b")).toBeInstanceOf(UnmetDependencyError);
 });
 
-test("deleting a duplicate together with what uses the name clears the other's error", () => {
+test("deleting a duplicate clears the other's error", () => {
   const scope = new MathScope<string>({ parse });
   scope.setExpressions([
     { id: "a", parseable: "k = 1" },
     { id: "b", parseable: "k = 3" },
     { id: "use", parseable: "k + 1" },
   ]);
-  scope.deleteExpressions(["a", "use"]);
+  scope.deleteExpressions(["a"]);
   expect(scope.errors).toStrictEqual(new Map());
-  expect(scope.results.get("b")).toBe(3);
+  expect(scope.results.get("use")).toBe(4);
 });
 
 describe("a definition that uses its own name", () => {
