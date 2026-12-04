@@ -1,4 +1,5 @@
 import { describe, test, expect } from "vitest";
+import { UnmetDependencyError } from "@math3d/mathscope";
 import { itemEntries } from "@/test_util/mathItems";
 import { makeMathScope, builtins } from "./mathScopeInstance";
 
@@ -27,9 +28,8 @@ describe("makeMathScope", () => {
       {
         id: "f",
         parseable: {
-          type: "function-assignment",
-          name: "f",
-          params: ["t"],
+          type: "assignment",
+          lhs: "f(t)",
           rhs: "a\\left[\\operatorname{end}\\right]+t",
         },
       },
@@ -37,6 +37,37 @@ describe("makeMathScope", () => {
     ]);
     expect(itemEntries(mathScope.errors)).toEqual(new Map());
     expect(mathScope.results.get("b")).toBe(31);
+  });
+
+  const itemFunction = (rhs: string) => ({
+    type: "function-assignment" as const,
+    name: "_f",
+    params: ["x", "y"],
+    rhs,
+  });
+
+  test("no expression can read an item function", () => {
+    const mathScope = makeMathScope();
+    mathScope.setExpressions([
+      { id: "s1", parseable: itemFunction("x+y") },
+      { id: "s2", parseable: itemFunction("x-y") },
+      { id: "p", parseable: "_f(1,1)" },
+    ]);
+    expect(mathScope.results.has("s1")).toBe(true);
+    expect(mathScope.results.has("s2")).toBe(true);
+    expect(itemEntries(mathScope.errors)).toEqual(
+      new Map([["p", new UnmetDependencyError(["_f"])]]),
+    );
+  });
+
+  test("an item function can call a user's function named _f", () => {
+    const mathScope = makeMathScope();
+    mathScope.setExpressions([
+      { id: "u", parseable: { type: "assignment", lhs: "_f(t)", rhs: "t^2" } },
+      { id: "s", parseable: itemFunction("x+_f(y)") },
+    ]);
+    const f = mathScope.results.get("s") as (x: number, y: number) => number;
+    expect(f(1, 3)).toBe(10);
   });
 
   test("without axis items, the axis helpers are undefined", () => {

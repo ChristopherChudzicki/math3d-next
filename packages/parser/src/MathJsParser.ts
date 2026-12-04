@@ -19,6 +19,7 @@ import {
   ParserRule,
   ParserRuleType,
   TextParserRule,
+  UNNAMED_FUNCTION,
 } from "./interfaces";
 
 const toMathNode = (
@@ -101,19 +102,15 @@ class MathJsParser implements IMathJsParser {
     );
   };
 
-  private parseAssignment = ({
-    lhs,
-    rhs,
-    validate,
-  }: Omit<ValidatedParseableObjs["assignment"], "type">): readonly [
-    AnonMathNode,
-    mjs.MathNode,
-  ] => {
+  private parseAssignment = (
+    { lhs, rhs, validate }: Omit<ValidatedParseableObjs["assignment"], "type">,
+    { reservedName = false } = {},
+  ): readonly [AnonMathNode, mjs.MathNode] => {
     let lhsError: Error | undefined;
     let rhsError: Error | undefined;
     try {
       const node = this.parse(`${lhs} = 0`);
-      if ("name" in node && node.name.startsWith("$")) {
+      if (!reservedName && "name" in node && node.name.startsWith("$")) {
         lhsError = new AssignmentError("Names starting with $ are reserved.");
       }
     } catch (err) {
@@ -141,8 +138,11 @@ class MathJsParser implements IMathJsParser {
     return this.$parse({ expr, validate, type: "expr" });
   };
 
+  /**
+   * An item function. The node has no name, so it is the expression's value
+   * and nothing else can refer to it.
+   */
   private parseFunctionAssignment = ({
-    name,
     params,
     rhs,
     validate,
@@ -150,8 +150,12 @@ class MathJsParser implements IMathJsParser {
     AnonMathNode,
     mjs.MathNode,
   ] => {
-    const lhs = `${name}(${params.join(",")})`;
-    return this.parseAssignment({ lhs, rhs, validate });
+    const lhs = `${UNNAMED_FUNCTION}(${params.join(",")})`;
+    const [{ evaluate, dependencies }, mjsNode] = this.parseAssignment(
+      { lhs, rhs, validate },
+      { reservedName: true },
+    );
+    return [{ type: MathNodeType.Value, evaluate, dependencies }, mjsNode];
   };
 
   private parseArray = ({

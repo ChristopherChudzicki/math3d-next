@@ -15,12 +15,6 @@ const successorsOf = <N extends AnonMathNode>(
       .filter(([, successors]) => successors.size > 0),
   );
 
-/** Every node in a cycle that `manager` reports. */
-const cycleNodes = <N extends AnonMathNode>(
-  manager: ExpressionGraphManager<N>,
-  nodes: N[],
-) => new Set(manager.getEvaluationOrder(nodes).cycles.flat());
-
 describe("ExpressionGraphManager", () => {
   /**
    * ```
@@ -118,56 +112,6 @@ describe("ExpressionGraphManager", () => {
     });
   });
 
-  describe("repeated names", () => {
-    it.each([
-      {
-        regex: undefined,
-        expectedDuplicateNames: ["g1", "g2"] as const,
-      },
-      {
-        regex: /gg/,
-        expectedDuplicateNames: ["f1", "f2"] as const,
-      },
-    ])(
-      "allows matching names to repeat while unused",
-      ({ regex, expectedDuplicateNames }) => {
-        const f1 = parse("_f(x)=1");
-        const f2 = parse("_f(x)=2");
-        const g1 = parse("gg(x)=1");
-        const g2 = parse("gg(x)=2");
-        const nodes = { f1, f2, g1, g2 };
-        const expressions = [f1, f2, g1, g2];
-
-        const manager = new ExpressionGraphManager(expressions, {
-          allowedDuplicateLeafRegex: regex,
-        });
-        expect(cycleNodes(manager, expressions)).toStrictEqual(
-          new Set(expectedDuplicateNames.map((id) => nodes[id])),
-        );
-      },
-    );
-
-    it("makes a matching name's definitions duplicates once something uses it", () => {
-      const f1 = parse("_f(x)=x");
-      const f2 = parse("_f(x)=x");
-      const a = parse("_f(5)");
-      const expressions = [f1, f2, a];
-      const manager = new ExpressionGraphManager(expressions);
-      expect(cycleNodes(manager, expressions)).toStrictEqual(new Set([f1, f2]));
-    });
-
-    it("leads from an overriding assignment to the one it shadows even when the name may repeat", () => {
-      const app = parse("_k = 1");
-      const user = parse("_k = 2");
-      const manager = new ExpressionGraphManager([app, user], {
-        isOverridable: (node) => node === app,
-      });
-      expect(successorsOf(manager, [app, user])).toStrictEqual(
-        new Map([[user, new Set([app])]]),
-      );
-    });
-  });
-
   /**
    * ```
    *       a     b
@@ -252,15 +196,13 @@ describe("ExpressionGraphManager", () => {
       const c1 = parse("c = b + 1");
       const c2 = parse("c = b + 2");
       const x = parse("x = b^2");
-      const y1 = parse("_f(x) = x^2");
-      const y2 = parse("_f(x) = x^3");
       const z = parse("z = c^2");
-      const expressions = [a, b, c1, c2, x, y1, y2, z];
+      const expressions = [a, b, c1, c2, x, z];
 
       const manager = new ExpressionGraphManager(expressions);
       const { order, cycles } = manager.getEvaluationOrder(expressions);
 
-      expectValidOrder(manager, order, [a, b, x, y1, y2, z]);
+      expectValidOrder(manager, order, [a, b, x, z]);
       expect(asSets(cycles)).toStrictEqual([new Set([c1, c2])]);
     });
 

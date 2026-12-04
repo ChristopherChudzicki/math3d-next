@@ -10,6 +10,7 @@ import type { AnonMathNode } from "@math3d/mathscope";
 import { EvaluationError } from "@math3d/mathscope";
 import invariant from "tiny-invariant";
 import type { ParseValidate } from "./interfaces";
+import { UNNAMED_FUNCTION } from "./interfaces";
 import { fastCompile, isFastCompiled, numbersOf } from "./fastCompile";
 import { isModOne } from "./outerMod";
 
@@ -34,9 +35,10 @@ class FunctionEvaluationError extends EvaluationError {
 
   constructor(name: string, error: Error) {
     const namedErrors = FunctionEvaluationError.getErrors(name, error);
-    const message = name.startsWith("_")
-      ? namedErrors[0].error.message
-      : `Error evaluating ${namedErrors[0].name}: ${namedErrors[0].error.message}.`;
+    const message =
+      name === UNNAMED_FUNCTION
+        ? namedErrors[0].error.message
+        : `Error evaluating ${namedErrors[0].name}: ${namedErrors[0].error.message}.`;
     super(message);
     this.innerError = error;
     this.funcName = name;

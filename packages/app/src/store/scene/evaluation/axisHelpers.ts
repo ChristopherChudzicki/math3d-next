@@ -18,30 +18,28 @@ const axisBoundName = (axis: string, bound: string) => `_${axis}_${bound}`;
  * `x_max` are its bounds. Likewise for y and z.
  * They read `_x_min` etc., which each axis item's min and max define.
  */
-const AXIS_HELPERS: IdentifiedParseable<
-  ParseableObjs["function-assignment"] | ParseableObjs["assignment"]
->[] = AXES.flatMap((axis) => {
-  const min = axisBoundName(axis, "min");
-  const max = axisBoundName(axis, "max");
-  return [
-    {
-      id: `${APP_OWNED_PREFIX}rescale_${axis}`,
-      parseable: {
-        type: "function-assignment" as const,
-        name: `rescale_${axis}`,
-        params: ["t"],
-        rhs: `(t-${min})/(${max}-${min})`,
+const AXIS_HELPERS: IdentifiedParseable<ParseableObjs["assignment"]>[] =
+  AXES.flatMap((axis) => {
+    const min = axisBoundName(axis, "min");
+    const max = axisBoundName(axis, "max");
+    return [
+      {
+        id: `${APP_OWNED_PREFIX}rescale_${axis}`,
+        parseable: {
+          type: "assignment" as const,
+          lhs: `rescale_${axis}(t)`,
+          rhs: `(t-${min})/(${max}-${min})`,
+        },
       },
-    },
-    ...BOUNDS.map((bound) => ({
-      id: `${APP_OWNED_PREFIX}${axis}_${bound}`,
-      parseable: {
-        type: "assignment" as const,
-        lhs: `${axis}_${bound}`,
-        rhs: axisBoundName(axis, bound),
-      },
-    })),
-  ];
-});
+      ...BOUNDS.map((bound) => ({
+        id: `${APP_OWNED_PREFIX}${axis}_${bound}`,
+        parseable: {
+          type: "assignment" as const,
+          lhs: `${axis}_${bound}`,
+          rhs: axisBoundName(axis, bound),
+        },
+      })),
+    ];
+  });
 
 export { APP_OWNED_PREFIX, AXIS_HELPERS, axisBoundName };

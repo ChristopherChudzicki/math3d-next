@@ -1,6 +1,6 @@
 import type * as mjs from "mathjs";
 import math from "@math3d/custom-mathjs";
-import { MathJsRule, ParserRuleType } from "../interfaces";
+import { MathJsRule, ParserRuleType, UNNAMED_FUNCTION } from "../interfaces";
 
 const isDiffSymbolName = (name: string) => {
   return name === "differentialD" || name === "partial";
@@ -63,7 +63,11 @@ const handleSingleNode = (node: mjs.MathNode, depth: number) => {
     }
     return n;
   });
-  const func = new math.FunctionAssignmentNode("_f", [dummyVar.name], dummyTop);
+  const func = new math.FunctionAssignmentNode(
+    UNNAMED_FUNCTION,
+    [dummyVar.name],
+    dummyTop,
+  );
   const diff = new math.FunctionNode(new math.SymbolNode("diff"), [
     func,
     bottom,

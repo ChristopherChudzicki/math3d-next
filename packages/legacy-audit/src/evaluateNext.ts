@@ -61,9 +61,8 @@ const AXIS_HELPERS = ["x", "y", "z"].flatMap((axis) => {
     {
       id: `${APP_OWNED_PREFIX}rescale_${axis}`,
       parseable: {
-        type: "function-assignment" as const,
-        name: `rescale_${axis}`,
-        params: ["t"],
+        type: "assignment" as const,
+        lhs: `rescale_${axis}(t)`,
         rhs: `(t-${min})/(${max}-${min})`,
       },
     },
@@ -280,11 +279,7 @@ const seededRandom = (seed: number) => {
 // The name an assignment defines, even when its right-hand side doesn't
 // parse, so that deps still point at it.
 const assignedName = (parseable: ValidatedParseable): string | undefined => {
-  if (
-    typeof parseable !== "object" ||
-    (parseable.type !== "assignment" &&
-      parseable.type !== "function-assignment")
-  ) {
+  if (typeof parseable !== "object" || parseable.type !== "assignment") {
     return undefined;
   }
   try {
@@ -292,12 +287,10 @@ const assignedName = (parseable: ValidatedParseable): string | undefined => {
       ...parseable,
       rhs: "0",
       validate: undefined,
-    } as ValidatedParseable);
+    });
     return "name" in node ? node.name : undefined;
   } catch {
-    return parseable.type === "function-assignment"
-      ? parseable.name
-      : undefined;
+    return undefined;
   }
 };
 

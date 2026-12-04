@@ -347,23 +347,12 @@ test("an assignment that uses an undefined name is an unmet dependency", () => {
   expect(scope.errors.get("b")).toBeInstanceOf(UnmetDependencyError);
 });
 
-test("underscore names added in one batch are duplicates once something uses them", () => {
-  const scope = new MathScope<string>({ parse });
-  scope.setExpressions([
-    { id: "a", parseable: "_k = 1" },
-    { id: "b", parseable: "_k = 3" },
-    { id: "use", parseable: "_k + 1" },
-  ]);
-  expect(scope.errors.get("a")).toBeInstanceOf(DuplicateAssignmentError);
-  expect(scope.errors.get("b")).toBeInstanceOf(DuplicateAssignmentError);
-});
-
 test("deleting a duplicate together with what uses the name clears the other's error", () => {
   const scope = new MathScope<string>({ parse });
   scope.setExpressions([
-    { id: "a", parseable: "_k = 1" },
-    { id: "b", parseable: "_k = 3" },
-    { id: "use", parseable: "_k + 1" },
+    { id: "a", parseable: "k = 1" },
+    { id: "b", parseable: "k = 3" },
+    { id: "use", parseable: "k + 1" },
   ]);
   scope.deleteExpressions(["a", "use"]);
   expect(scope.errors).toStrictEqual(new Map());

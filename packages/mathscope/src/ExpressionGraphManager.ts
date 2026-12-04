@@ -35,8 +35,7 @@ const removeFrom = <K, V>(index: Map<K, Set<V>>, key: K, value: V): void => {
  * each name and the nodes using it:
  *  - an assignment leads to every node that uses its name;
  *  - unshadowed assignments of one name lead to each other, a cycle, so
- *    deleting one re-evaluates the rest; a name matching
- *    `allowedDuplicateLeafRegex` that nothing uses is exempt;
+ *    deleting one re-evaluates the rest;
  *  - an assignment leads to the same-named ones it shadows.
  *
  * An assignment for which `isOverridable` is true is *shadowed* while the
@@ -47,9 +46,6 @@ const removeFrom = <K, V>(index: Map<K, Set<V>>, key: K, value: V): void => {
 export default class ExpressionGraphManager<
   N extends AnonMathNode = AnonMathNode,
 > {
-  /** Names matching this may be assigned more than once while nothing uses them. */
-  private readonly allowedDuplicateLeafRegex: RegExp;
-
   private readonly isOverridable: (node: N) => boolean;
 
   private assignmentsByName = new Map<string, Set<N & AnonAssignmentNode>>();
@@ -59,14 +55,9 @@ export default class ExpressionGraphManager<
   constructor(
     nodes: N[] = [],
     {
-      allowedDuplicateLeafRegex = /^_/,
       isOverridable = overridesNothing,
-    }: {
-      allowedDuplicateLeafRegex?: RegExp;
-      isOverridable?: (node: N) => boolean;
-    } = {},
+    }: { isOverridable?: (node: N) => boolean } = {},
   ) {
-    this.allowedDuplicateLeafRegex = allowedDuplicateLeafRegex;
     this.isOverridable = isOverridable;
     this.addExpressions(nodes);
   }
@@ -104,14 +95,10 @@ export default class ExpressionGraphManager<
     if (!isAssignmentNode(node) || this.isShadowed(node)) return NONE;
     const dependents = this.dependentsByName.get(node.name) ?? NONE;
     const sameName = this.assignmentsByName.get(node.name) ?? NONE;
-    const mayRepeat =
-      this.allowedDuplicateLeafRegex.test(node.name) && dependents.size === 0;
     return new Set<N>([
       ...dependents,
-      // The assignments it shadows, and its duplicates unless the name may repeat.
-      ...[...sameName].filter(
-        (other) => other !== node && (!mayRepeat || this.isShadowed(other)),
-      ),
+      // Its duplicates and the assignments it shadows.
+      ...[...sameName].filter((other) => other !== node),
     ]);
   }
 
