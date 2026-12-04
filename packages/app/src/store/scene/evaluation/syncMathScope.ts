@@ -15,6 +15,7 @@ import type {
   Parseable,
   ParseableObjs,
   ValidatedParseable,
+  ValidatedParseableObjs,
 } from "@math3d/parser";
 import { AppMathScope } from "@/store/scene/state/interfaces";
 import { axisBoundName } from "./axisHelpers";
@@ -35,14 +36,14 @@ const getMathProperties = <T extends MathItemType>(
   collectionFilter(config.properties, (p) => MATH_WIDGETS.has(p.widget));
 
 /**
- * An axis's min and max define the scope's `_x_min` etc., which the axis
+ * An axis's min and max define the scope's `$x_min` etc., which the axis
  * helpers read.
  */
 const toParseableObj = (
   item: MathItemPatch,
   propName: string,
   expr: string,
-): ParseableObjs["expr"] | ParseableObjs["assignment"] => {
+): ParseableObjs["expr"] | ValidatedParseableObjs["assignment"] => {
   if (
     item.type === MathItemType.Axis &&
     (propName === "min" || propName === "max")
@@ -53,6 +54,7 @@ const toParseableObj = (
       type: "assignment",
       lhs: axisBoundName(axis, propName),
       rhs: expr,
+      appWritten: "lhs",
     };
   }
   return { expr, type: "expr" };

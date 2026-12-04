@@ -14,6 +14,12 @@ const itemFunction = (params: string[], rhs: string) => ({
   rhs,
 });
 
+/** `"f(x) = x^2"` as a stored definition. */
+const definition = (text: string) => {
+  const [lhs, ...rhs] = text.split("=");
+  return { type: "assignment" as const, lhs, rhs: rhs.join("=") };
+};
+
 describe("preprocesser fraction conversion", () => {
   test("converts zero fractions correctly", () => {
     const input = "a + b";
@@ -232,11 +238,6 @@ describe("Parsing assignments and function assignments", () => {
     assertErrorMatches(err.rhs, /Unexpected end of expression/);
   });
 
-  it("Names starting with $ are reserved", () => {
-    const err = getParseError({ lhs: "\\$z", rhs: "3", type: "assignment" });
-    assertErrorMatches(err.lhs, /Names starting with \$ are reserved/);
-  });
-
   it("builds a function-assignment without a name, whatever name is stored", () => {
     const node = parser.parse({
       name: "sin",
@@ -255,6 +256,78 @@ describe("Parsing assignments and function assignments", () => {
     const f = node.evaluate();
     invariant(typeof f === "function");
     expect(f(1, 2, 10)).toBe(11);
+  });
+
+  describe("text a user wrote", () => {
+    const DEFINITION = /Remove the definition/;
+    const RESERVED = /Names starting with \$ are reserved/;
+
+    it.each(["q = 0.5", "[x = 1, 2, 3]", "f(t = 0)"])(
+      "rejects the definition in the value %s",
+      (expr) => {
+        expect(() => parser.parse(expr)).toThrow(DEFINITION);
+      },
+    );
+
+    it.each(["a == b", "a <= b"])("accepts the comparison %s", (expr) => {
+      expect(parser.parse(expr).dependencies).toEqual(new Set(["a", "b"]));
+    });
+
+    it("rejects a definition in an item function's body", () => {
+      const err = getParseError(itemFunction(["x"], "z = x^2"));
+      assertErrorMatches(err.rhs, DEFINITION);
+    });
+
+    it("rejects a definition on either side of a definition", () => {
+      const err = getParseError({
+        type: "assignment",
+        lhs: "a = c",
+        rhs: "b = 3",
+      });
+      assertErrorMatches(err.lhs, /Invalid left-hand side/);
+      assertErrorMatches(err.rhs, DEFINITION);
+    });
+
+    it("rejects a $ name in a value", () => {
+      expect(() => parser.parse("2\\$q")).toThrow(RESERVED);
+    });
+
+    it("rejects a $ name that an item function's body reads and its parameters lack", () => {
+      const err = getParseError(itemFunction(["\\$x"], "\\$x + \\$q"));
+      assertErrorMatches(err.rhs, RESERVED);
+    });
+
+    it("rejects a $ name on either side of a definition", () => {
+      const err = getParseError({
+        type: "assignment",
+        lhs: "\\$z",
+        rhs: "\\$q",
+      });
+      assertErrorMatches(err.lhs, RESERVED);
+      assertErrorMatches(err.rhs, RESERVED);
+    });
+
+    it("accepts a $ name the app wrote on the left, but not one on the right", () => {
+      const bound = {
+        type: "assignment" as const,
+        lhs: "\\$z",
+        appWritten: "lhs" as const,
+      };
+      expect(parser.parse({ ...bound, rhs: "5" }).name).toBe("$z");
+      const err = getParseError({ ...bound, rhs: "\\$q" });
+      assertErrorMatches(err.lhs, undefined);
+      assertErrorMatches(err.rhs, RESERVED);
+    });
+
+    it("accepts $ names in a definition the app wrote", () => {
+      const node = parser.parse({
+        type: "assignment",
+        lhs: "z",
+        rhs: "\\$z",
+        appWritten: "all",
+      });
+      expect(node.dependencies).toEqual(new Set(["$z"]));
+    });
   });
 
   it("Associates bad parameters with their indexes", () => {
@@ -296,7 +369,6 @@ describe("Parsing arrays", () => {
       type: "array",
       items: [
         "1+2",
-        "f(x) = x^2",
         {
           type: "expr",
           expr: "[1,2,3]",
@@ -310,10 +382,8 @@ describe("Parsing arrays", () => {
     });
     const evaluated = node.evaluate() as unknown[];
     expect(evaluated[0]).toBe(3);
-    expect(evaluated[2]).toEqual([1, 2, 3]);
-    const f = evaluated[1] as (x: number) => number;
-    const g = evaluated[3] as (x: number) => number;
-    expect(f(2)).toBe(4);
+    expect(evaluated[1]).toEqual([1, 2, 3]);
+    const g = evaluated[2] as (x: number) => number;
     expect(g(3)).toBe(27);
   });
 
@@ -405,9 +475,11 @@ describe("returned node's MathNode.evaluate", () => {
   const { parse } = parser;
 
   it("includes arity (f.length) on results that are functions", () => {
-    const f = parse("f(x, y, z) = x + y + z").evaluate();
-    const g = parse("g(w, x, y, z) = x").evaluate();
-    const h = parse("h = g").evaluate(new Map(Object.entries({ g })));
+    const f = parse(definition("f(x, y, z) = x + y + z")).evaluate();
+    const g = parse(definition("g(w, x, y, z) = x")).evaluate();
+    const h = parse(definition("h = g")).evaluate(
+      new Map(Object.entries({ g })),
+    );
     expect(f).toHaveLength(3);
     expect(g).toHaveLength(4);
     expect(h).toHaveLength(4);
@@ -424,8 +496,12 @@ describe("returned node's MathNode.evaluate", () => {
   });
 
   it("Evaluates functions returning vectors/matrices to funcs returning arrays", () => {
-    const f = parse("f() = [1,2,3, 4]").evaluate() as CallableFunction;
-    const g = parse("g() = [[1,2],[3,4]]").evaluate() as CallableFunction;
+    const f = parse(
+      definition("f() = [1,2,3, 4]"),
+    ).evaluate() as CallableFunction;
+    const g = parse(
+      definition("g() = [[1,2],[3,4]]"),
+    ).evaluate() as CallableFunction;
     expect(f()).toStrictEqual([1, 2, 3, 4]);
     expect(g()).toStrictEqual([
       [1, 2],
@@ -441,7 +517,7 @@ describe("returned node's MathNode.evaluate", () => {
     { from: "an array", v: [1, 2, 3] },
     { from: "a matrix", v: math.matrix([1, 2, 3]) },
   ])("Gives a function's vector result from $from as a new array", ({ v }) => {
-    const f = parse("f() = v").evaluate(
+    const f = parse(definition("f() = v")).evaluate(
       new Map([["v", v]]),
     ) as CallableFunction;
     expect(f()).toStrictEqual([1, 2, 3]);
@@ -481,7 +557,7 @@ describe("returned node's MathNode.evaluate", () => {
 
   it("Calls functions spelled as LaTeX operators", () => {
     expect(parse("\\max\\left(1,5\\right)").evaluate()).toBe(5);
-    const F = parse("F(x,y,z) = \\left[-y,x,0\\right]").evaluate();
+    const F = parse(definition("F(x,y,z) = \\left[-y,x,0\\right]")).evaluate();
     const curl = parse("\\operatorname{curl}\\left(F,1,2,3\\right)").evaluate(
       new Map([["F", F]]),
     ) as number[];
@@ -489,13 +565,13 @@ describe("returned node's MathNode.evaluate", () => {
   });
 
   it("Functions that throw errors hint at their origin", () => {
-    const nodeF = parse("f(x) = 2^[1,2,3]");
+    const nodeF = parse(definition("f(x) = 2^[1,2,3]"));
     const f = nodeF.evaluate() as (x: number) => unknown;
     expect(() => f(1)).toThrowError(
       /Error evaluating f: Unexpected type of argument in function pow/,
     );
 
-    const nodeG = parse("g = f");
+    const nodeG = parse(definition("g = f"));
     const g = nodeG.evaluate(new Map([["f", f]])) as (x: number) => unknown;
     expect(() => g(1)).toThrowError(
       /Error evaluating f: Unexpected type of argument in function pow/,
@@ -578,7 +654,7 @@ describe("calling a user function with a point", () => {
     "B = arctan",
     "J = diff(T)",
   ].forEach((expr) => {
-    const node = parse(expr);
+    const node = parse(definition(expr));
     invariant(node.name !== undefined);
     scope.set(node.name, node.evaluate(scope));
   });
@@ -672,7 +748,7 @@ describe("map with a user function", () => {
     "u(v, j, A) = A",
     "p(k) = [k, 0]",
   ].forEach((expr) => {
-    const node = parse(expr);
+    const node = parse(definition(expr));
     invariant(node.name !== undefined);
     scope.set(node.name, node.evaluate(scope));
   });

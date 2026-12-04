@@ -13,6 +13,7 @@ import { getValidatedEvaluate } from "./evaluate";
 import {
   IMathJsParser,
   MathJsRule,
+  ParseValidate,
   ValidatedParseable,
   ValidatedParseableObjs,
   ParserRule,
@@ -35,6 +36,25 @@ const toMathNode = (
     ...(isDefinition && { name: mjsNode.name }),
   };
   return node;
+};
+
+/**
+ * The rules for text a user wrote: it holds no definition, and reads no name
+ * starting with `$` other than `allowed`, the parameters it is the body of.
+ */
+const assertUserText = (tree: mjs.MathNode, allowed: string[] = []): void => {
+  tree.traverse((node) => {
+    if (math.isAssignmentNode(node) || math.isFunctionAssignmentNode(node)) {
+      throw new Error("Remove the definition: this field takes a value.");
+    }
+    if (
+      math.isSymbolNode(node) &&
+      node.name.startsWith("$") &&
+      !allowed.includes(node.name)
+    ) {
+      throw new AssignmentError("Names starting with $ are reserved.");
+    }
+  });
 };
 
 const isBeforeMathjsRule = (rule: ParserRule): rule is TextParserRule => {
@@ -86,25 +106,40 @@ class MathJsParser implements IMathJsParser {
     return expressionFinal;
   };
 
-  private mjsParse = (preprocessed: string) => {
-    const mjsRules = this.rules.filter(isMathJsRule);
-    return mjsRules.reduce(
-      (mjsNode, rule) => rule.transform(mjsNode),
-      math.parse(preprocessed),
-    );
+  /**
+   * `userText` applies the rules for user text. They read the tree before the
+   * tree rules, which add a function and `$` names of their own.
+   */
+  private parseText = (
+    text: string,
+    validate?: ParseValidate,
+    userText = false,
+  ): readonly [AnonMathNode, mjs.MathNode] => {
+    const tree = math.parse(this.preprocess(text));
+    if (userText) assertUserText(tree);
+    const mjsNode = this.rules
+      .filter(isMathJsRule)
+      .reduce((node, rule) => rule.transform(node), tree);
+    const evaluate = getValidatedEvaluate(mjsNode, validate);
+    return [toMathNode(mjsNode, evaluate), mjsNode];
   };
 
-  private parseAssignment = (
-    { lhs, rhs, validate }: Omit<ValidatedParseableObjs["assignment"], "type">,
-    { allowReserved = false } = {},
-  ): readonly [AnonMathNode, mjs.MathNode] => {
+  private parseAssignment = ({
+    lhs,
+    rhs,
+    validate,
+    appWritten,
+  }: Omit<ValidatedParseableObjs["assignment"], "type">): readonly [
+    AnonMathNode,
+    mjs.MathNode,
+  ] => {
     let lhsError: Error | undefined;
     let rhsError: Error | undefined;
+    let params: string[] = [];
     try {
-      const node = this.parse(`${lhs} = 0`);
-      if (!allowReserved && node.name?.startsWith("$")) {
-        lhsError = new AssignmentError("Names starting with $ are reserved.");
-      }
+      const [, mjsNode] = this.parseText(`${lhs} = 0`);
+      if (math.isFunctionAssignmentNode(mjsNode)) params = mjsNode.params;
+      if (!appWritten) assertUserText(math.parse(this.preprocess(lhs)));
     } catch (err) {
       if (err instanceof AssignmentError) {
         lhsError = err;
@@ -113,7 +148,10 @@ class MathJsParser implements IMathJsParser {
       }
     }
     try {
-      this.parse(`x = ${rhs}`);
+      this.parseText(`x = ${rhs}`);
+      if (appWritten !== "all") {
+        assertUserText(math.parse(this.preprocess(rhs)), params);
+      }
     } catch (err) {
       invariant(err instanceof Error);
       rhsError = err;
@@ -125,9 +163,7 @@ class MathJsParser implements IMathJsParser {
       });
     }
 
-    const expr = `${lhs}=${rhs}`;
-
-    return this.$parse({ expr, validate, type: "expr" });
+    return this.parseText(`${lhs}=${rhs}`, validate);
   };
 
   /**
@@ -143,10 +179,12 @@ class MathJsParser implements IMathJsParser {
     mjs.MathNode,
   ] => {
     const lhs = `${UNNAMED_FUNCTION}(${params.join(",")})`;
-    const [{ evaluate, dependencies }, mjsNode] = this.parseAssignment(
-      { lhs, rhs, validate },
-      { allowReserved: true },
-    );
+    const [{ evaluate, dependencies }, mjsNode] = this.parseAssignment({
+      lhs,
+      rhs,
+      validate,
+      appWritten: "lhs",
+    });
     return [{ evaluate, dependencies }, mjsNode];
   };
 
@@ -183,11 +221,7 @@ class MathJsParser implements IMathJsParser {
     if (parseableObj.type === "array") {
       return this.parseArray(parseableObj);
     }
-    const preprocessed = this.preprocess(parseableObj.expr);
-    const mjsNode = this.mjsParse(preprocessed);
-    const evaluate = getValidatedEvaluate(mjsNode, parseableObj.validate);
-    const node = toMathNode(mjsNode, evaluate);
-    return [node, mjsNode];
+    return this.parseText(parseableObj.expr, parseableObj.validate, true);
   };
 
   parse: IMathJsParser["parse"] = (parseable) => {

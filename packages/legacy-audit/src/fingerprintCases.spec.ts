@@ -26,9 +26,22 @@ const near = (a: unknown, b: unknown): boolean => {
   return a === b;
 };
 
+// A case that defines a function is parsed as app-written text: one holds an
+// inner definition, which the parser rejects in user text.
+const parseable = (latex: string) => {
+  const at = latex.indexOf("=");
+  if (at < 0) return latex;
+  return {
+    type: "assignment" as const,
+    lhs: latex.slice(0, at),
+    rhs: latex.slice(at + 1),
+    appWritten: "all" as const,
+  };
+};
+
 describe("fingerprint_cases.json", () => {
   it.each(cases)("$latex", ({ latex, fingerprint: expected }) => {
-    const value = latexParser.parse(latex).evaluate(new Map());
+    const value = latexParser.parse(parseable(latex)).evaluate(new Map());
     expect(near(fingerprint(value), expected)).toBe(true);
   });
 });

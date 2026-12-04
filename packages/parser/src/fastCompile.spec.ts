@@ -209,12 +209,17 @@ describe("what a function reads once per evaluation", () => {
   });
 
   test("MathScope gives a function its dependency's new value", () => {
+    const definition = (lhs: string, rhs: string) => ({
+      type: "assignment" as const,
+      lhs,
+      rhs,
+    });
     const scope = new MathScope({ parse: latexParser.parse });
     scope.setExpressions([
-      { id: "a", parseable: "a = 2" },
-      { id: "f", parseable: "f(x) = a x" },
+      { id: "a", parseable: definition("a", "2") },
+      { id: "f", parseable: definition("f(x)", "a x") },
     ]);
-    scope.setExpressions([{ id: "a", parseable: "a = 100" }]);
+    scope.setExpressions([{ id: "a", parseable: definition("a", "100") }]);
     expect((scope.results.get("f") as Fn)(3)).toBe(300);
   });
 

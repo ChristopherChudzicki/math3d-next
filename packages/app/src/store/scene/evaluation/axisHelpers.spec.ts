@@ -105,6 +105,21 @@ test("a user's z_min ignores the axis until it is deleted", () => {
   expect(scope().results.get("r-value")).toBe(-1);
 });
 
+test("no user text can define or read an axis bound's name", () => {
+  const { scope } = setup("\\operatorname{rescale}_z(0)", (folder) =>
+    folder
+      .variable({ value: assignment("_{z_{min}}", "100") }, "user")
+      .point({ opacity: "_{z_{min}}=0.5" }, "defines")
+      .point({ opacity: "\\$z_{min}" }, "reads"),
+  );
+  expect(scope().results.get("r-value")).toBe(0.5);
+  expect(scope().results.get("user-value")).toBe(100);
+  expect(scope().errors.has("defines-opacity")).toBe(true);
+  expect(scope().errors.get("reads-opacity")?.message).toBe(
+    "Names starting with $ are reserved.",
+  );
+});
+
 test.each([
   { add: (f: Folder) => f.explicitSurface({}, "s"), args: [0, 0, 2.5] },
   {

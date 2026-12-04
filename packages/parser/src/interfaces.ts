@@ -55,7 +55,14 @@ type ParseableArray<I extends Parseable = Parseable> = Omit<
 // to `ValidatedParseable` since `validate` is optional. ---
 type ValidatedParseableObjs = {
   expr: ParseableObjs["expr"] & { validate?: ParseValidate };
-  assignment: ParseableObjs["assignment"] & { validate?: ParseValidate };
+  assignment: ParseableObjs["assignment"] & {
+    validate?: ParseValidate;
+    /**
+     * Which text the app wrote, not a user: the name ("lhs") or both sides
+     * ("all"). The rules for user text skip it.
+     */
+    appWritten?: "lhs" | "all";
+  };
   "function-assignment": ParseableObjs["function-assignment"] & {
     validate?: ParseValidate;
   };
