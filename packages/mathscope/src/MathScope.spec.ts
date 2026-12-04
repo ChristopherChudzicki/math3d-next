@@ -1,19 +1,15 @@
 import { describe, it, expect, test, vi } from "vitest";
-import * as math from "mathjs";
 import { Diff } from "./interfaces";
 import MathScope, {
   ScopeChangeErrorsEvent,
   ScopeChangeEvent,
 } from "./MathScope";
-import { SimplerMathJsParser } from "./adapter";
-import type { Parseable } from "./adapter";
+import parse from "./__tests__/parse";
 import {
   CyclicAssignmentError,
   DuplicateAssignmentError,
   UnmetDependencyError,
 } from "./Evaluator";
-
-const { parse } = new SimplerMathJsParser(math);
 
 const getMathScope = () => new MathScope({ parse });
 
@@ -88,7 +84,7 @@ describe('MathScope "change" Events', () => {
       { id: "c", parseable: "2 * 20" },
       { id: "b", parseable: "a + 2 " },
     ]);
-    const event: ScopeChangeEvent<Parseable> = {
+    const event: ScopeChangeEvent<string> = {
       type: "change",
       mathScope,
       changes: {
@@ -123,7 +119,7 @@ describe('MathScope "change" Events', () => {
     mathScope.addEventListener("change", spy);
 
     mathScope.deleteExpressions(["b"]);
-    const event: ScopeChangeEvent<Parseable> = {
+    const event: ScopeChangeEvent<string> = {
       type: "change",
       mathScope,
       changes: {
@@ -188,7 +184,7 @@ describe('MathScope "change-errors" Events', () => {
     mathScope.addEventListener("change-errors", spy);
     mathScope.setExpressions([{ id: "a", parseable: "a = 4 +" }]);
 
-    const event1: ScopeChangeErrorsEvent<Parseable> = {
+    const event1: ScopeChangeErrorsEvent<string> = {
       type: "change-errors",
       mathScope,
       changes: {
@@ -205,7 +201,7 @@ describe('MathScope "change-errors" Events', () => {
     );
 
     mathScope.setExpressions([{ id: "a", parseable: "a = 4 + +" }]);
-    const event2: ScopeChangeErrorsEvent<Parseable> = {
+    const event2: ScopeChangeErrorsEvent<string> = {
       type: "change-errors",
       mathScope,
       changes: {
@@ -223,7 +219,7 @@ describe('MathScope "change-errors" Events', () => {
     );
 
     mathScope.setExpressions([{ id: "a", parseable: "a = 4" }]);
-    const event3: ScopeChangeErrorsEvent<Parseable> = {
+    const event3: ScopeChangeErrorsEvent<string> = {
       type: "change-errors",
       mathScope,
       changes: {
@@ -253,7 +249,7 @@ describe('MathScope "change-errors" Events', () => {
 
     mathScope.setExpressions([{ id: "c", parseable: "x + 1" }]);
 
-    const event: ScopeChangeErrorsEvent<Parseable> = {
+    const event: ScopeChangeErrorsEvent<string> = {
       type: "change-errors",
       mathScope,
       changes: {
@@ -297,7 +293,7 @@ describe('MathScope "change-errors" Events', () => {
 
     mathScope.deleteExpressions(["a"]);
 
-    const event: ScopeChangeErrorsEvent<Parseable> = {
+    const event: ScopeChangeErrorsEvent<string> = {
       type: "change-errors",
       mathScope,
       changes: {
@@ -346,13 +342,13 @@ test("an unmet dependency error lists the undefined names", () => {
 });
 
 test("an assignment that uses an undefined name is an unmet dependency", () => {
-  const scope = new MathScope<Parseable>({ parse });
+  const scope = new MathScope<string>({ parse });
   scope.setExpressions([{ id: "b", parseable: "b = a + 1" }]);
   expect(scope.errors.get("b")).toBeInstanceOf(UnmetDependencyError);
 });
 
 test("underscore names added in one batch are duplicates once something uses them", () => {
-  const scope = new MathScope<Parseable>({ parse });
+  const scope = new MathScope<string>({ parse });
   scope.setExpressions([
     { id: "a", parseable: "_k = 1" },
     { id: "b", parseable: "_k = 3" },
@@ -363,7 +359,7 @@ test("underscore names added in one batch are duplicates once something uses the
 });
 
 test("deleting a duplicate together with what uses the name clears the other's error", () => {
-  const scope = new MathScope<Parseable>({ parse });
+  const scope = new MathScope<string>({ parse });
   scope.setExpressions([
     { id: "a", parseable: "_k = 1" },
     { id: "b", parseable: "_k = 3" },
@@ -402,7 +398,7 @@ describe("a definition that uses its own name", () => {
 
 describe("overridable definitions", () => {
   const getScope = () =>
-    new MathScope<Parseable>({
+    new MathScope<string>({
       parse,
       isOverridable: (id) => id.startsWith("app:"),
     });

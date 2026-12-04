@@ -1,12 +1,8 @@
 import type * as mjs from "mathjs";
 import math from "@math3d/custom-mathjs";
 
-import {
-  SimplerMathJsParser,
-  AnonMathNode,
-  AssignmentError,
-  MathNodeType,
-} from "@math3d/mathscope";
+import { getDependencies } from "@math3d/mathjs-utils";
+import { AnonMathNode, AssignmentError, MathNodeType } from "@math3d/mathscope";
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
@@ -20,7 +16,28 @@ import {
   TextParserRule,
 } from "./interfaces";
 
-const mjsAdapter = new SimplerMathJsParser(math);
+const toMathNode = (
+  mjsNode: mjs.MathNode,
+  evaluate: AnonMathNode["evaluate"],
+): AnonMathNode => {
+  const base = {
+    evaluate,
+    dependencies: getDependencies(mjsNode),
+    toString: () => mjsNode.toString(),
+  };
+  if (math.isFunctionAssignmentNode(mjsNode)) {
+    return {
+      ...base,
+      type: MathNodeType.FunctionAssignmentNode,
+      name: mjsNode.name,
+      params: mjsNode.params,
+    };
+  }
+  if (math.isAssignmentNode(mjsNode)) {
+    return { ...base, type: MathNodeType.ValueAssignment, name: mjsNode.name };
+  }
+  return { ...base, type: MathNodeType.Value };
+};
 
 const isBeforeMathjsRule = (rule: ParserRule): rule is TextParserRule => {
   if (rule.type === ParserRuleType.Text) return true;
@@ -168,7 +185,7 @@ class MathJsParser implements IMathJsParser {
     const preprocessed = this.preprocess(parseableObj.expr);
     const mjsNode = this.mjsParse(preprocessed);
     const evaluate = getValidatedEvaluate(mjsNode, parseableObj.validate);
-    const node = mjsAdapter.convertNode(mjsNode, evaluate);
+    const node = toMathNode(mjsNode, evaluate);
     return [node, mjsNode];
   };
 

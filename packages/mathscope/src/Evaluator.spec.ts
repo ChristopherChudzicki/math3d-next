@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import * as math from "mathjs";
-import { SimplerMathJsParser } from "./adapter";
+import parse from "./__tests__/parse";
 import Evaluator, {
   CyclicAssignmentError,
   DuplicateAssignmentError,
@@ -8,8 +8,6 @@ import Evaluator, {
 } from "./Evaluator";
 import { MathNode } from "./interfaces";
 import { assertIsAssignmentNode } from "./util";
-
-const { parse } = new SimplerMathJsParser(math);
 
 const node = (id: string, parseable: string): MathNode => {
   return { ...parse(parseable), id };

@@ -11,6 +11,7 @@ test.each([
     expr: "f(g(x), r_2) + x^2 - a",
     symbols: ["f", "g", "r_2", "x", "a"],
   },
+  { expr: "pi", symbols: ["pi"] },
   {
     expr: "a[end] + b[c[end - 1]] + end",
     symbols: ["a", "b", "c", "end"],

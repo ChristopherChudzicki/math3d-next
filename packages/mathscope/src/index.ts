@@ -1,4 +1,3 @@
-import { SimplerMathJsParser } from "./adapter";
 import {
   AssignmentError,
   DuplicateAssignmentError,
@@ -24,7 +23,6 @@ export type {
 };
 
 export {
-  SimplerMathJsParser,
   MathNodeType,
   EvaluationError,
   AssignmentError,

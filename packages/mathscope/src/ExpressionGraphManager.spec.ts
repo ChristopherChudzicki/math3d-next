@@ -1,11 +1,8 @@
 import { describe, it, expect } from "vitest";
-import * as math from "mathjs";
 
-import { SimplerMathJsParser } from "./adapter";
+import parse from "./__tests__/parse";
 import ExpressionGraphManager from "./ExpressionGraphManager";
 import type { AnonMathNode } from "./interfaces";
-
-const { parse } = new SimplerMathJsParser(math);
 
 /** Each node's successors, for the nodes that have any. */
 const successorsOf = <N extends AnonMathNode>(
