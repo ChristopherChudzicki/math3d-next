@@ -25,10 +25,11 @@ class SimplerMathJsParser {
     const { math } = this;
     const dependencies = getDependencies(mjsNode);
     if (math.isFunctionAssignmentNode(mjsNode)) {
+      const { params } = mjsNode;
       return {
         type: MathNodeType.FunctionAssignmentNode,
         name: mjsNode.name,
-        params: mjsNode.params,
+        params,
         evaluate,
         dependencies,
         toString: () => mjsNode.toString(),

@@ -36,8 +36,10 @@ export class AssignmentError extends EvaluationError {}
 export class CyclicAssignmentError extends AssignmentError {
   constructor(cycle: AssignmentNode[]) {
     const sorted = cycle.map((n) => `'${n.name}'`).sort();
-    const nodeNames = sorted.join(", ");
-    const message = `Cyclic dependencies: ${nodeNames}`;
+    const message =
+      cycle.length === 1
+        ? `Name ${cycle[0].name} cannot be defined in terms of itself.`
+        : `Cyclic dependencies: ${sorted.join(", ")}`;
     super(message);
   }
 }
