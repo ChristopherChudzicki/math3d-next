@@ -96,6 +96,20 @@ describe("ExpressionGraphManager", () => {
       );
     });
 
+    it("leads from an overriding assignment to the one it shadows, which has no successors", () => {
+      const app = parse("k = 1");
+      const user = parse("k = 2");
+      const use = parse("k + 1");
+      const expressions = [app, user, use];
+      const manager = new ExpressionGraphManager(expressions, {
+        isOverridable: (node) => node === app,
+      });
+
+      expect(successorsOf(manager, expressions)).toStrictEqual(
+        new Map([[user, new Set([use, app])]]),
+      );
+    });
+
     it("stops linking duplicates once only one is left", () => {
       const a1 = parse("a = 1");
       const a2 = parse("a = 2");
@@ -183,10 +197,7 @@ describe("ExpressionGraphManager", () => {
     return { a, b, c, d, e, f, g, h, x, y, z };
   };
 
-  /**
-   * `order` holds exactly `members`, each after the members it depends on.
-   * It reads every edge, so it doesn't fit a manager with a shadowed node.
-   */
+  /** `order` holds exactly `members`, each after the members it depends on. */
   const expectValidOrder = <N extends AnonMathNode>(
     manager: ExpressionGraphManager<N>,
     order: N[],
