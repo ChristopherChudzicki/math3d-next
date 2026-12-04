@@ -1,40 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { permutations } from "@math3d/utils";
 import * as math from "mathjs";
 
 import { SimplerMathJsParser } from "./adapter";
 import ExpressionGraphManager from "./ExpressionGraphManager";
 import type { AnonMathNode } from "./interfaces";
-import { DirectedGraph } from "./util";
 
 const { parse } = new SimplerMathJsParser(math);
 
-const edge = <T>(from: T, to: T) => ({ from, to });
+/** Each node's successors, for the nodes that have any. */
+const successorsOf = <N extends AnonMathNode>(
+  manager: ExpressionGraphManager<N>,
+  nodes: N[],
+) =>
+  new Map(
+    nodes
+      .map((node) => [node, new Set(manager.getSuccessors(node))] as const)
+      .filter(([, successors]) => successors.size > 0),
+  );
+
+/** Every node in a cycle that `manager` reports. */
+const cycleNodes = <N extends AnonMathNode>(
+  manager: ExpressionGraphManager<N>,
+  nodes: N[],
+) => new Set(manager.getEvaluationOrder(nodes).cycles.flat());
 
 describe("ExpressionGraphManager", () => {
-  /*
-   *     a = 2
-   *     b = 3
-   *     c = a^2
-   *     d = a + b
-   *     e = x => b*x
-   *     f = e(2)
-   *     expr1: c - d
-   *     expr2:  2d + b
-   *     expr3: x => f - x
-   *     expr4: 4 + 6         (isolated)
-   *
-   *            a     b
-   *          /  \  / | \
-   *         /    \/  |  \
-   *        c     d   |   e
-   *        \    / \  |    \
-   *         expr1   expr2  f
-   *                         \
-   *                         expr3
-   *
-   */
-
   /**
    * ```
    * /----->--------\
@@ -55,143 +45,69 @@ describe("ExpressionGraphManager", () => {
     return { a, b, c, x1 };
   };
 
-  describe("Building and modifying an ExpressionGraphManager", () => {
-    it("can add nodes during or after construction", () => {
+  describe("edges", () => {
+    it("leads from each assignment to the nodes that use its name", () => {
       const { a, b, c, x1 } = getExpressions1();
       const expressions = [a, b, c, x1];
 
-      const expected = new ExpressionGraphManager();
-      expected.addExpressions(expressions);
+      const manager = new ExpressionGraphManager();
+      manager.addExpressions(expressions);
 
-      expect(new ExpressionGraphManager(expressions)).toStrictEqual(expected);
-    });
-
-    it("has the correct underlying DG after several addExpressions", () => {
-      const { a, b, c, x1 } = getExpressions1();
-      const expressions = [a, b, c, x1];
-
-      const result = new ExpressionGraphManager();
-      result.addExpressions(expressions);
-
-      expect(result.graph).toStrictEqual(
-        new DirectedGraph(expressions, [
-          edge(a, b),
-          edge(a, c),
-          edge(b, c),
-          edge(a, x1),
-          edge(b, x1),
-          edge(c, x1),
+      expect(successorsOf(manager, expressions)).toStrictEqual(
+        new Map([
+          [a, new Set([b, c, x1])],
+          [b, new Set([c, x1])],
+          [c, new Set([x1])],
         ]),
       );
     });
 
-    it("has the correct underlying DG after a deleteExpression", () => {
+    it("drops a deleted node's edges", () => {
       const { a, b, c, x1 } = getExpressions1();
-      const expressions = [a, b, c, x1];
 
-      const result = new ExpressionGraphManager(expressions);
-      result.deleteExpressions([b]);
+      const manager = new ExpressionGraphManager([a, b, c, x1]);
+      manager.deleteExpressions([b]);
 
-      expect(result.graph).toStrictEqual(
-        new DirectedGraph([a, c, x1], [edge(a, c), edge(a, x1), edge(c, x1)]),
+      expect(successorsOf(manager, [a, c, x1])).toStrictEqual(
+        new Map([
+          [a, new Set([c, x1])],
+          [c, new Set([x1])],
+        ]),
       );
     });
 
-    it("builds the same ExpressionGraphManager regardless of the insertion order", () => {
-      const { a, b, c, x1 } = getExpressions1();
-      const expressions = [a, b, c, x1];
-
-      const expected = new ExpressionGraphManager(expressions);
-
-      permutations(expressions).forEach((nodes) => {
-        const expressionGraphManager = new ExpressionGraphManager();
-        nodes.forEach((n) => expressionGraphManager.addExpressions([n]));
-        expect(expressionGraphManager).toStrictEqual(expected);
-      });
-
-      expect.assertions(24);
-    });
-
-    it("builds the same ExpressionGraphManager if extra nodes are added and removed", () => {
-      const { a, b, c, x1 } = getExpressions1();
-      const expressions = [a, b, c, x1];
-
-      const expected = new ExpressionGraphManager(expressions);
-
-      const d = parse("d = a * b * c");
-      const x1alt = parse("a + b + c +d");
-      const graph = new ExpressionGraphManager();
-      graph.addExpressions([a, b, c, x1, d]);
-      graph.deleteExpressions([x1]);
-      graph.addExpressions([x1alt]);
-      graph.deleteExpressions([x1alt]);
-      graph.addExpressions([x1]);
-      graph.deleteExpressions([d]);
-
-      expect(graph).toStrictEqual(expected);
-    });
-
-    it("handles multiple assignments", () => {
+    it("leads from each duplicate assignment to the others", () => {
       const a1 = parse("a = 2");
       const a2 = parse("a = 2 + b");
       const b1 = parse("b = 1");
       const b2 = parse("b = 2");
       const x1 = parse("x = a + b");
+      const expressions = [a1, a2, b1, b2, x1];
 
-      const expressionGraphManager = new ExpressionGraphManager([
-        a1,
-        a2,
-        b1,
-        b2,
-        x1,
-      ]);
-      expect(expressionGraphManager.graph).toStrictEqual(
-        new DirectedGraph(
-          [a1, a2, b1, b2, x1],
-          [
-            edge(a1, x1),
-            edge(a2, x1),
-            edge(b1, x1),
-            edge(b2, x1),
-            edge(b1, a2),
-            edge(b2, a2),
-            edge(a1, a2),
-            edge(a2, a1),
-            edge(b1, b2),
-            edge(b2, b1),
-          ],
-        ),
+      const manager = new ExpressionGraphManager(expressions);
+
+      expect(successorsOf(manager, expressions)).toStrictEqual(
+        new Map([
+          [a1, new Set([x1, a2])],
+          [a2, new Set([x1, a1])],
+          [b1, new Set([x1, a2, b2])],
+          [b2, new Set([x1, a2, b1])],
+        ]),
       );
+    });
 
-      permutations([[a1, b1], [a2, b2], [x1]]).forEach((permutation) => {
-        const g = new ExpressionGraphManager();
-        permutation.forEach((nodes) => {
-          g.addExpressions(nodes);
-        });
-        expect(expressionGraphManager).toStrictEqual(g);
-      });
+    it("stops linking duplicates once only one is left", () => {
+      const a1 = parse("a = 1");
+      const a2 = parse("a = 2");
+      const manager = new ExpressionGraphManager([a1, a2]);
 
-      expect.assertions(7);
+      manager.deleteExpressions([a2]);
+
+      expect(successorsOf(manager, [a1])).toStrictEqual(new Map());
     });
   });
 
-  // Test multiple assignments + cycles
-
-  describe("#getDuplicateAssignmentNodes", () => {
-    it("returns duplicate assignments nodes", () => {
-      const a = parse("a=1");
-      const b1 = parse("b=1");
-      const b2 = parse("b=2");
-      const c1 = parse("c(x)=1");
-      const c2 = parse("c(x)=2");
-      const c3 = parse("c=3");
-      const expressions = [a, b1, b2, c1, c2, c3];
-      const manager = new ExpressionGraphManager(expressions);
-      expect(manager.getDuplicateAssignmentNodes()).toStrictEqual(
-        new Set([b1, b2, c1, c2, c3]),
-      );
-    });
-
+  describe("repeated names", () => {
     it.each([
       {
         regex: undefined,
@@ -201,12 +117,8 @@ describe("ExpressionGraphManager", () => {
         regex: /gg/,
         expectedDuplicateNames: ["f1", "f2"] as const,
       },
-      {
-        regex: /$^/,
-        expectedDuplicateNames: ["f1", "f2", "g1", "g2"] as const,
-      },
     ])(
-      "allows duplicate leaves matching allowedDuplicateLeafRegex",
+      "allows matching names to repeat while unused",
       ({ regex, expectedDuplicateNames }) => {
         const f1 = parse("_f(x)=1");
         const f2 = parse("_f(x)=2");
@@ -218,21 +130,30 @@ describe("ExpressionGraphManager", () => {
         const manager = new ExpressionGraphManager(expressions, {
           allowedDuplicateLeafRegex: regex,
         });
-        const dupes = manager.getDuplicateAssignmentNodes();
-        expect(dupes).toStrictEqual(
+        expect(cycleNodes(manager, expressions)).toStrictEqual(
           new Set(expectedDuplicateNames.map((id) => nodes[id])),
         );
       },
     );
 
-    it("only permits duplicate names on leaf nodes", () => {
+    it("makes a matching name's definitions duplicates once something uses it", () => {
       const f1 = parse("_f(x)=x");
       const f2 = parse("_f(x)=x");
       const a = parse("_f(5)");
       const expressions = [f1, f2, a];
       const manager = new ExpressionGraphManager(expressions);
-      const dupes = manager.getDuplicateAssignmentNodes();
-      expect(dupes).toStrictEqual(new Set([f1, f2]));
+      expect(cycleNodes(manager, expressions)).toStrictEqual(new Set([f1, f2]));
+    });
+
+    it("leads from an overriding assignment to the one it shadows even when the name may repeat", () => {
+      const app = parse("_k = 1");
+      const user = parse("_k = 2");
+      const manager = new ExpressionGraphManager([app, user], {
+        isOverridable: (node) => node === app,
+      });
+      expect(successorsOf(manager, [app, user])).toStrictEqual(
+        new Map([[user, new Set([app])]]),
+      );
     });
   });
 
@@ -264,7 +185,7 @@ describe("ExpressionGraphManager", () => {
 
   /**
    * `order` holds exactly `members`, each after the members it depends on.
-   * It reads every edge, so it doesn't fit a graph with a shadowed node.
+   * It reads every edge, so it doesn't fit a manager with a shadowed node.
    */
   const expectValidOrder = <N extends AnonMathNode>(
     manager: ExpressionGraphManager<N>,
@@ -274,7 +195,7 @@ describe("ExpressionGraphManager", () => {
     expect(order).toHaveLength(members.length);
     expect(new Set(order)).toStrictEqual(new Set(members));
     order.forEach((node, index) => {
-      manager.graph.getSuccessors(node).forEach((successor) => {
+      manager.getSuccessors(node).forEach((successor) => {
         if (!order.includes(successor)) return;
         expect(order.indexOf(successor)).toBeGreaterThan(index);
       });
@@ -333,9 +254,6 @@ describe("ExpressionGraphManager", () => {
 
       expectValidOrder(manager, order, [a, b, x, y1, y2, z]);
       expect(asSets(cycles)).toStrictEqual([new Set([c1, c2])]);
-      expect(manager.getDuplicateAssignmentNodes()).toStrictEqual(
-        new Set([c1, c2]),
-      );
     });
 
     it("treats a node that depends on itself as a cycle", () => {

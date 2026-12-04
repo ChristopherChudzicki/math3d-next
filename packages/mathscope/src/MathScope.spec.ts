@@ -362,6 +362,18 @@ test("underscore names added in one batch are duplicates once something uses the
   expect(scope.errors.get("b")).toBeInstanceOf(DuplicateAssignmentError);
 });
 
+test("deleting a duplicate together with what uses the name clears the other's error", () => {
+  const scope = new MathScope<Parseable>({ parse });
+  scope.setExpressions([
+    { id: "a", parseable: "_k = 1" },
+    { id: "b", parseable: "_k = 3" },
+    { id: "use", parseable: "_k + 1" },
+  ]);
+  scope.deleteExpressions(["a", "use"]);
+  expect(scope.errors).toStrictEqual(new Map());
+  expect(scope.results.get("b")).toBe(3);
+});
+
 describe("overridable definitions", () => {
   const getScope = () =>
     new MathScope<Parseable>({

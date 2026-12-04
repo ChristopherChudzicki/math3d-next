@@ -1,14 +1,25 @@
 import type { AnonAssignmentNode, AnonMathNode } from "./interfaces";
-import {
-  DirectedGraph,
-  isAssignmentNode,
-  stronglyConnectedComponents,
-} from "./util";
+import { isAssignmentNode, stronglyConnectedComponents } from "./util";
 
 const overridesNothing = () => false;
 
+const NONE: ReadonlySet<never> = new Set();
+
+const addTo = <K, V>(index: Map<K, Set<V>>, key: K, value: V): void => {
+  const values = index.get(key) ?? new Set<V>();
+  values.add(value);
+  index.set(key, values);
+};
+
+const removeFrom = <K, V>(index: Map<K, Set<V>>, key: K, value: V): void => {
+  const values = index.get(key);
+  if (!values) return;
+  values.delete(value);
+  if (values.size === 0) index.delete(key);
+};
+
 /**
- * Helps manage a dependency graph for mathematical expressions.
+ * The dependency graph of a set of mathematical expressions.
  *
  * For example:
  * ```ts
@@ -20,26 +31,30 @@ const overridesNothing = () => false;
  * manager.addExpressions([a, b, expr1])
  * ```
  *
- * Includes helpers for:
- *  - finding a valid evaluation order of this graph
- *  - finding cycles and duplicate assignment nodes
+ * `getSuccessors` reads a node's edges from two indexes, the nodes assigning
+ * each name and the nodes using it:
+ *  - an assignment leads to every node that uses its name;
+ *  - unshadowed assignments of one name lead to each other, a cycle, so
+ *    deleting one re-evaluates the rest; a name matching
+ *    `allowedDuplicateLeafRegex` that nothing uses is exempt;
+ *  - an assignment leads to the same-named ones it shadows.
  *
- * An assignment for which `isOverridable` is true is *shadowed* while the graph
- * also holds a non-overridable assignment of the same name. A shadowed node is
- * never a duplicate, and its value must not reach its dependents.
+ * An assignment for which `isOverridable` is true is *shadowed* while the
+ * manager also holds a non-overridable assignment of the same name. A shadowed
+ * node is never a duplicate, and its value must not reach its dependents;
+ * `getEvaluationOrder` cuts its edges to enforce that.
  */
 export default class ExpressionGraphManager<
   N extends AnonMathNode = AnonMathNode,
 > {
-  graph = new DirectedGraph<N>([], []);
+  /** Names matching this may be assigned more than once while nothing uses them. */
+  private readonly allowedDuplicateLeafRegex: RegExp;
 
-  dependents = new Map<string, Set<N>>();
-
-  allowedDuplicateLeafRegex: RegExp;
-
-  private isOverridable: (node: N) => boolean;
+  private readonly isOverridable: (node: N) => boolean;
 
   private assignmentsByName = new Map<string, Set<N & AnonAssignmentNode>>();
+
+  private dependentsByName = new Map<string, Set<N>>();
 
   constructor(
     nodes: N[] = [],
@@ -56,191 +71,84 @@ export default class ExpressionGraphManager<
     this.addExpressions(nodes);
   }
 
+  addExpressions(nodes: N[]): void {
+    nodes.forEach((node) => {
+      if (isAssignmentNode(node)) {
+        addTo(this.assignmentsByName, node.name, node);
+      }
+      node.dependencies.forEach((name) => {
+        addTo(this.dependentsByName, name, node);
+      });
+    });
+  }
+
+  deleteExpressions(nodes: N[]): void {
+    nodes.forEach((node) => {
+      if (isAssignmentNode(node)) {
+        removeFrom(this.assignmentsByName, node.name, node);
+      }
+      node.dependencies.forEach((name) => {
+        removeFrom(this.dependentsByName, name, node);
+      });
+    });
+  }
+
   isShadowed(node: N): boolean {
     if (!isAssignmentNode(node) || !this.isOverridable(node)) return false;
     const sameName = this.assignmentsByName.get(node.name) ?? [];
     return [...sameName].some((other) => !this.isOverridable(other));
   }
 
-  addExpressions(nodes: N[]): void {
-    nodes.forEach((node) => {
-      this.graph.addNode(node);
-      if (isAssignmentNode(node)) {
-        const sameName = this.assignmentsByName.get(node.name) ?? new Set();
-        sameName.add(node);
-        this.assignmentsByName.set(node.name, sameName);
+  /** `node`'s direct successors. See the class comment. */
+  getSuccessors(node: N): ReadonlySet<N> {
+    if (!isAssignmentNode(node)) return NONE;
+    const dependents = this.dependentsByName.get(node.name) ?? NONE;
+    if (this.isShadowed(node)) return new Set(dependents);
+
+    const sameName = this.assignmentsByName.get(node.name) ?? NONE;
+    const mayRepeat =
+      this.allowedDuplicateLeafRegex.test(node.name) && dependents.size === 0;
+    return new Set<N>([
+      ...dependents,
+      // The assignments it shadows, and its duplicates unless the name may repeat.
+      ...[...sameName].filter(
+        (other) => other !== node && (!mayRepeat || this.isShadowed(other)),
+      ),
+    ]);
+  }
+
+  /** `sources` and every node reachable from them. */
+  getReachable(sources: Iterable<N>): Set<N> {
+    const reached = new Set<N>();
+    const pending = [...sources];
+    while (pending.length > 0) {
+      const node = pending.pop() as N;
+      if (!reached.has(node)) {
+        reached.add(node);
+        pending.push(...this.getSuccessors(node));
       }
-    });
-    const { assignments } = this.getAssignmentsAndDuplicatesByName();
-    nodes.forEach((node) => {
-      /**
-       * Get dependencies of this node.
-       * For example, f(x) = a*x + b + pi has dependencies "a" and "b".
-       * The nodes defining the dependencies ("a = 2", etc)
-       *    - might not have been added yet
-       *    - might have been added multiple times ("a = 2" AND "a = 3" concurrently)
-       * In both cases we will not be able to evaluate this node, but we can
-       * still construct the dependency graph.
-       */
-
-      // construct edges FROM dependencies to this node
-      node.dependencies.forEach((dependencyName) => {
-        const dependencies = assignments.get(dependencyName) ?? [];
-        dependencies.forEach((dependency) => {
-          this.graph.addEdge(dependency, node);
-        });
-      });
-
-      this.registerDependencies(node);
-      // construct edges from this node TO its dependents
-      if (isAssignmentNode(node)) {
-        const { name } = node;
-        const dependents = this.dependents.get(name);
-        if (dependents === undefined) return;
-        dependents.forEach((dependent) => {
-          this.graph.addEdge(node, dependent);
-        });
-      }
-    });
-
-    /**
-     * Establish edges between all duplicates with same name. This means
-     * duplicate assignments create cycles. Why is this desirable?
-     *
-     * Our standard procedure is that when nodes are added/removed from the
-     * graph, we re-evaluate the reachable subgraph. So in this situation:
-     *    Nodes:               current evaluation:
-     *    --------------------------------------------
-     *    A:   a = 1           a assigned value 1
-     *    X:   a + 1           2
-     * When A is deleted, we'll re-evaluate the reachable subgraph, in this
-     * case, just X. The new evaluation will be "Error: 'a' is not defined".
-     *
-     * But in this situation:
-     *
-     *    Nodes:                current evaluation:
-     *    --------------------------------------------
-     *    A1:   a = 1           Error: duplicate assignment
-     *    A2:   a = 2           Error: duplicate assignment
-     *     X:   a + 1           Error: 'a' is not defined.
-     *
-     * When we delete A1, we need need to re-evaluate X **and** A2.
-     *
-     * In this sense, A2 depends on A1: its validity as an assignment depends on
-     * whether A1 exists or not.
-     *
-     * Duplicates are found only now, once this batch's edges exist: whether a
-     * `_` name may repeat depends on whether anything uses it.
-     */
-    const { duplicates } = this.getAssignmentsAndDuplicatesByName();
-    duplicates.forEach((dupes) => {
-      dupes.forEach((dupe1) => {
-        dupes.forEach((dupe2) => {
-          if (dupe1 !== dupe2 && !this.graph.hasEdge(dupe1, dupe2)) {
-            this.graph.addEdge(dupe1, dupe2);
-          }
-        });
-      });
-    });
-
-    // Adding or deleting an overriding node re-evaluates the node it shadows,
-    // and so that node's dependents.
-    const names = new Set(nodes.filter(isAssignmentNode).map((n) => n.name));
-    names.forEach((name) => {
-      const sameName = [...(assignments.get(name) ?? [])];
-      const overridable = sameName.filter((n) => this.isOverridable(n));
-      sameName
-        .filter((n) => !this.isOverridable(n))
-        .forEach((overriding) => {
-          overridable.forEach((shadowed) => {
-            if (!this.graph.hasEdge(overriding, shadowed)) {
-              this.graph.addEdge(overriding, shadowed);
-            }
-          });
-        });
-    });
-  }
-
-  private registerDependencies(node: N): void {
-    node.dependencies.forEach((dependencyName) => {
-      const dependents = this.dependents.get(dependencyName) ?? new Set<N>();
-      dependents.add(node);
-      this.dependents.set(dependencyName, dependents);
-    });
-  }
-
-  private unregisterDependencies(node: N): void {
-    node.dependencies.forEach((dependencyName) => {
-      const dependents = this.dependents.get(dependencyName);
-      if (!dependents) return;
-      dependents.delete(node);
-      if (dependents.size === 0) {
-        this.dependents.delete(dependencyName);
-      } else {
-        this.dependents.set(dependencyName, dependents);
-      }
-    });
-  }
-
-  deleteExpressions(nodes: N[]): void {
-    nodes.forEach((node) => {
-      this.graph.deleteNode(node);
-      this.unregisterDependencies(node);
-      if (isAssignmentNode(node)) {
-        const sameName = this.assignmentsByName.get(node.name);
-        sameName?.delete(node);
-        if (sameName?.size === 0) this.assignmentsByName.delete(node.name);
-      }
-    });
-  }
-
-  private getAssignmentsAndDuplicatesByName(): {
-    assignments: Map<string, (N & AnonAssignmentNode)[]>;
-    duplicates: Map<string, (N & AnonAssignmentNode)[]>;
-  } {
-    const assignments = new Map(
-      [...this.assignmentsByName].map(([name, nodes]) => [name, [...nodes]]),
-    );
-    const duplicates = new Map<string, (N & AnonAssignmentNode)[]>();
-    assignments.forEach((sameName, name) => {
-      const nodes = sameName.filter((node) => !this.isShadowed(node));
-      const duplicateAllowed =
-        this.allowedDuplicateLeafRegex.test(name) &&
-        nodes.every((node) => this.graph.isLeaf(node));
-      if (nodes.length <= 1 || duplicateAllowed) return;
-      duplicates.set(name, nodes);
-    });
-
-    return { assignments, duplicates };
-  }
-
-  getDuplicateAssignmentNodes(): Set<AnonAssignmentNode & N> {
-    const { duplicates } = this.getAssignmentsAndDuplicatesByName();
-    const duplicatesSet = new Set<AnonAssignmentNode & N>();
-    duplicates.forEach((nodes) => {
-      nodes.forEach((node) => duplicatesSet.add(node));
-    });
-    return duplicatesSet;
+    }
+    return reached;
   }
 
   getEvaluationOrder(sources: Iterable<N>): {
     order: N[];
     cycles: (N & AnonAssignmentNode)[][];
   } {
-    const reachable = this.graph.getReachable(sources);
+    const reachable = this.getReachable(sources);
 
     // A shadowed node's value never reaches its dependents.
-    const getSuccessors = (node: N): Set<N> =>
-      this.isShadowed(node) ? new Set() : this.graph.getSuccessors(node);
+    const cutSuccessors = (node: N): ReadonlySet<N> =>
+      this.isShadowed(node) ? NONE : this.getSuccessors(node);
 
     const order: N[] = [];
     // Only assignment nodes have successors, so only they form cycles.
     const cycles: (AnonAssignmentNode & N)[][] = [];
-    stronglyConnectedComponents(reachable, getSuccessors).forEach(
+    stronglyConnectedComponents(reachable, cutSuccessors).forEach(
       (component) => {
         const [node] = component;
         // A lone node is a cycle only if it is its own successor.
-        if (component.length > 1 || getSuccessors(node).has(node)) {
+        if (component.length > 1 || cutSuccessors(node).has(node)) {
           cycles.push(component as (AnonAssignmentNode & N)[]);
         } else {
           order.push(node);
