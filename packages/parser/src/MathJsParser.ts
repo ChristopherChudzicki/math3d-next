@@ -30,7 +30,7 @@ const toMathNode = (
   const node = {
     evaluate,
     dependencies: getDependencies(mjsNode),
-    // Not part of mathscope's node: the rewritten expression, for debugging.
+    // Not part of mathscope's node: the rewritten expression. Specs assert on it.
     toString: () => mjsNode.toString(),
     ...(isDefinition && { name: mjsNode.name }),
   };

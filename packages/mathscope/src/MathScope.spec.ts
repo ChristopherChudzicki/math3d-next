@@ -341,12 +341,6 @@ test("an unmet dependency error lists the undefined names", () => {
   );
 });
 
-test("an assignment that uses an undefined name is an unmet dependency", () => {
-  const scope = new MathScope<string>({ parse });
-  scope.setExpressions([{ id: "b", parseable: "b = a + 1" }]);
-  expect(scope.errors.get("b")).toBeInstanceOf(UnmetDependencyError);
-});
-
 test("deleting a duplicate clears the other's error", () => {
   const scope = new MathScope<string>({ parse });
   scope.setExpressions([

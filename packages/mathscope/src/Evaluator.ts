@@ -227,8 +227,8 @@ export default class Evaluator {
         if (unmet.length > 0) {
           throw node.unmetError?.(unmet) ?? new UnmetDependencyError(unmet);
         }
-        // mathjs runs an assignment inside an expression, as in `f(t = 0)`,
-        // against the scope it's given; the layer keeps it local.
+        // `evaluate` may write to the scope it is given, as mathjs does for a
+        // function defined inside an expression; the layer keeps that local.
         const evaluated = evaluate(new LayeredScope(this.scope));
         results.set(exprId, evaluated);
         errors.delete(exprId);

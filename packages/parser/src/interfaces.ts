@@ -90,8 +90,9 @@ interface IMathJsParser {
 
 /**
  * The name every unnamed function is built under: an item function, and the
- * function `diff` differentiates. mathjs binds a function's name inside its
- * own body, so this must be a name no user can define; `$` names are reserved.
+ * function `diff` differentiates. mathjs writes a function's name into the
+ * scope its body reads, so the body would read this name as the function
+ * itself. It must be a name user text can't use.
  */
 const UNNAMED_FUNCTION = "$f";
 

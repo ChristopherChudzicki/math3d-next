@@ -148,7 +148,7 @@ describe("Parsing assignments and function assignments", () => {
     expect(evaluated.length).toBe(3);
   });
 
-  it("Parsing { name, params, rhs } function assignments", () => {
+  it("parses an item function", () => {
     const node = parser.parse(itemFunction(["x", "y", "z"], "x * y * z"));
     const evaluated = node.evaluate();
     invariant(typeof evaluated === "function");
