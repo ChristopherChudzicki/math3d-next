@@ -436,6 +436,20 @@ describe("Parsing arrays", () => {
     expect(error.errors[2].message).toMatch(/Undefined symbol x/);
     expect(error.errors[4].message).toMatch(/Undefined symbol y/);
   });
+
+  it("puts each undefined name on the items that use it", () => {
+    const node = parser.parse({
+      type: "array",
+      items: ["a + b", "1", "b + c"],
+    });
+    const error = node.unmetError?.(["a", "c"]);
+    invariant(error instanceof AggregateError);
+    expect(error.errors.map((e) => e?.message)).toEqual([
+      "Undefined symbol a",
+      undefined,
+      "Undefined symbol c",
+    ]);
+  });
 });
 
 describe("returned node's MathNode.evaluate", () => {

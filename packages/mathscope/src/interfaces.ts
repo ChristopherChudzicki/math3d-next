@@ -26,6 +26,11 @@ interface MathNodeBase<T extends MathNodeType = MathNodeType> {
   type: T;
   evaluate: Evaluate;
   dependencies: Set<string>;
+  /**
+   * The error to record when `names`, some of `dependencies`, are undefined.
+   * For a node whose text has parts, so each part can carry its own names.
+   */
+  unmetError?: (names: string[]) => Error;
   toString: () => string;
 }
 

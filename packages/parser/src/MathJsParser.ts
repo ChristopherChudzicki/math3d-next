@@ -2,7 +2,12 @@ import type * as mjs from "mathjs";
 import math from "@math3d/custom-mathjs";
 
 import { getDependencies } from "@math3d/mathjs-utils";
-import { AnonMathNode, AssignmentError, MathNodeType } from "@math3d/mathscope";
+import {
+  AnonMathNode,
+  AssignmentError,
+  MathNodeType,
+  UnmetDependencyError,
+} from "@math3d/mathscope";
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
@@ -207,10 +212,21 @@ class MathJsParser implements IMathJsParser {
       nodes.flatMap((node) => [...node.dependencies]),
     );
 
+    // Each item reports the names it is missing, so an error lands on its
+    // own field.
+    const unmetError = (names: string[]) =>
+      new AggregateError(
+        nodes.map((node) => {
+          const mine = names.filter((name) => node.dependencies.has(name));
+          return mine.length > 0 ? new UnmetDependencyError(mine) : undefined;
+        }),
+      );
+
     return {
       type: MathNodeType.Value,
       evaluate,
       dependencies,
+      unmetError,
     };
   };
 }

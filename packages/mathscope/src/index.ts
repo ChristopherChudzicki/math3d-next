@@ -2,6 +2,7 @@ import {
   AssignmentError,
   DuplicateAssignmentError,
   CyclicAssignmentError,
+  UnmetDependencyError,
 } from "./Evaluator";
 import type {
   MathNode,
@@ -28,6 +29,7 @@ export {
   AssignmentError,
   DuplicateAssignmentError,
   CyclicAssignmentError,
+  UnmetDependencyError,
 };
 
 export default MathScope;

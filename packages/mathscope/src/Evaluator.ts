@@ -240,11 +240,9 @@ export default class Evaluator {
         return;
       }
       try {
-        if (isAssignmentNode(node)) {
-          const unmet = getUnmetDependencies(node, this.scope, this.builtins);
-          if (unmet.length > 0) {
-            throw new UnmetDependencyError(unmet);
-          }
+        const unmet = getUnmetDependencies(node, this.scope, this.builtins);
+        if (unmet.length > 0) {
+          throw node.unmetError?.(unmet) ?? new UnmetDependencyError(unmet);
         }
         // mathjs runs an assignment inside an expression, as in `f(t = 0)`,
         // against the scope it's given; the layer keeps it local.

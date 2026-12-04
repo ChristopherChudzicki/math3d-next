@@ -13,14 +13,6 @@ const node = (id: string, parseable: string): MathNode => {
   return { ...parse(parseable), id };
 };
 
-/**
- * MathJS throws unmet dependency errors as an Error; we use UnmetDependencyError
- */
-const mjsUnmetDepErr = (...unmet: string[]) =>
-  unmet.length === 1
-    ? new Error(`Undefined symbol ${unmet}`)
-    : new Error(`Undefined symbols ${unmet}`);
-
 const asMap = (obj: Record<string, unknown>) => new Map(Object.entries(obj));
 
 describe("Evaluator", () => {
@@ -41,7 +33,7 @@ describe("Evaluator", () => {
       );
     });
 
-    it("records unment dependency errors for non-function evaluations", () => {
+    it("records every undefined name an expression uses", () => {
       const a = node("id-a", "a = 2");
       const b = node("id-b", "b = a^2");
       const c = node("id-c", "c = b + x");
@@ -58,12 +50,12 @@ describe("Evaluator", () => {
       expect(evaluator.errors).toStrictEqual(
         asMap({
           "id-c": new UnmetDependencyError(["x"]),
-          "id-expr1": mjsUnmetDepErr("c"),
+          "id-expr1": new UnmetDependencyError(["c", "x"]),
         }),
       );
     });
 
-    it("records unment dependency errors for function evaluations", () => {
+    it("records every undefined name a function's body uses", () => {
       const f = node("id-f", "f(x, y) = a + b + x + y");
       const evaluator = new Evaluator();
       evaluator.enqueueAddExpressions([f]);
@@ -81,6 +73,30 @@ describe("Evaluator", () => {
         deleted: new Set(),
         touched: new Set(["id-f"]),
       });
+    });
+
+    it("does not count a builtin as undefined", () => {
+      const evaluator = new Evaluator(new Set(["sqrt"]));
+      evaluator.enqueueAddExpressions([node("id-expr", "sqrt(4) + cbrt(8)")]);
+      evaluator.evaluate();
+
+      expect(evaluator.errors.get("id-expr")).toStrictEqual(
+        new UnmetDependencyError(["cbrt"]),
+      );
+    });
+
+    it("records a node's own unmetError, and does not evaluate the node", () => {
+      const error = new Error("mine");
+      const expr = { ...node("id-expr", "a + b + 1"), unmetError: vi.fn() };
+      expr.unmetError.mockReturnValue(error);
+      const evaluate = vi.spyOn(expr, "evaluate");
+      const evaluator = new Evaluator();
+      evaluator.enqueueAddExpressions([expr, node("id-a", "a = 1")]);
+      evaluator.evaluate();
+
+      expect(expr.unmetError).toHaveBeenCalledWith(["b"]);
+      expect(evaluator.errors.get("id-expr")).toBe(error);
+      expect(evaluate).not.toHaveBeenCalled();
     });
 
     it("records duplicate assignment errors", () => {
@@ -133,7 +149,7 @@ describe("Evaluator", () => {
         asMap({
           "id-x1": new DuplicateAssignmentError(x1),
           "id-x2": new DuplicateAssignmentError(x2),
-          "id-y": mjsUnmetDepErr("x"),
+          "id-y": new UnmetDependencyError(["x"]),
         }),
       );
     });
@@ -161,7 +177,7 @@ describe("Evaluator", () => {
       expect(evaluator.errors).toStrictEqual(
         asMap({
           "id-x": new UnmetDependencyError(["z"]),
-          "id-y": mjsUnmetDepErr("x"),
+          "id-y": new UnmetDependencyError(["x"]),
         }),
       );
     });
@@ -280,7 +296,7 @@ describe("Evaluator", () => {
       );
       expect(evaluator.errors).toStrictEqual(
         asMap({
-          "id-expr1": mjsUnmetDepErr("x"),
+          "id-expr1": new UnmetDependencyError(["x"]),
         }),
       );
 
@@ -302,7 +318,7 @@ describe("Evaluator", () => {
       );
       expect(evaluator.errors).toStrictEqual(
         asMap({
-          "id-expr2": mjsUnmetDepErr("c"),
+          "id-expr2": new UnmetDependencyError(["c"]),
         }),
       );
 
