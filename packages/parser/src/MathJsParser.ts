@@ -38,21 +38,44 @@ const toMathNode = (
   return node;
 };
 
-/**
- * The rules for text a user wrote: it holds no definition, and reads no name
- * starting with `$` other than `allowed`, the parameters it is the body of.
- */
-const assertUserText = (tree: mjs.MathNode, allowed: string[] = []): void => {
+type Definition = mjs.AssignmentNode | mjs.FunctionAssignmentNode;
+
+/** Whether `tree` defines a plain name: `a = …` or `f(x) = …`, not `a[1] = …`. */
+const isDefinition = (tree: mjs.MathNode): tree is Definition =>
+  math.isFunctionAssignmentNode(tree) ||
+  (math.isAssignmentNode(tree) && !tree.index);
+
+const bodyOf = (definition: Definition): mjs.MathNode =>
+  math.isFunctionAssignmentNode(definition)
+    ? definition.expr
+    : definition.value;
+
+const RESERVED = "Names starting with $ are reserved.";
+
+/** Text a user wrote holds no definition. */
+const assertNoDefinition = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
     if (math.isAssignmentNode(node) || math.isFunctionAssignmentNode(node)) {
       throw new Error("Remove the definition: this field takes a value.");
     }
+  });
+};
+
+/**
+ * Text a user wrote reads no `$` name other than `allowed`, the parameters of
+ * the function whose body it is.
+ */
+const assertNoReservedName = (
+  tree: mjs.MathNode,
+  allowed: string[] = [],
+): void => {
+  tree.traverse((node) => {
     if (
       math.isSymbolNode(node) &&
       node.name.startsWith("$") &&
       !allowed.includes(node.name)
     ) {
-      throw new AssignmentError("Names starting with $ are reserved.");
+      throw new Error(RESERVED);
     }
   });
 };
@@ -79,17 +102,8 @@ class DetailedAssignmentError extends Error {
 }
 
 /**
- * A parser that transforms strings into MathNodes for MathScope. The general
- * process is:
- *  1. pre-process the input string (string -> string) with user-provided rules.
- *    This is good for things like turning LaTeX fractions into normal division.
- *  2. parse with mathjs
- *  3. process the mathjs node (mjsNode -> mjsNode) with user-provided rules.
- *    This is good for things like simplifying the mjsNode or replacing unused
- *    operator functions (e.g., use `%` for cross product.)
- *
- * The parser accepts `ParserRule`s which determine its behavior. For example,
- * these can be used to
+ * Parses math3d's stored expression shapes into mathscope nodes. README.md
+ * lists the steps.
  */
 class MathJsParser implements IMathJsParser {
   private rules: ParserRule[];
@@ -106,17 +120,14 @@ class MathJsParser implements IMathJsParser {
     return expressionFinal;
   };
 
-  /**
-   * `userText` applies the rules for user text. They read the tree before the
-   * tree rules, which add a function and `$` names of their own.
-   */
-  private parseText = (
-    text: string,
+  private toTree = (text: string): mjs.MathNode =>
+    math.parse(this.preprocess(text));
+
+  /** Applies the tree rules to `tree`, as mathjs parsed it, and compiles it. */
+  private build = (
+    tree: mjs.MathNode,
     validate?: ParseValidate,
-    userText = false,
   ): readonly [AnonMathNode, mjs.MathNode] => {
-    const tree = math.parse(this.preprocess(text));
-    if (userText) assertUserText(tree);
     const mjsNode = this.rules
       .filter(isMathJsRule)
       .reduce((node, rule) => rule.transform(node), tree);
@@ -124,6 +135,10 @@ class MathJsParser implements IMathJsParser {
     return [toMathNode(mjsNode, evaluate), mjsNode];
   };
 
+  /**
+   * Each side is parsed in a definition of its own, so that an error names
+   * the side it is on.
+   */
   private parseAssignment = ({
     lhs,
     rhs,
@@ -136,10 +151,23 @@ class MathJsParser implements IMathJsParser {
     let lhsError: Error | undefined;
     let rhsError: Error | undefined;
     let params: string[] = [];
+    let body: string | undefined;
     try {
-      const [, mjsNode] = this.parseText(`${lhs} = 0`);
-      if (math.isFunctionAssignmentNode(mjsNode)) params = mjsNode.params;
-      if (!appWritten) assertUserText(math.parse(this.preprocess(lhs)));
+      const head = this.toTree(`${lhs} = 0`);
+      // Exactly a name or `name(params)`: none of `lhs` is in the body, and
+      // no `#` comment hides the `= 0`.
+      if (
+        lhs.includes("#") ||
+        !isDefinition(head) ||
+        bodyOf(head).toString() !== "0"
+      ) {
+        throw new Error();
+      }
+      if (!appWritten && head.name.startsWith("$")) {
+        throw new AssignmentError(RESERVED);
+      }
+      if (math.isFunctionAssignmentNode(head)) params = head.params;
+      this.build(head);
     } catch (err) {
       if (err instanceof AssignmentError) {
         lhsError = err;
@@ -148,22 +176,35 @@ class MathJsParser implements IMathJsParser {
       }
     }
     try {
-      this.parseText(`x = ${rhs}`);
-      if (appWritten !== "all") {
-        assertUserText(math.parse(this.preprocess(rhs)), params);
+      const value = this.toTree(`x = ${rhs}`);
+      // `1; 2` is a block, whose definition would end at the `;`.
+      if (!math.isAssignmentNode(value)) {
+        throw new Error("Invalid right-hand side.");
       }
+      if (appWritten !== "all") {
+        assertNoDefinition(value.value);
+        // Without the left side, the parameters the body may read are unknown.
+        if (!lhsError) assertNoReservedName(value.value, params);
+      }
+      body = value.value.toString();
+      this.build(value);
     } catch (err) {
       invariant(err instanceof Error);
       rhsError = err;
     }
-    if (lhsError || rhsError) {
-      throw new DetailedAssignmentError("Invalid assignment", {
-        lhs: lhsError,
-        rhs: rhsError,
-      });
+    if (!lhsError && !rhsError) {
+      const tree = this.toTree(`${lhs}=${rhs}`);
+      // Each side passed alone. Joined, they must be that name with that
+      // body: text from the left side has not been checked as a body.
+      if (isDefinition(tree) && bodyOf(tree).toString() === body) {
+        return this.build(tree, validate);
+      }
+      lhsError = new AssignmentError("Invalid left-hand side.");
     }
-
-    return this.parseText(`${lhs}=${rhs}`, validate);
+    throw new DetailedAssignmentError("Invalid assignment", {
+      lhs: lhsError,
+      rhs: rhsError,
+    });
   };
 
   /**
@@ -221,7 +262,11 @@ class MathJsParser implements IMathJsParser {
     if (parseableObj.type === "array") {
       return this.parseArray(parseableObj);
     }
-    return this.parseText(parseableObj.expr, parseableObj.validate, true);
+    const tree = this.toTree(parseableObj.expr);
+    // Before the tree rules: the derivative rule adds a definition of its own.
+    assertNoDefinition(tree);
+    assertNoReservedName(tree);
+    return this.build(tree, parseableObj.validate);
   };
 
   parse: IMathJsParser["parse"] = (parseable) => {

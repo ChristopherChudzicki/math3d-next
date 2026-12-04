@@ -18,7 +18,7 @@ node.evaluate(new Map([["a", 4]])); // 3
 
 | Shape                 | Example                                                                       | What it is                                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `expr`, or a string   | `{ type: "expr", expr: "a+1" }`                                               | A value.                                                                                                                                          |
+| `expr`, or a string   | `{ type: "expr", expr: "a+1" }`                                               | A value. It defines nothing.                                                                                                                      |
 | `assignment`          | `{ type: "assignment", lhs: "f(x)", rhs: "x^2" }`                             | A definition: `lhs` is a name, or a name with parameters.                                                                                         |
 | `function-assignment` | `{ type: "function-assignment", name: "_f", params: ["x", "y"], rhs: "x+y" }` | An _item function_: the function a surface, curve or vector field draws, or that colors it. It defines no name, and the stored `name` is ignored. |
 | `array`               | `{ type: "array", items: ["-5", "5"] }`                                       | Several of the above evaluated as one expression, such as a slider's range.                                                                       |
@@ -29,7 +29,7 @@ Each shape may also carry `validate`, a check on the evaluated value such as "mu
 
 1. **Text rules** rewrite the string into mathjs syntax: `\frac{a}{b}` becomes `divide(a, b)`.
 2. **mathjs parses** the string into a tree.
-3. **The rules for [text a user wrote](#text-a-user-wrote)** check that tree. They run before the next step, which adds a function and `$` names of its own.
+3. **The rules for [text a user wrote](#text-a-user-wrote)** check the tree; for an `assignment`, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
 4. **Tree rules** rewrite the tree: `\frac{\partial f}{\partial x}` becomes a call to `diff`.
 5. **Compiling** turns the tree into `evaluate(scope)`, which checks the value with the shape's `validate` and wraps a function value so that its errors name it.
 6. **Conversion** reads the tree for the node's `name`, if it is a definition, and the names it reads (`dependencies`).
@@ -38,22 +38,22 @@ The rules are in `src/rules/`.
 
 ## Text a user wrote
 
-Two rules apply to text a user typed. They do not apply to text the app wrote.
+Every `expr`, every item of an `array`, and an item function's body is text a user typed. Two rules apply to it:
 
-- **It holds no definition.** `q = 0.5` in a value field is an error, and so are `[x = 1, 2, 3]` and `f(t = 0)`. Only the `assignment` shape defines a name, so a name can never appear as a side effect of some other field.
-- **It reads no name starting with `$`.** Those names are the app's own: an axis writes its bounds to scope as `$x_min` and `$x_max`, and the helpers `x_min` and `rescale_x` read them. One exception: the parameters of the function the text is the body of. A surface's color function can have a parameter `$x`, and its body may read it.
+- **It holds no definition.** `q = 0.5` as a value is an error, and so are `[x = 1, 2, 3]` and `f(t = 0)`. Only the `assignment` shape defines a name, so no other shape defines one as a side effect.
+- **It reads no name starting with `$`.** (A user types it as `\$`.) Those names are the app's own: an axis writes its bounds to scope as `$x_min` and `$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them. One exception: the body of a function may read that function's parameters. The app names a color function's coordinate `$x` when a surface parameter already takes `x`.
 
-In an `assignment`, both sides are a user's text unless the app says otherwise with `appWritten`, which is never stored:
+In an `assignment`, both sides are a user's text unless `appWritten` says otherwise. It is set when the app builds the shape and is never stored:
 
 ```ts
 // An axis's minimum: the app wrote the name, a user wrote the value.
 { type: "assignment", lhs: "$x_min", rhs: "-5", appWritten: "lhs" }
 
-// A helper: the app wrote both sides, and the right side may read a $ name.
+// One of the app's definitions: it wrote both sides, and the right side may read a $ name.
 { type: "assignment", lhs: "x_min", rhs: "$x_min", appWritten: "all" }
 ```
 
-An item function's body is a user's text, with its own parameters as the one exception; its name, `$f`, is the app's.
+The sides of an `assignment` are also checked for shape: the left is exactly a name or `name(parameters)`, and the right is exactly one expression. Otherwise text on one side could change what the other means once the two are joined.
 
 ## What the parser owns
 

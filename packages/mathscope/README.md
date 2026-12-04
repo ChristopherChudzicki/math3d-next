@@ -82,7 +82,7 @@ mathscope detects three errors about names, whatever the parser:
 ## What it does not know
 
 - **Syntax, or what any text means.** That is all in `parse`. mathscope's own code does not import mathjs; only its tests do.
-- **Which names a user may define.** A rule such as "names starting with `$` are reserved" belongs to the parser.
+- **Which names a user may define or read.** A rule such as "names starting with `$` are reserved" belongs to the parser.
 - **That an expression can have parts.** A slider's range is one expression with a minimum and a maximum. If the maximum reads an undefined `b`, mathscope knows only that the expression is missing `b`. A node can supply `unmetError(names)` to build the recorded error itself, and math3d's parser uses it to put the error on the maximum alone.
 
 ## Definitions that can be overridden

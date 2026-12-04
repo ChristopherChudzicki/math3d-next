@@ -1,5 +1,5 @@
 /**
- * fingerprint_cases.json lists expressions that mean the same in both apps,
+ * fingerprint_cases.json lists expressions that evaluate alike in both apps,
  * with their fingerprints. math3d-react's fingerprint.audit.js checks the
  * same file, so both implementations agree on these cases.
  */
@@ -26,8 +26,8 @@ const near = (a: unknown, b: unknown): boolean => {
   return a === b;
 };
 
-// A case that defines a function is parsed as app-written text: one holds an
-// inner definition, which the parser rejects in user text.
+// A case that defines a function is parsed as app-written text:
+// `f(x)=g(y,z)=…` holds an inner definition, which user text may not.
 const parseable = (latex: string) => {
   const at = latex.indexOf("=");
   if (at < 0) return latex;

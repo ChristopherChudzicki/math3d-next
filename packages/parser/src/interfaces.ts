@@ -47,8 +47,8 @@ type ParseableArray<I extends Parseable = Parseable> = Omit<
   items: I[];
 };
 
-// --- Parse-time shapes: the serializable shapes plus the optional validator
-// the parser reads. syncMathScope builds these by attaching a config validator
+// --- Parse-time shapes: the serializable shapes plus what is never stored,
+// the optional validator the parser reads and an assignment's `appWritten`. syncMathScope builds these by attaching a config validator
 // to the stored (validate-free) parseable; the parser consumes them. Array
 // `items` stay validate-free `Parseable` (only the top-level parseable for a
 // property carries a validator), and a validate-free `Parseable` is assignable

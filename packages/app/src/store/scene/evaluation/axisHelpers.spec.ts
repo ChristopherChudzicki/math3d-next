@@ -1,8 +1,10 @@
 import { CyclicAssignmentError } from "@math3d/mathscope";
+import { DetailedAssignmentError } from "@math3d/parser";
 import { SceneBuilder } from "@math3d/mock-api";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { getStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
+import { axisBoundName } from "./axisHelpers";
 
 const assignment = (lhs: string, rhs: string) => ({
   type: "assignment" as const,
@@ -105,19 +107,22 @@ test("a user's z_min ignores the axis until it is deleted", () => {
   expect(scope().results.get("r-value")).toBe(-1);
 });
 
-test("no user text can define or read an axis bound's name", () => {
+test("a user's _z_min, and a field that tries to define it, leave the axis helpers working", () => {
   const { scope } = setup("\\operatorname{rescale}_z(0)", (folder) =>
     folder
       .variable({ value: assignment("_{z_{min}}", "100") }, "user")
-      .point({ opacity: "_{z_{min}}=0.5" }, "defines")
-      .point({ opacity: "\\$z_{min}" }, "reads"),
+      .point({ opacity: "_{z_{min}}=0.5" }, "p")
+      .variable({ value: assignment("m", "z_{\\operatorname{min}}") }, "m"),
   );
   expect(scope().results.get("r-value")).toBe(0.5);
+  expect(scope().results.get("m-value")).toBe(-5);
   expect(scope().results.get("user-value")).toBe(100);
-  expect(scope().errors.has("defines-opacity")).toBe(true);
-  expect(scope().errors.get("reads-opacity")?.message).toBe(
-    "Names starting with $ are reserved.",
-  );
+});
+
+test("no user text can read an axis bound by the name the axis defines", () => {
+  const { scope } = setup(axisBoundName("z", "min"));
+  expect(scope().errors.get("r-value")).toBeInstanceOf(DetailedAssignmentError);
+  expect(scope().results.has("r-value")).toBe(false);
 });
 
 test.each([
