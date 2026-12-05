@@ -493,7 +493,7 @@ const evaluateScene = (migrated: Migrated): SceneResult => {
       if (!idsByName.has(name)) idsByName.set(name, bounds);
     });
   });
-  // $$x_min etc., which rescale_x reads, not x_min, which a user can override.
+  // `$$x_min` etc., which `rescale_x` reads, not `x_min`, which a user can override.
   const axisBounds = ["x", "y", "z"].map((axis) =>
     ["min", "max"].map((bound) => {
       const ids = idsByName.get(axisBoundName(axis, bound)) ?? [];

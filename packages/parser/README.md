@@ -38,17 +38,21 @@ The text and tree rules are in `src/rules/`; the checks are in `src/MathJsParser
 
 ## Text a user wrote
 
-Every `expr`, every item of an `array`, and an item function's body is text a user typed. Two rules apply to it:
+Names come in three kinds:
 
-- **It holds no definition.** `q = 0.5` as a value is an error, and so are `[x = 1, 2, 3]` and `f(t = 0)`. Only the `assignment` shape defines a name, so no other shape defines one as a side effect.
-- **It reads no name starting with `$$`.** Those names are the app's own: an axis writes its bounds to scope as `$$x_min` and `$$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them.
+- **A user's names**, such as `a` or `f(x)`: a user defines and reads them.
+- **`$` names**, such as `$x`: stand-ins the app gives a user to read. A color function's coordinate is `$x` when a surface parameter already takes `x`. A user types it as `\$x`, and can't define one.
+- **`$$` names**, such as `$$x_min`: the app's own. An axis writes its bounds to scope as `$$x_min` and `$$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them. No user text reads or defines one.
 
-A name with one `$` is a name the app hands to a user, who types it as `\$`. The app names a color function's coordinate `$x` when a surface parameter already takes `x`, and the color function's body reads it like any other name. A user can't make such a name:
+A _value_ is an `expr`, an item of an `array`, an item function's body, or an `assignment`'s right side. The parser checks that:
 
-- In an `assignment`, both sides are a user's text unless `appWritten` says otherwise, so a user's definition has no `$` in its name or its parameters.
-- The parser can't tell a surface's own parameters from the ones the app named for its color function, so the editor's parameter fields drop a `$` instead.
+- **A value holds no definition.** `q = 0.5` as a value is an error, and so are `[x = 1, 2, 3]` and `f(t = 0)`. Only the `assignment` shape defines a name, so no other shape defines one as a side effect.
+- **A value reads no `$$` name.**
+- **An `assignment`'s left side starts neither its name nor a parameter with `$`.**
 
-`appWritten` is set when the app builds the shape and is never stored:
+An item function's parameters aren't checked for `$`: the parser can't tell a surface's own parameters from the stand-ins the app put in its color function. The editor's parameter fields drop a typed `$` instead.
+
+`appWritten` marks the sides that skip these checks: the ones the app wrote, and an item function's left side. It is never stored:
 
 ```ts
 // An axis's minimum: the app wrote the name, a user wrote the value.
@@ -58,7 +62,7 @@ A name with one `$` is a name the app hands to a user, who types it as `\$`. The
 { type: "assignment", lhs: "x_min", rhs: "$$x_min", appWritten: "all" }
 ```
 
-The sides of an `assignment` are also checked for shape: the left is exactly a name or `name(parameters)`, and the right is exactly one expression. Otherwise text on one side could change what the other means once the two are joined.
+Whoever wrote them, the sides of an `assignment` are checked for shape: the left is exactly a name or `name(parameters)`, with no `#` comment, and the right is exactly one expression. Otherwise text on one side could change what the other means once the two are joined.
 
 ## What the parser owns
 

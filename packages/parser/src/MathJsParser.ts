@@ -51,6 +51,7 @@ const bodyOf = (definition: Definition): mjs.MathNode =>
 /** Text a user wrote holds no definition. */
 const assertNoDefinition = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
+    // Wider than `isDefinition`: `v[1] = 5` would write into the scope's `v`.
     if (math.isAssignmentNode(node) || math.isFunctionAssignmentNode(node)) {
       throw new Error("Remove the definition: this field takes a value.");
     }
@@ -138,8 +139,13 @@ class MathJsParser implements IMathJsParser {
     let rhsError: Error | undefined;
     try {
       const head = this.toTree(`${lhs} = 0`);
-      // Exactly a name or `name(params)`: none of `lhs` is in the body.
-      if (!isDefinition(head) || bodyOf(head).toString() !== "0") {
+      // Exactly a name or `name(params)`: none of `lhs` is in the body, and
+      // no `#` comment hides the right side.
+      if (
+        !isDefinition(head) ||
+        bodyOf(head).toString() !== "0" ||
+        lhs.includes("#")
+      ) {
         throw new Error();
       }
       const params = math.isFunctionAssignmentNode(head) ? head.params : [];

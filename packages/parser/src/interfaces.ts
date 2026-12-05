@@ -47,16 +47,16 @@ type ParseableArray<I extends Parseable = Parseable> = Omit<
   items: I[];
 };
 
-// --- Parse-time shapes: the stored shapes plus members that are never
-// stored. syncMathScope adds them. Only the top-level parseable of a
-// property carries `validate`; an array's `items` do not. ---
+// --- Parse-time shapes: the stored shapes plus members the app adds and
+// never stores. Only the top-level parseable of a property carries
+// `validate`; an array's `items` do not. ---
 type ValidatedParseableObjs = {
   expr: ParseableObjs["expr"] & { validate?: ParseValidate };
   assignment: ParseableObjs["assignment"] & {
     validate?: ParseValidate;
     /**
-     * Which text the app wrote, not a user: the name ("lhs") or both sides
-     * ("all"). The rules for user text skip it.
+     * Which side skips the checks on user text: the left ("lhs") or both
+     * ("all"). An item function's left side is "lhs", parameters included.
      */
     appWritten?: "lhs" | "all";
   };
@@ -94,9 +94,8 @@ interface IMathJsParser {
 
 /**
  * The name every unnamed function is built under: an item function, and the
- * function `diff` differentiates. mathjs writes a function's name into the
- * scope its body reads, so the body would read this name as the function
- * itself. It must be a name user text can't use.
+ * function `diff` differentiates. mathjs puts a function's name in its body's
+ * scope, so this must be a name user text can't read.
  */
 const UNNAMED_FUNCTION = "$$f";
 

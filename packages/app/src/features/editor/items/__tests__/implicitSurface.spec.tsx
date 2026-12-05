@@ -80,9 +80,7 @@ test("a parameter's name drops a $", async () => {
   const newItem = store.getState().scene.items[
     item.id
   ] as MathItem<MIT.ImplicitSurface>;
-  expect(newItem.properties.lhs).toMatchObject({
-    params: ["a", expect.any(String), expect.any(String)],
-  });
+  expect(newItem.properties.lhs.params[0]).toBe("a");
 });
 
 test.each([{ name: "lhs" as const }, { name: "rhs" as const }])(

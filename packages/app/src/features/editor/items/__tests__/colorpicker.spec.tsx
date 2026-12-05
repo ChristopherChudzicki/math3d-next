@@ -248,23 +248,32 @@ test("Setting colorExpr for surfaces", async () => {
   expect(getItem().properties.colorExpr.rhs).toBe("mod(a, 2) + 0.1");
 });
 
-test("the color expression field shows the error in its own text", async () => {
-  const { openDialog, user } = await setup(MIT.ExplicitSurface, {
-    colorExpr: {
-      type: "function-assignment",
-      name: "_f",
-      params: ["x", "y", "z"],
-      rhs: "z = 1",
-    },
-  });
-  const dialog = await openDialog();
-  await user.click(within(dialog).getByRole("tab", { name: "Color Map" }));
-  const exprInput = within(dialog).getByRole("math", {
-    name: "Color Expression",
-  });
-  await user.click(exprInput);
-  expect(exprInput).toHaveAccessibleDescription(/Remove the definition/);
-});
+const surface = makeItem(MIT.ExplicitSurface).properties;
+
+test.each([
+  {
+    side: "its own text",
+    props: { colorExpr: { ...surface.colorExpr, rhs: "z = 1" } },
+    message: /Remove the definition/,
+  },
+  {
+    side: "its parameters, which the surface's parameters give it",
+    props: { expr: { ...surface.expr, params: ["x", "x"] } },
+    message: /Parameter names must be unique/,
+  },
+])(
+  "the color expression field shows the error in $side",
+  async ({ props, message }) => {
+    const { openDialog, user } = await setup(MIT.ExplicitSurface, props);
+    const dialog = await openDialog();
+    await user.click(within(dialog).getByRole("tab", { name: "Color Map" }));
+    const exprInput = within(dialog).getByRole("math", {
+      name: "Color Expression",
+    });
+    await user.click(exprInput);
+    expect(exprInput).toHaveAccessibleDescription(message);
+  },
+);
 
 test.each([
   { props: { color: "rainbow" }, name: "Rainbow, from 0 to 1" },

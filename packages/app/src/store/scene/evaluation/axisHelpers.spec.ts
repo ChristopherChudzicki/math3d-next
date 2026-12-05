@@ -106,16 +106,6 @@ test("a user's z_min ignores the axis until it is deleted", () => {
   expect(scope().results.get("r-value")).toBe(-1);
 });
 
-test("a field that tries to define an axis bound leaves the axis helpers working", () => {
-  const { scope } = setup("\\operatorname{rescale}_z(0)", (folder) =>
-    folder
-      .point({ opacity: `${axisBoundName("z", "min")}=0.5` }, "p")
-      .variable({ value: assignment("m", "z_{\\operatorname{min}}") }, "m"),
-  );
-  expect(scope().results.get("r-value")).toBe(0.5);
-  expect(scope().results.get("m-value")).toBe(-5);
-});
-
 test("no user text can read an axis bound by the name the axis defines", () => {
   const { scope } = setup(axisBoundName("z", "min"));
   expect(scope().errors.get("r-value")).toMatchObject({

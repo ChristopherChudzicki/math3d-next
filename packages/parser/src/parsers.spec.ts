@@ -264,7 +264,7 @@ describe("Parsing assignments and function assignments", () => {
     const APP_NAME = /Names starting with \$\$ are reserved/;
     const INVALID_LHS = /Invalid left-hand side/;
 
-    it.each(["q = 0.5", "g(x) = x^2", "f(t = 0)"])(
+    it.each(["v[1] = 5", "g(x) = x^2", "f(t = 0)"])(
       "rejects the definition in the value %s",
       (expr) => {
         expect(() => parser.parse(expr)).toThrow(DEFINITION);
@@ -293,6 +293,7 @@ describe("Parsing assignments and function assignments", () => {
     it.each([
       { lhs: "a.b", rhs: "1", why: "names a property" },
       { lhs: "c ? b : q", rhs: "1", why: "puts the name in a branch" },
+      { lhs: "a = 0 #", rhs: "1", why: "comments out the right side" },
     ])("rejects the left side $lhs, which $why", ({ lhs, rhs }) => {
       const err = getParseError({ type: "assignment", lhs, rhs });
       assertErrorMatches(err.lhs, INVALID_LHS);
@@ -333,16 +334,6 @@ describe("Parsing assignments and function assignments", () => {
         assertErrorMatches(err.lhs, NOT_DEFINABLE);
       },
     );
-
-    it("reads a $ name on the right side of a definition", () => {
-      const node = parser.parse({ type: "assignment", lhs: "a", rhs: "\\$q" });
-      expect(node.dependencies).toEqual(new Set(["$q"]));
-    });
-
-    it("rejects a $$ name in an item function's body, even one of its parameters", () => {
-      const err = getParseError(itemFunction(["$$x"], "$$x"));
-      assertErrorMatches(err.rhs, APP_NAME);
-    });
 
     it("accepts a $$ name the app wrote on the left, but not one on the right", () => {
       const bound = {

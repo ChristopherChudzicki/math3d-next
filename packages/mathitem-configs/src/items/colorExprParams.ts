@@ -6,7 +6,7 @@ type SurfaceKind = "explicit" | "parametric" | "polar";
 const DEFAULT_COLOR_RHS =
   "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)";
 
-/** Stands in for a coordinate whose name is taken; users can't define `$` names. */
+/** Stands in for a coordinate whose name is taken: a `$` name, which a user reads but can't define. */
 const standIn = (coordinate: string) => `\\$${coordinate}`;
 
 const layout = (kind: SurfaceKind) =>
