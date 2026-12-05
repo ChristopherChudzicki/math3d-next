@@ -22,7 +22,7 @@ const PrivacyPage: React.FC = () => {
       <main className={styles.content}>
         <p>
           Math3d is a free, non-commercial project run by Chris Chudzicki. This
-          page explains what it collects and why.
+          page explains what Math3d collects and why.
         </p>
 
         <h2>Using Math3d</h2>
@@ -56,14 +56,14 @@ const PrivacyPage: React.FC = () => {
         <p>Math3d counts visits to learn how it&rsquo;s used:</p>
         <ul>
           <li>
-            <em>Cloudflare Web Analytics</em> sets no cookies and collects no
-            personal information.
+            <em>Cloudflare Web Analytics</em> sets no cookies and doesn&rsquo;t
+            track individual visitors.
           </li>
           <li>
             <em>Google Analytics</em> records pages visited, the referring site,
-            approximate location and device type. Outside the EU/EEA, the UK and
-            Switzerland, it sets cookies to recognize returning visitors. Inside
-            those regions, it sets no cookies.
+            approximate location and device type. Outside the EU/EEA, the UK,
+            Gibraltar and Switzerland, it sets cookies to recognize returning
+            visitors. Inside those regions, it sets no cookies.
           </li>
         </ul>
         <p>
@@ -73,9 +73,10 @@ const PrivacyPage: React.FC = () => {
 
         <h2>Errors and performance</h2>
         <p>
-          Sentry receives reports of errors and of how quickly pages load: what
-          failed, the page&rsquo;s address, your browser and the app version. It
-          is set up not to collect your IP address or account details.
+          Sentry, an error-monitoring service, receives reports of errors and of
+          how quickly pages load: what failed, the page&rsquo;s address, your
+          browser and the app version. It is set up not to collect your IP
+          address or account details.
         </p>
 
         <h2>Cookies</h2>

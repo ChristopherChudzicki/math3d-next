@@ -32,7 +32,7 @@ const AboutContent: React.FC<{ children?: React.ReactNode }> = ({
         <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>.
       </p>
       <p>
-        <TextLink href="/app/privacy" target="_blank">
+        <TextLink to="/app/privacy" target="_blank">
           Privacy policy
         </TextLink>
       </p>

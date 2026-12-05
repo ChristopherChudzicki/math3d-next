@@ -47,7 +47,7 @@ const LoginContent: React.FC<{ close: () => void }> = ({ close }) => {
           Sign in with Google
         </ProviderSignInButton>
         <p className={styles.privacy}>
-          <TextLink href="/app/privacy" target="_blank">
+          <TextLink to="/app/privacy" target="_blank">
             How Math3d uses your data
           </TextLink>
         </p>

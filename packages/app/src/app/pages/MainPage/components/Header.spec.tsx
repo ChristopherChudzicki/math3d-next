@@ -99,6 +99,7 @@ test("About opens a dialog with the contact address, GitHub issues and privacy p
   });
   expect(issues).toHaveAttribute("href", import.meta.env.VITE_ISSUE_URL);
   expect(issues).toHaveAttribute("target", "_blank");
+  expect(issues).toHaveAttribute("rel", "noreferrer");
   const privacy = within(dialog).getByRole("link", { name: "Privacy policy" });
   expect(privacy).toHaveAttribute("href", "/app/privacy");
   expect(privacy).toHaveAttribute("target", "_blank");
