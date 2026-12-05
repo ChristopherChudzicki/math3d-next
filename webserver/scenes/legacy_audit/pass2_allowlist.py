@@ -65,16 +65,21 @@ def _one_nonreal_vector(value: Any) -> bool:
     )
 
 
+def _flattened(legacy: Any, nxt: Any) -> bool:
+    """`nxt` is the range `legacy` collapsed to `[a, a]`, `a` its first bound."""
+    return isinstance(legacy, list) and len(legacy) == 2 and nxt == [legacy[0]] * 2
+
+
 def _ranges_flattened(legacy: Any, nxt: Any) -> bool:
-    """Each next range is the legacy one or `[a, a]`, `a` its first bound."""
+    """Each next range is the legacy one or `[a, a]`, `a` its first bound. A
+    pair for one direction compares that direction's range alone."""
+    if _flattened(legacy, nxt) and not isinstance(legacy[0], list):
+        return True
     return (
         isinstance(legacy, list)
         and isinstance(nxt, list)
         and len(legacy) == len(nxt)
-        and all(
-            n == r or (isinstance(r, list) and len(r) == 2 and n == [r[0], r[0]])
-            for r, n in zip(legacy, nxt, strict=True)
-        )
+        and all(n == r or _flattened(r, n) for r, n in zip(legacy, nxt, strict=True))
     )
 
 

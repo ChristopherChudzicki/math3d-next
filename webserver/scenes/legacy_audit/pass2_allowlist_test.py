@@ -36,6 +36,9 @@ def test_only_a_lone_point_with_a_nonreal_coordinate_is_allowlisted(
         ([[-5, 5], [-5, 5], [5, 1]], [[-5, 5], [-5, 5], [5, 5]], True),
         # The last bound, not the first: not the translator's flattening.
         ([[-5, 5], [-5, 5], [5, 1]], [[-5, 5], [-5, 5], [1, 1]], False),
+        # One direction's range, as a pair for that direction compares it.
+        ([5, 1], [5, 5], True),
+        ([5, 1], [1, 1], False),
     ],
 )
 def test_only_a_vector_field_range_flattened_to_its_first_bound_is_allowlisted(

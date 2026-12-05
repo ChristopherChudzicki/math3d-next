@@ -2,8 +2,8 @@
 
 This checks that legacy math3d-react scenes migrate and display correctly in math3d-next before the math3d.org frontend cutover. It is temporary tooling: delete the code (listed below) a few months after the cutover. Keep this folder as the record of the method and results.
 
-- Pass 1, rehydrated-vs-migrated comparison: [spec](2026-10-23-pass1-spec.md), [reports](reports/)
-- Pass 2, expression evaluation in both apps: [spec](2026-10-29-pass2-spec.md), [reports](reports/)
+- Pass 1, rehydrated-vs-migrated comparison: [spec](2026-10-23-pass1-spec.md); reports [2026-10-23](2026-10-23-pass1.md), [2026-12-05](2026-12-05-pass1.md)
+- Pass 2, expression evaluation in both apps: [spec](2026-10-29-pass2-spec.md); reports [2026-11-01](2026-11-01-pass2.md), [2026-11-05](2026-11-05-pass2.md), [2026-12-05](2026-12-05-pass2.md)
 - Pass 3 (screenshots on a sample) is tracked in witan project `wp-verify-legacy-scene-migration-before-math3d-org--63f4d1`.
 
 ## Data
@@ -35,6 +35,8 @@ IS_DEPLOYMENT=False DATABASE_URL=postgresql://docker:docker@localhost:5431/math3
 (cd ../../math3d-react/client && CI=true LEGACY_AUDIT_DEFAULTS_OUT=$D/react_defaults.json LEGACY_AUDIT_IN=$D/legacy.jsonl LEGACY_AUDIT_OUT=$D/rehydrated.jsonl npm test -- --watchAll=false --testMatch '<rootDir>/src/legacyAudit/**/*.audit.js')
 IS_DEPLOYMENT=False uv run python manage.py audit_legacy_migration --legacy $D/legacy.jsonl --rehydrated $D/rehydrated.jsonl --defaults $D/react_defaults.json --out-dir $D/pass1 --meta "Snapshot=prod, pulled <date>" --meta "math3d-next=$(git rev-parse --short HEAD)" --meta "math3d-react=<commit>"
 ```
+
+Scenes created locally after the snapshot was pulled get higher ids and would join the export; `--limit 101142` keeps the 2026-10-22 snapshot's scenes, since the export is ordered by id.
 
 From a worktree, run the worktree's code on the host as shown, not through `docker compose run`, which runs the main checkout's code.
 
