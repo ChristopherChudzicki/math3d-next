@@ -245,52 +245,89 @@ gridlines a surface with no area strokes.
 
 #### Transparency
 
-Two models, chosen per `ThreeScene` (`Viewport`'s `transparency`; the app
-passes `ordered` for `?oit=0`):
+Three choices, made per `ThreeScene` (`Viewport`'s `transparency`; the app
+passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
 
-- **`oit`, the default**: order-independent. `OitFrame` draws
-  weighted, blended OIT (McGuire and Bavoil) in one multisampled render
-  target. Opaque marks draw first; labels and opaque points' rims, whose
+- **`oit`, the default**: order-independent, with the nearest translucent
+  layer exact. Opaque marks draw first; labels and opaque points' rims, whose
   alpha only antialiases them, blend over those in the spec's order and write
   depth; every translucent fragment in front of that depth is then
-  composited, whatever the order. A fragment's share of the blended color
-  falls with its depth relative to the scene (`NEARNESS_GAIN`), so the nearer
-  layer reads as nearer. That depth is the one before `zBias` and `zIndex`,
-  which move occlusion and not the blend.
+  composited, whatever the order, in two draws:
+  - The first draws only the marks that accumulate (a three.js object layer
+    of their own) and keeps each pixel's nearest translucent depth. It is
+    skipped when no mark accumulates.
+  - The second splits each translucent fragment's alpha between a front layer
+    and a blend: a fragment at the nearest depth goes wholly to the front,
+    `FRONT_TO` scene radii or more behind it wholly to the blend, and the two
+    parts multiply back to its alpha. The blend is weighted, blended OIT
+    (McGuire and Bavoil): a fragment's share falls with its depth relative to
+    the scene (`NEARNESS_GAIN`). The front layer composites over the blend at
+    its own alpha.
+  - So two layers more than `FRONT_TO` apart composite exactly, whatever their
+    alphas, and a layer whose opacity nears 1 hides what is behind it as an
+    opaque one does. Where two surfaces meet, both are in the front layer,
+    weighted so the nearer one's color wins (`FRONT_SHARPNESS`).
+  - The depths are the ones before `zBias` and `zIndex`, which move occlusion
+    and not the blend.
+- **`blend`**: the weighted blend alone, in one draw. Layers average by a
+  depth weight that ignores how opaque the front one is, so a surface at
+  opacity 0.99999 still shows what is behind it. It costs less (below),
+  which is why it stays selectable.
 - **`ordered`**: MathBox's way, for like-for-like comparison. Every material
   blends and writes depth, in the spec's order, with three's back-then-front
   draw of translucent meshes whose triangles face both ways.
-- **The OIT pass is ours, standing in for three's addon**
-  (`three/addons/tsl/display/OITPassNode`) until that one antialiases on
-  WebGL2:
+- **The nearest depth is kept in a color attachment, not read from a depth
+  buffer.** The first draw max-blends `exp(depth)` into a half-float
+  attachment, with a second channel counting the samples that had a fragment;
+  after the multisample resolve, the log of their ratio gives the nearest
+  depth even at antialiased edges. Reading a multisampled depth buffer per
+  sample is what WebGL2 can't do (below), and a color attachment resolves on
+  both backends alike. Half float keeps the depth to about 0.0005 scene radii,
+  so `FRONT_FROM` can't go much lower.
+- **The OIT pass is ours**: three's addon
+  (`three/addons/tsl/display/OITPassNode`) has no exact front layer, and on
+  WebGL2 it doesn't antialias:
   - The addon draws into two render targets that share a depth texture.
     WebGL2 can't multisample that, so there the addon turns MSAA off for the
     whole scene (`OITPassNode.setup()`), and math3d's gridlines, under a
     device pixel wide a few units from the camera, break into dots.
-  - `OitFrame` keeps the scene's color, the weighted sum and the coverage in
-    one target's three attachments, over one depth buffer, and draws the
-    scene once. Nothing is shared, so MSAA stays on. Each material's shader
-    writes the attachments that are its own (`accumulates` in
-    `shader/material.ts` decides, inside the pass's outputs).
-  - On WebGPU it draws what the addon draws, to within 2/255 a channel, so
-    one pass serves both backends.
-  - The way back is in commit `2ac84d77` (#1479): its `OitFrame`, which
-    wraps `oitPass(scene, camera)` in a `RenderPipeline` with the weight as
-    its `weightNode`, and the two things `ThreeScene` did for it, the
+  - `OitFrame` keeps the scene's color, the weighted sum, the coverage and,
+    for `oit`, the front layer in one target's attachments, over one depth
+    buffer, and draws the scene once into them. Nothing is shared, so MSAA
+    stays on. Each material's shader writes the attachments that are its own
+    (`accumulates` in `shader/material.ts` decides, inside the pass's
+    outputs).
+  - For `blend`, on WebGPU, it draws what the addon draws, to within 2/255 a
+    channel, so one pass serves both backends.
+  - For `blend`, the way back is in commit `2ac84d77` (#1479): its `OitFrame`,
+    which wraps `oitPass(scene, camera)` in a `RenderPipeline` with the weight
+    as its `weightNode`, and the two things `ThreeScene` did for it, the
     renderer's `outputBufferType: UnsignedByteType` and the `oit.resized()`
-    call behind its draw-twice workaround. The addon accumulates the same ones of
-    this renderer's materials as `accumulates` does, so they stay;
+    call behind its draw-twice workaround. The addon accumulates the same ones
+    of this renderer's materials as `accumulates` does, so they stay;
     `accumulatingLast` goes.
-- **`oit` costs more than `ordered` on WebGL2**: about twice the frame time
-  on the one GPU it is measured on (an M1 Pro; 8 ms against 4 ms at
-  2200×1420). The extra is mostly fixed; by inference, it is clearing and
-  resolving three multisampled attachments. It is unmeasured on weaker GPUs
-  and where OG images render.
+- **Cost**, on the one GPU it is measured on (an M1 Pro):
+  - On WebGL2 `blend` takes about twice the frame time of `ordered` (8 ms
+    against 4 ms at 2200×1420), by inference mostly clearing and resolving
+    multisampled attachments.
+  - With translucent marks, `oit` draws them a second time and adds
+    attachments: about 1.6 to 1.9 times `blend`'s frame time on WebGL2 at
+    2000×1400, and about 1.5 to 1.8 times on WebGPU.
+  - With none, `oit` skips the first draw but still clears and resolves its
+    larger target every frame: about 1.3 to 1.6 ms a frame more than `blend`
+    on WebGL2 at 2000×1400 (45 to 55% more frame time), and about 0.25 ms on
+    WebGPU.
+  - Its targets take about 180 MB more GPU memory than `blend`'s at 2000×1400
+    with 4 samples, roughly 3× that at 4K.
+  - From a cold start under SwiftShader WebGL2, a scene with translucent marks
+    reaches `data-scene-ready` 1.0 to 1.3 s later (4.1 to 5.1 s against 3.1 to
+    3.9 s at 1000×700). Weaker GPUs and the Chrome where OG images render are
+    not measured.
 - **Where the pass can't run, `ThreeScene` draws `ordered`** whatever was
-  asked, and says why once on the console (`OitFrame.obstacle`): on WebGL2 without `OES_draw_buffers_indexed`
-  or `EXT_color_buffer_float`, or with
-  `WEBGL_multisampled_render_to_texture` (a path of three's that the
-  three-attachment target is untested on), and in WebGPU's compatibility
+  asked, and says why once on the console (`OitFrame.obstacle`): on WebGL2
+  without `OES_draw_buffers_indexed` or `EXT_color_buffer_float`, or with
+  `WEBGL_multisampled_render_to_texture` (a path of three's that the pass's
+  multi-attachment targets are untested on), and in WebGPU's compatibility
   mode. Without per-attachment blending three blends every attachment as the
   material does, and translucent marks vanish.
 - **`shader/material.ts` alone sets blending and depth flags.** A mark

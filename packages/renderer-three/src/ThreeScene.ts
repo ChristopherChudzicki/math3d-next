@@ -36,11 +36,18 @@ const reportOrdered = (obstacle: string) => {
   );
 };
 
+/**
+ * How translucent marks combine. `oit`: the nearest translucent layer exactly,
+ * over an order-independent blend of the rest. `blend`: an order-independent
+ * blend of them all, in one draw. `ordered`: MathBox's draw order.
+ */
+export type TransparencyChoice = "oit" | "blend" | "ordered";
+
 type Options = {
   /** Use the WebGL2 backend even where WebGPU is available. */
   forceWebGL: boolean;
   /** How translucent marks combine; `oit` when absent, where the browser can. */
-  transparency?: Transparency;
+  transparency?: TransparencyChoice;
   /**
    * Called once: after the `ResizeObserver` has reported, the first drawn
    * frame with no redraw pending.
@@ -159,16 +166,19 @@ export class ThreeScene {
     const backend =
       "isWebGPUBackend" in this.renderer.backend ? "webgpu" : "webgl2";
     this.canvas.dataset.backend = backend;
-    this.transparency = this.options.transparency ?? "oit";
+    let choice = this.options.transparency ?? "oit";
     const obstacle =
-      this.transparency === "oit" ? OitFrame.obstacle(this.renderer) : null;
+      choice === "ordered" ? null : OitFrame.obstacle(this.renderer);
     if (obstacle) {
-      this.transparency = "ordered";
+      choice = "ordered";
       reportOrdered(obstacle);
     }
-    this.canvas.dataset.transparency = this.transparency;
-    if (this.transparency === "oit") {
-      this.oit = new OitFrame(this.renderer, this.scene);
+    this.canvas.dataset.transparency = choice;
+    this.transparency = choice === "ordered" ? "ordered" : "oit";
+    if (choice !== "ordered") {
+      this.oit = new OitFrame(this.renderer, this.scene, {
+        front: choice === "oit",
+      });
     }
     this.build();
     this.resizeObserver.observe(this.host);

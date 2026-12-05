@@ -3,8 +3,10 @@ import { test } from "@/fixtures/users";
 import { collectPageErrors } from "@/utils/collectPageErrors";
 import { expectThreeViewport } from "@/utils/threeViewport";
 import {
+  FRONT_OVER_BACK_COLOR,
   expectRedToHideBlue,
   expectSameColor,
+  frontOverBack,
   narrowWindow,
   overlapColor,
   redOverBlue,
@@ -56,5 +58,21 @@ test("three.js order-independent transparency on WebGPU blends two translucent i
   const blueFirst = await overlapWith("blue");
   const redFirst = await overlapWith("red");
   expectSameColor(redFirst, blueFirst);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGPU composites the nearer of two translucent layers exactly", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  const key = await prepareScene(frontOverBack().json());
+  await page.goto(`/${key}?renderer=threejs&controls=0`);
+  await expectThreeViewport(page);
+  await expect(page.getByTestId("scene").locator("canvas")).toHaveAttribute(
+    "data-backend",
+    "webgpu",
+  );
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
   expect(errors).toEqual([]);
 });
