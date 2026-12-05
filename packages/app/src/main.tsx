@@ -12,7 +12,7 @@ import { createQueryClient } from "@/services/react-query/react-query";
 import AppRoutes from "@/app/AppProviders";
 import { getStore } from "@/store/store";
 import { createAppRouter } from "@/app/router";
-import { trackPageViews } from "@/services/analytics";
+import { startAnalytics } from "@/services/analytics";
 import { DISPLAY_AUTH_FLOWS } from "@/config/displayAuthFlows";
 import {
   discardSignInDraftOnPageRestore,
@@ -52,7 +52,7 @@ prepare().then(() => {
 
   const router = createAppRouter();
   traceRouter(router);
-  trackPageViews(router);
+  startAnalytics(router);
 
   root.render(
     <React.StrictMode>

@@ -1,10 +1,5 @@
 import type { AnyRouter } from "@tanstack/react-router";
 
-// OG screenshots load the frame route in headless Chrome; those aren't visits.
-const measurementId = window.location.pathname.startsWith("/app/frame/")
-  ? undefined
-  : import.meta.env.VITE_GA_MEASUREMENT_ID;
-
 /**
  * Where analytics cookies need opt-in consent: the EEA (with the EU regions
  * that have their own country codes), the UK, Gibraltar and Switzerland. The
@@ -30,8 +25,19 @@ function gtag(..._args: unknown[]) {
   window.dataLayer?.push(arguments);
 }
 
-// Unset ID ⇒ no-op. Production is the only environment that supplies one.
-if (measurementId) {
+/**
+ * Loads Google Analytics and sends a page view for the first page and each
+ * change of path. A change of search params alone (`?overlay=` opening a
+ * dialog, say) is not a new page. Pages set their tab title after rendering,
+ * so a page view after an in-app navigation carries the previous title.
+ */
+export const startAnalytics = (router: AnyRouter) => {
+  // Only the production GitHub environment sets VITE_GA_MEASUREMENT_ID.
+  const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
+  // OG screenshots load the frame route in headless Chrome; those aren't visits.
+  if (!measurementId || window.location.pathname.startsWith("/app/frame/")) {
+    return;
+  }
   window.dataLayer = window.dataLayer ?? [];
   const noAds = {
     ad_storage: "denied",
@@ -47,6 +53,9 @@ if (measurementId) {
   gtag("js", new Date());
   gtag("config", measurementId, {
     send_page_view: false,
+    // Keeps gtag off Google's ad domains, which the CSP doesn't allow.
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
     // Tells math3d-next's events apart from math3d-react's in the shared
     // property. Sent with `gtag("set", …)` instead, it reaches no event.
     app: "math3d-next",
@@ -55,16 +64,7 @@ if (measurementId) {
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
   document.head.append(script);
-}
 
-/**
- * Sends a page view for the first page and for each change of path. Search
- * params alone (`?overlay=`, say) open dialogs, not pages. A page view after
- * an in-app move to another scene carries the previous title: the scene's
- * title is set once its data loads.
- */
-export const trackPageViews = (router: AnyRouter) => {
-  if (!measurementId) return;
   // `pathChanged` is true for the first page too.
   router.subscribe("onResolved", ({ pathChanged }) => {
     if (!pathChanged) return;
