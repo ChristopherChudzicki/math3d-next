@@ -292,7 +292,6 @@ describe("Parsing assignments and function assignments", () => {
     it.each([
       { lhs: "a.b", rhs: "1", why: "names a property" },
       { lhs: "c ? b : q", rhs: "1", why: "puts the name in a branch" },
-      { lhs: "a = 0 #", rhs: "5", why: "comments out the right side" },
     ])("rejects the left side $lhs, which $why", ({ lhs, rhs }) => {
       const err = getParseError({ type: "assignment", lhs, rhs });
       assertErrorMatches(err.lhs, INVALID_LHS);

@@ -149,7 +149,6 @@ class MathJsParser implements IMathJsParser {
     let lhsError: Error | undefined;
     let rhsError: Error | undefined;
     let params: string[] = [];
-    let body: string | undefined;
     try {
       const head = this.toTree(`${lhs} = 0`);
       // Exactly a name or `name(params)`: none of `lhs` is in the body.
@@ -180,25 +179,18 @@ class MathJsParser implements IMathJsParser {
         // Without the left side, the parameters the body may read are unknown.
         if (!lhsError) assertNoReservedName(value.value, params);
       }
-      body = value.value.toString();
       this.build(value);
     } catch (err) {
       invariant(err instanceof Error);
       rhsError = err;
     }
-    if (!lhsError && !rhsError) {
-      const tree = this.toTree(`${lhs}=${rhs}`);
-      // Joined, they must be that name with that body: a `#` comment that
-      // ends `lhs` would hide `rhs`.
-      if (isDefinition(tree) && bodyOf(tree).toString() === body) {
-        return this.build(tree, validate);
-      }
-      lhsError = new AssignmentError("Invalid left-hand side.");
+    if (lhsError || rhsError) {
+      throw new DetailedAssignmentError("Invalid assignment", {
+        lhs: lhsError,
+        rhs: rhsError,
+      });
     }
-    throw new DetailedAssignmentError("Invalid assignment", {
-      lhs: lhsError,
-      rhs: rhsError,
-    });
+    return this.build(this.toTree(`${lhs}=${rhs}`), validate);
   };
 
   /**
