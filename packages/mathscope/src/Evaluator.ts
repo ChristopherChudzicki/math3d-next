@@ -6,7 +6,6 @@ import {
   EvaluationResult,
   EvaluationScope,
   MathNode,
-  MathNodeType,
 } from "./interfaces";
 import {
   assertIsError,
@@ -89,22 +88,6 @@ const updateAssignmentErrors = (
 
 /**
  * Evaluates a collection of mathematical expressions.
- *
- * For example:
- * ```ts
- * // node implements (id: string, expr: string) => MathNode
- * const a = node("id-a", "a = 2");
- * const b = node("id-b", "b = a^2");
- * const expr1 = node("id-expr1", "a + b");
- * const expr2 = node("id-expr2", "b + c");
- * const evaluator = new Evaluator();
- * evaluator.enqueueAddExpressions([a, b, expr1, expr2]);
- * evaluator.evaluate();
- * console.log(evaluator.results)
- * // Map(3) { 'id-a' => 3, 'id-b' => 9, 'id-expr1' => 12 }
- * console.log(evaluator.errors)
- * // Map(1) { 'id-expr2' => UnmetDependencyError: Undefined symbol(s): c }
- * ```
  *
  * Calling `evaluator.evaluate()` applies any enqueued changes and returns a
  * diff of the changes.
@@ -240,21 +223,16 @@ export default class Evaluator {
         return;
       }
       try {
-        if (isAssignmentNode(node)) {
-          const unmet = getUnmetDependencies(node, this.scope, this.builtins);
-          if (unmet.length > 0) {
-            throw new UnmetDependencyError(unmet);
-          }
+        const unmet = getUnmetDependencies(node, this.scope, this.builtins);
+        if (unmet.length > 0) {
+          throw node.unmetError?.(unmet) ?? new UnmetDependencyError(unmet);
         }
-        // mathjs runs an assignment inside an expression, as in `f(t = 0)`,
-        // against the scope it's given; the layer keeps it local.
+        // `evaluate` may write to the scope it is given, as mathjs does for a
+        // function defined inside an expression; the layer keeps that local.
         const evaluated = evaluate(new LayeredScope(this.scope));
         results.set(exprId, evaluated);
         errors.delete(exprId);
-        if (
-          node.type === MathNodeType.FunctionAssignmentNode ||
-          node.type === MathNodeType.ValueAssignment
-        ) {
+        if (isAssignmentNode(node)) {
           this.scope.set(node.name, evaluated);
         }
       } catch (error) {

@@ -1,8 +1,8 @@
-import { SimplerMathJsParser } from "./adapter";
 import {
   AssignmentError,
   DuplicateAssignmentError,
   CyclicAssignmentError,
+  UnmetDependencyError,
 } from "./Evaluator";
 import type {
   MathNode,
@@ -10,7 +10,6 @@ import type {
   AnonMathNode,
   Parse,
 } from "./interfaces";
-import { MathNodeType } from "./interfaces";
 import MathScope, { IdentifiedParseable, OnChangeListener } from "./MathScope";
 import { EvaluationError } from "./errors";
 
@@ -24,12 +23,11 @@ export type {
 };
 
 export {
-  SimplerMathJsParser,
-  MathNodeType,
   EvaluationError,
   AssignmentError,
   DuplicateAssignmentError,
   CyclicAssignmentError,
+  UnmetDependencyError,
 };
 
 export default MathScope;

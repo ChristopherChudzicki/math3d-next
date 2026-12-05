@@ -88,7 +88,15 @@ interface IMathJsParser {
   parse: Parse<ValidatedParseable>;
 }
 
-export { ParserRuleType };
+/**
+ * The name every unnamed function is built under: an item function, and the
+ * function `diff` differentiates. mathjs writes a function's name into the
+ * scope its body reads, so the body would read this name as the function
+ * itself. It must be a name user text can't use.
+ */
+const UNNAMED_FUNCTION = "$f";
+
+export { ParserRuleType, UNNAMED_FUNCTION };
 export type {
   Parseable,
   ParseableObjs,

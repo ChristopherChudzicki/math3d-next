@@ -1,17 +1,3 @@
-enum MathNodeType {
-  FunctionAssignmentNode = "FunctionAssignmentNode",
-  ValueAssignment = "ValueAssignment",
-  Value = "Value",
-}
-
-const assignmentTypes = [
-  MathNodeType.FunctionAssignmentNode,
-  MathNodeType.ValueAssignment,
-] as const;
-const ASSIGNMENT_TYPES: readonly MathNodeType[] = assignmentTypes;
-
-type AssignmentType = (typeof assignmentTypes)[number];
-
 /** A Map-like scope: mathjs reads and writes it, and its `isMap` checks these four methods. */
 interface Scope {
   get(key: string): unknown;
@@ -21,37 +7,24 @@ interface Scope {
 }
 
 type Evaluate = (scope?: Scope) => unknown;
-interface MathNodeBase<T extends MathNodeType = MathNodeType> {
+interface MathNode {
   id: string;
-  type: T;
+  /** The name this node defines. A node without one defines nothing. */
+  name?: string;
   evaluate: Evaluate;
+  /** The names `evaluate` reads from scope. */
   dependencies: Set<string>;
-  toString: () => string;
+  /**
+   * Builds the error recorded when `names`, some of `dependencies`, are
+   * undefined, in place of `UnmetDependencyError`. Lets a node made of parts
+   * put each name's error on its part.
+   */
+  unmetError?: (names: string[]) => Error;
 }
 
-interface AssignmentNode<T extends AssignmentType = AssignmentType>
-  extends MathNodeBase<T> {
-  name: string;
-}
+type AnonMathNode = Omit<MathNode, "id">;
 
-interface FunctionAssignmentNode
-  extends AssignmentNode<MathNodeType.FunctionAssignmentNode> {
-  type: MathNodeType.FunctionAssignmentNode;
-  params: string[];
-}
-
-type MathNodes = {
-  [MathNodeType.FunctionAssignmentNode]: FunctionAssignmentNode;
-  [MathNodeType.ValueAssignment]: AssignmentNode<MathNodeType.ValueAssignment>;
-  [MathNodeType.Value]: MathNodeBase<MathNodeType.Value>;
-};
-
-type MathNode = MathNodes[keyof MathNodes];
-
-type AnonMathNodes = {
-  [K in keyof MathNodes]: Omit<MathNodes[K], "id">;
-};
-type AnonMathNode = AnonMathNodes[keyof AnonMathNodes];
+type AssignmentNode = MathNode & { name: string };
 
 export type AnonAssignmentNode = Omit<AssignmentNode, "id">;
 
@@ -77,13 +50,10 @@ export interface EvaluationChange {
   errors: Diff<string>;
 }
 
-export { ASSIGNMENT_TYPES, MathNodeType };
 export type {
   AnonMathNode,
   AssignmentNode,
-  AssignmentType,
   Diff,
-  Evaluate,
   EvaluationResult,
   EvaluationScope,
   MathNode,

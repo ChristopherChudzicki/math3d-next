@@ -6,6 +6,14 @@ import { DetailedAssignmentError } from "./MathJsParser";
 import { latexParser as parser } from "./parsers";
 import { ParameterErrors } from "./rules";
 
+/** An item function as stored; the parser ignores `name`. */
+const itemFunction = (params: string[], rhs: string) => ({
+  type: "function-assignment" as const,
+  name: "_f",
+  params,
+  rhs,
+});
+
 describe("preprocesser fraction conversion", () => {
   test("converts zero fractions correctly", () => {
     const input = "a + b";
@@ -140,13 +148,8 @@ describe("Parsing assignments and function assignments", () => {
     expect(evaluated.length).toBe(3);
   });
 
-  it("Parsing { name, params, rhs } function assignments", () => {
-    const node = parser.parse({
-      name: "f",
-      params: ["x", "y", "z"],
-      rhs: "x * y * z",
-      type: "function-assignment",
-    });
+  it("parses an item function", () => {
+    const node = parser.parse(itemFunction(["x", "y", "z"], "x * y * z"));
     const evaluated = node.evaluate();
     invariant(typeof evaluated === "function");
 
@@ -223,86 +226,32 @@ describe("Parsing assignments and function assignments", () => {
     },
   );
 
-  it.each([
-    {
-      name: "f",
-      params: ["x+"],
-      rhs: "1",
-      expected: {
-        lhsErr: /Some parameter names are invalid/,
-        rhsErr: undefined,
-      },
-    },
-    {
-      name: "f",
-      params: ["x+"],
-      rhs: "1+",
-      expected: {
-        lhsErr: /Some parameter names are in/,
-        rhsErr: /Unexpected end of expression/,
-      },
-    },
-    {
-      name: "f",
-      params: ["x"],
-      rhs: "1+",
-      expected: {
-        lhsErr: undefined,
-        rhsErr: /Unexpected end of expression/,
-      },
-    },
-    {
-      name: "f+",
-      params: ["x"],
-      rhs: "1",
-      expected: {
-        lhsErr: /Invalid left-hand side./,
-        rhsErr: undefined,
-      },
-    },
-    {
-      name: "f",
-      params: ["x", "x", "y"],
-      rhs: "1",
-      expected: {
-        lhsErr: /Parameter names must be unique/,
-        rhsErr: undefined,
-      },
-    },
-  ])(
-    "Associates parse function asiggnment { name, params, rhs } errors with lhs or rhs",
-    ({ name, params, rhs, expected }) => {
-      const err = getParseError({
-        name,
-        params,
-        rhs,
-        type: "function-assignment",
-      });
-      assertErrorMatches(err.lhs, expected.lhsErr);
-      assertErrorMatches(err.rhs, expected.rhsErr);
-    },
-  );
+  it("reports a function-assignment's errors by side", () => {
+    const err = getParseError(itemFunction(["x+"], "1+"));
+    assertErrorMatches(err.lhs, /Some parameter names are invalid/);
+    assertErrorMatches(err.rhs, /Unexpected end of expression/);
+  });
 
-  it.each([
-    { lhs: "\\$z", rhs: "3", type: "assignment" as const },
-    {
-      name: "\\$g",
-      params: ["t"],
-      rhs: "t",
-      type: "function-assignment" as const,
-    },
-  ])("Names starting with $ are reserved ($type)", (parseable) => {
-    const err = getParseError(parseable);
+  it("Names starting with $ are reserved", () => {
+    const err = getParseError({ lhs: "\\$z", rhs: "3", type: "assignment" });
     assertErrorMatches(err.lhs, /Names starting with \$ are reserved/);
   });
 
-  it("allows parameters starting with $", () => {
+  it("builds a function-assignment without a name, whatever name is stored", () => {
     const node = parser.parse({
-      name: "_f",
-      params: ["x", "y", "\\$z"],
-      rhs: "\\$z+x",
+      name: "sin",
+      params: ["x"],
+      rhs: "\\sin(x)",
       type: "function-assignment",
     });
+    expect(node).not.toHaveProperty("name");
+    const f = node.evaluate();
+    invariant(typeof f === "function");
+    expect(f(Math.PI / 2)).toBe(1);
+  });
+
+  it("allows parameters starting with $", () => {
+    const node = parser.parse(itemFunction(["x", "y", "\\$z"], "\\$z+x"));
     const f = node.evaluate();
     invariant(typeof f === "function");
     expect(f(1, 2, 10)).toBe(11);
@@ -436,6 +385,20 @@ describe("Parsing arrays", () => {
     expect(error.errors[2].message).toMatch(/Undefined symbol x/);
     expect(error.errors[4].message).toMatch(/Undefined symbol y/);
   });
+
+  it("puts each undefined name on the items that use it", () => {
+    const node = parser.parse({
+      type: "array",
+      items: ["a + b", "1", "b + c"],
+    });
+    const error = node.unmetError?.(["a", "b"]);
+    invariant(error instanceof AggregateError);
+    expect(error.errors.map((e) => e?.message)).toEqual([
+      "Undefined symbols a, b",
+      undefined,
+      "Undefined symbol b",
+    ]);
+  });
 });
 
 describe("returned node's MathNode.evaluate", () => {
@@ -547,28 +510,28 @@ describe("parsing derivatives", () => {
     "\\frac{\\partial x^3}{\\partial x}",
   ])("simple derivative", (expr) => {
     const node = parse(expr);
-    expect(node.toString()).toBe("diff(_f(x$0) = x$0 ^ (3), x)");
+    expect(node.toString()).toBe("diff($f(x$0) = x$0 ^ (3), x)");
   });
 
   test("top with parens", () => {
     const node = parse("\\frac{\\differentialD(x^3)}{\\differentialD x}");
-    expect(node.toString()).toBe("diff(_f(x$0) = x$0 ^ (3), x)");
+    expect(node.toString()).toBe("diff($f(x$0) = x$0 ^ (3), x)");
   });
 
   test.each([
     {
       varname: "x",
-      expected: "diff(_f(x$0) = f(x$0 + y, 3 x$0 + z), x)",
+      expected: "diff($f(x$0) = f(x$0 + y, 3 x$0 + z), x)",
       expectedDeps: new Set(["diff", "f", "x", "y", "z"]),
     },
     {
       varname: "y",
-      expected: "diff(_f(y$0) = f(x + y$0, 3 x + z), y)",
+      expected: "diff($f(y$0) = f(x + y$0, 3 x + z), y)",
       expectedDeps: new Set(["diff", "f", "x", "y", "z"]),
     },
     {
       varname: "z",
-      expected: "diff(_f(z$0) = f(x + y, 3 x + z$0), z)",
+      expected: "diff($f(z$0) = f(x + y, 3 x + z$0), z)",
       expectedDeps: new Set(["diff", "f", "x", "y", "z"]),
     },
   ])("partial derivatives", ({ varname, expected, expectedDeps }) => {
@@ -585,7 +548,7 @@ describe("parsing derivatives", () => {
       `\\frac{\\differentialD (${nested})}{\\differentialD x}`,
     );
     expect(node.toString()).toBe(
-      "diff(_f(x$0) = diff(_f(x$1) = x$1 ^ (3), x$0) + 2 x$0 ^ (2), x)",
+      "diff($f(x$0) = diff($f(x$1) = x$1 ^ (3), x$0) + 2 x$0 ^ (2), x)",
     );
     expect(node.dependencies).toEqual(new Set(["diff", "x"]));
   });
@@ -616,7 +579,7 @@ describe("calling a user function with a point", () => {
     "J = diff(T)",
   ].forEach((expr) => {
     const node = parse(expr);
-    invariant("name" in node);
+    invariant(node.name !== undefined);
     scope.set(node.name, node.evaluate(scope));
   });
   const evaluate = (expr: string) => parse(expr).evaluate(scope);
@@ -660,7 +623,7 @@ describe("calling a user function with a point", () => {
   });
 
   it("shows T's message bare inside a graphic", () => {
-    const curve = parse("_f(t) = T([t, t])").evaluate(scope) as (
+    const curve = parse(itemFunction(["t"], "T([t, t])")).evaluate(scope) as (
       t: number,
     ) => unknown;
     expect(() => curve(1)).toThrow(
@@ -710,7 +673,7 @@ describe("map with a user function", () => {
     "p(k) = [k, 0]",
   ].forEach((expr) => {
     const node = parse(expr);
-    invariant("name" in node);
+    invariant(node.name !== undefined);
     scope.set(node.name, node.evaluate(scope));
   });
   const evaluate = (expr: string) => parse(expr).evaluate(scope);

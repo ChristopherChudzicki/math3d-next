@@ -407,7 +407,7 @@ test.each([
     errMatcher: expect.objectContaining({
       errors: expect.objectContaining({
         0: expect.objectContaining({
-          message: expect.stringMatching(/Undefined symbol a/),
+          message: "Undefined symbols a, b",
         }),
       }),
     }),

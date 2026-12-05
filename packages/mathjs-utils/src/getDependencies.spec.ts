@@ -11,6 +11,7 @@ test.each([
     expr: "f(g(x), r_2) + x^2 - a",
     symbols: ["f", "g", "r_2", "x", "a"],
   },
+  { expr: "pi", symbols: ["pi"] },
   {
     expr: "a[end] + b[c[end - 1]] + end",
     symbols: ["a", "b", "c", "end"],
@@ -36,9 +37,9 @@ test("getDependencies returns symbols used in right-hand side of FunctionAssignm
 });
 
 test("getDependencies returns only symbols used in right-hand side of nested FunctionAssignmentNode", () => {
-  const node = parse("diff(_f(x$0) = f(x$0, y), x)");
+  const node = parse("diff($f(x$0) = f(x$0, y), x)");
   const dependencies = getDependencies(node);
-  // NOT "a"
+  // NOT "$f" or "x$0"
   expect(dependencies).toEqual(new Set(["diff", "f", "x", "y"]));
 });
 

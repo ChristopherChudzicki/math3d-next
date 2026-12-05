@@ -1,11 +1,11 @@
 import type * as mjs from "mathjs";
 import math from "@math3d/custom-mathjs";
 
+import { getDependencies } from "@math3d/mathjs-utils";
 import {
-  SimplerMathJsParser,
   AnonMathNode,
   AssignmentError,
-  MathNodeType,
+  UnmetDependencyError,
 } from "@math3d/mathscope";
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
@@ -18,9 +18,24 @@ import {
   ParserRule,
   ParserRuleType,
   TextParserRule,
+  UNNAMED_FUNCTION,
 } from "./interfaces";
 
-const mjsAdapter = new SimplerMathJsParser(math);
+const toMathNode = (
+  mjsNode: mjs.MathNode,
+  evaluate: AnonMathNode["evaluate"],
+): AnonMathNode => {
+  const isDefinition =
+    math.isAssignmentNode(mjsNode) || math.isFunctionAssignmentNode(mjsNode);
+  const node = {
+    evaluate,
+    dependencies: getDependencies(mjsNode),
+    // Not part of mathscope's node: the rewritten expression. Specs assert on it.
+    toString: () => mjsNode.toString(),
+    ...(isDefinition && { name: mjsNode.name }),
+  };
+  return node;
+};
 
 const isBeforeMathjsRule = (rule: ParserRule): rule is TextParserRule => {
   if (rule.type === ParserRuleType.Text) return true;
@@ -79,19 +94,15 @@ class MathJsParser implements IMathJsParser {
     );
   };
 
-  private parseAssignment = ({
-    lhs,
-    rhs,
-    validate,
-  }: Omit<ValidatedParseableObjs["assignment"], "type">): readonly [
-    AnonMathNode,
-    mjs.MathNode,
-  ] => {
+  private parseAssignment = (
+    { lhs, rhs, validate }: Omit<ValidatedParseableObjs["assignment"], "type">,
+    { allowReserved = false } = {},
+  ): readonly [AnonMathNode, mjs.MathNode] => {
     let lhsError: Error | undefined;
     let rhsError: Error | undefined;
     try {
       const node = this.parse(`${lhs} = 0`);
-      if ("name" in node && node.name.startsWith("$")) {
+      if (!allowReserved && node.name?.startsWith("$")) {
         lhsError = new AssignmentError("Names starting with $ are reserved.");
       }
     } catch (err) {
@@ -119,8 +130,11 @@ class MathJsParser implements IMathJsParser {
     return this.$parse({ expr, validate, type: "expr" });
   };
 
-  private parseFunctionAssignment = ({
-    name,
+  /**
+   * An item function. The node has no name, so it is the expression's value
+   * and nothing else can refer to it.
+   */
+  private parseItemFunction = ({
     params,
     rhs,
     validate,
@@ -128,8 +142,12 @@ class MathJsParser implements IMathJsParser {
     AnonMathNode,
     mjs.MathNode,
   ] => {
-    const lhs = `${name}(${params.join(",")})`;
-    return this.parseAssignment({ lhs, rhs, validate });
+    const lhs = `${UNNAMED_FUNCTION}(${params.join(",")})`;
+    const [{ evaluate, dependencies }, mjsNode] = this.parseAssignment(
+      { lhs, rhs, validate },
+      { allowReserved: true },
+    );
+    return [{ evaluate, dependencies }, mjsNode];
   };
 
   private parseArray = ({
@@ -160,7 +178,7 @@ class MathJsParser implements IMathJsParser {
       return this.parseAssignment(parseableObj);
     }
     if (parseableObj.type === "function-assignment") {
-      return this.parseFunctionAssignment(parseableObj);
+      return this.parseItemFunction(parseableObj);
     }
     if (parseableObj.type === "array") {
       return this.parseArray(parseableObj);
@@ -168,7 +186,7 @@ class MathJsParser implements IMathJsParser {
     const preprocessed = this.preprocess(parseableObj.expr);
     const mjsNode = this.mjsParse(preprocessed);
     const evaluate = getValidatedEvaluate(mjsNode, parseableObj.validate);
-    const node = mjsAdapter.convertNode(mjsNode, evaluate);
+    const node = toMathNode(mjsNode, evaluate);
     return [node, mjsNode];
   };
 
@@ -190,11 +208,17 @@ class MathJsParser implements IMathJsParser {
       nodes.flatMap((node) => [...node.dependencies]),
     );
 
-    return {
-      type: MathNodeType.Value,
-      evaluate,
-      dependencies,
-    };
+    // Each item's error lists only the undefined names it reads, so the error
+    // sits on that item.
+    const unmetError = (names: string[]) =>
+      new AggregateError(
+        nodes.map((node) => {
+          const mine = names.filter((name) => node.dependencies.has(name));
+          return mine.length > 0 ? new UnmetDependencyError(mine) : undefined;
+        }),
+      );
+
+    return { evaluate, dependencies, unmetError };
   };
 }
 
