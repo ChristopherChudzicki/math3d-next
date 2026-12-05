@@ -1,12 +1,20 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import type { SceneBuilder } from "@math3d/mock-api";
 import { test } from "@/fixtures/users";
+import type { Fixtures } from "@/fixtures/users";
 import { collectPageErrors } from "@/utils/collectPageErrors";
 import { expectThreeViewport } from "@/utils/threeViewport";
 import {
+  FRONT_OVER_BACK_COLOR,
+  LONE_PLANE_COLOR,
   blueFirstOverRed,
+  blueOverRedAt,
   expectRedToHideBlue,
   expectSameColor,
+  frontHalfOverBack,
+  frontOverBack,
+  lonePlane,
   narrowWindow,
   overlapColor,
   redOverBlue,
@@ -117,5 +125,82 @@ test("three.js on WebGL2 without per-attachment blending draws in MathBox's orde
   // The translucent plane is drawn, which the OIT pass couldn't do here.
   await sharesOnce(page, "blueOverWhite");
   expect(infos.join("\n")).toContain("OES_draw_buffers_indexed is missing");
+  expect(errors).toEqual([]);
+});
+
+/** Opens `scene` on WebGL2 and waits until `transparency` has drawn it. */
+const openOnWebGL2 = async (
+  page: Page,
+  prepareScene: Fixtures["prepareScene"],
+  scene: SceneBuilder,
+  transparency: "oit" | "blend",
+) => {
+  const key = await prepareScene(scene.json());
+  const query = transparency === "blend" ? "&oit=blend" : "";
+  await page.goto(`/${key}?renderer=threejs&controls=0${query}`);
+  await expectThreeViewport(page);
+  await expect(canvas(page)).toHaveAttribute("data-backend", "webgl2");
+  await expect(canvas(page)).toHaveAttribute("data-transparency", transparency);
+};
+
+test("three.js order-independent transparency on WebGL2 composites the nearer of two translucent layers exactly", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, frontOverBack(), "oit");
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 reads the nearest depth at each pixel's own place", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, frontHalfOverBack(), "oit");
+  // Just inside the blue plane's edge: a lookup mirrored top to bottom reads
+  // the half where only red is.
+  expectSameColor(await overlapColor(page, 0.08), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 draws a nearly opaque layer as an opaque one", async ({
+  page,
+  prepareScene,
+}) => {
+  // It loads two scenes.
+  test.slow();
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, blueOverRedAt("0.99999"), "oit");
+  const nearlyOpaque = await overlapColor(page);
+  await openOnWebGL2(page, prepareScene, blueOverRedAt("1"), "oit");
+  expectSameColor(nearlyOpaque, await overlapColor(page));
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 draws a lone translucent layer at its own alpha", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, lonePlane(), "oit");
+  expectSameColor(await overlapColor(page), LONE_PLANE_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js with ?oit=blend on WebGL2 blends two translucent layers in one draw", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, frontOverBack(), "blend");
+  // The blend weighs each layer by its depth: the front one is not
+  // composited over the back one as it is by default.
+  const color = await overlapColor(page);
+  const gap = Math.max(
+    ...color.map((channel, i) => Math.abs(channel - FRONT_OVER_BACK_COLOR[i])),
+  );
+  expect(gap).toBeGreaterThan(10);
   expect(errors).toEqual([]);
 });

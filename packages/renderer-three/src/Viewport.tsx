@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ViewportHooks, ViewportSpec } from "@math3d/viewport-spec";
 import { ThreeScene } from "./ThreeScene";
 import type { Shading } from "./mesh/meshMaterial";
-import type { Transparency } from "./shader/material";
+import type { TransparencyChoice } from "./ThreeScene";
 
 export type ViewportProps = {
   spec: ViewportSpec;
@@ -10,11 +10,10 @@ export type ViewportProps = {
   /** Use the WebGL2 backend even where WebGPU is available. */
   forceWebGL?: boolean;
   /**
-   * How translucent marks combine: `oit` for order-independent transparency,
-   * `ordered` for MathBox's draw order. `oit` when absent, where the browser
-   * can.
+   * How translucent marks combine (see `TransparencyChoice`). `oit` when
+   * absent, where the browser can.
    */
-  transparency?: Transparency;
+  transparency?: TransparencyChoice;
   /** How shaded surfaces are lit; `glossy` when absent. */
   shading?: Shading;
 };
