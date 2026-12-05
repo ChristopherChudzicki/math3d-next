@@ -268,14 +268,14 @@ components:
           title: Color
           type: string
         colorExpr:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         description:
           title: Description
           type: string
         domain:
-          $ref: '#/components/schemas/FunctionAssignmentArray'
+          $ref: '#/components/schemas/FunctionArray'
         expr:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         grid1:
           title: Grid1
           type: string
@@ -347,14 +347,14 @@ components:
           title: Color
           type: string
         colorExpr:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         description:
           title: Description
           type: string
         domain:
-          $ref: '#/components/schemas/FunctionAssignmentArray'
+          $ref: '#/components/schemas/FunctionArray'
         expr:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         grid1:
           title: Grid1
           type: string
@@ -480,12 +480,12 @@ components:
       - isCollapsed
       title: FolderProperties
       type: object
-    FunctionAssignmentArray:
+    FunctionArray:
       additionalProperties: false
       properties:
         items:
           items:
-            $ref: '#/components/schemas/FunctionAssignmentObj'
+            $ref: '#/components/schemas/FunctionObj'
           title: Items
           type: array
         type:
@@ -495,14 +495,11 @@ components:
       required:
       - type
       - items
-      title: FunctionAssignmentArray
+      title: FunctionArray
       type: object
-    FunctionAssignmentObj:
+    FunctionObj:
       additionalProperties: false
       properties:
-        name:
-          title: Name
-          type: string
         params:
           items:
             type: string
@@ -512,15 +509,14 @@ components:
           title: Rhs
           type: string
         type:
-          const: function-assignment
+          const: function
           title: Type
           type: string
       required:
       - type
-      - name
       - params
       - rhs
-      title: FunctionAssignmentObj
+      title: FunctionObj
       type: object
     GridItem:
       additionalProperties: false
@@ -635,12 +631,12 @@ components:
         domain:
           $ref: '#/components/schemas/ExprArray'
         lhs:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         opacity:
           title: Opacity
           type: string
         rhs:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         samples:
           title: Samples
           type: string
@@ -929,7 +925,7 @@ components:
           title: End
           type: string
         expr:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         opacity:
           title: Opacity
           type: string
@@ -1007,14 +1003,14 @@ components:
           title: Color
           type: string
         colorExpr:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         description:
           title: Description
           type: string
         domain:
-          $ref: '#/components/schemas/FunctionAssignmentArray'
+          $ref: '#/components/schemas/FunctionArray'
         expr:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         grid1:
           title: Grid1
           type: string
@@ -1430,7 +1426,7 @@ components:
           title: End
           type: string
         expr:
-          $ref: '#/components/schemas/FunctionAssignmentObj'
+          $ref: '#/components/schemas/FunctionObj'
         opacity:
           title: Opacity
           type: string

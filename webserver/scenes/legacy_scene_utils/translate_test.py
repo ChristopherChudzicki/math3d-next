@@ -10,7 +10,7 @@ from scenes.legacy_scene_utils.translate import (
     capped_samples,
     wrapped_at_one,
 )
-from scenes.schemas.math_items import VariableItem
+from scenes.schemas.math_items import ExplicitSurfaceItem, VariableItem
 
 
 def test_axis():
@@ -200,10 +200,9 @@ def test_camera(in_patch, out_patch):
             {
                 "color": "rainbow",
                 "colorExpr": {
-                    "name": "_f",
                     "params": ["x", "y", "z"],
                     "rhs": "\\operatorname{mod}\\left(x+y, 1\\right)",
-                    "type": "function-assignment",
+                    "type": "function",
                 },
             },
         ),
@@ -212,10 +211,9 @@ def test_camera(in_patch, out_patch):
             {
                 "color": "temperature",
                 "colorExpr": {
-                    "name": "_f",
                     "params": ["x", "y", "z"],
                     "rhs": "x+y",
-                    "type": "function-assignment",
+                    "type": "function",
                 },
             },
         ),
@@ -226,16 +224,14 @@ def test_camera(in_patch, out_patch):
                 "domain": {
                     "items": [
                         {
-                            "name": "_f",
                             "params": ["y"],
                             "rhs": "[0, y]",
-                            "type": "function-assignment",
+                            "type": "function",
                         },
                         {
-                            "name": "_f",
                             "params": ["x"],
                             "rhs": "\\left[-2,\\ 2\\right]",
-                            "type": "function-assignment",
+                            "type": "function",
                         },
                     ],
                     "type": "array",
@@ -257,34 +253,30 @@ def test_explicit_surface(in_patch, out_patch):
         "properties": {
             "color": "#3090FF",
             "colorExpr": {
-                "name": "_f",
                 "params": ["x", "y", "z"],
                 "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)",
-                "type": "function-assignment",
+                "type": "function",
             },
             "description": "Explicit Surface",
             "domain": {
                 "items": [
                     {
-                        "name": "_f",
                         "params": ["y"],
                         "rhs": "\\left[-2,\\ 2\\right]",
-                        "type": "function-assignment",
+                        "type": "function",
                     },
                     {
-                        "name": "_f",
                         "params": ["x"],
                         "rhs": "\\left[-2,\\ 2\\right]",
-                        "type": "function-assignment",
+                        "type": "function",
                     },
                 ],
                 "type": "array",
             },
             "expr": {
-                "name": "_f",
                 "params": ["x", "y"],
                 "rhs": "x^2-y^2",
-                "type": "function-assignment",
+                "type": "function",
             },
             "grid1": "8",
             "grid2": "8",
@@ -333,34 +325,30 @@ def test_explicit_surface_polar(in_patch, out_patch):
         "properties": {
             "color": "#3090FF",
             "colorExpr": {
-                "name": "_f",
                 "params": ["x", "y", "z", "r", "\\theta"],
                 "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)",
-                "type": "function-assignment",
+                "type": "function",
             },
             "description": "Explicit Surface (Polar)",
             "domain": {
                 "items": [
                     {
-                        "name": "_f",
                         "params": ["\\theta"],
                         "rhs": "\\left[0,\\ 3\\right]",
-                        "type": "function-assignment",
+                        "type": "function",
                     },
                     {
-                        "name": "_f",
                         "params": ["r"],
                         "rhs": "\\left[-\\pi,\\ \\pi\\right]",
-                        "type": "function-assignment",
+                        "type": "function",
                     },
                 ],
                 "type": "array",
             },
             "expr": {
-                "name": "_f",
                 "params": ["r", "\\theta"],
                 "rhs": "\\frac{1}{4}r^2\\cdot\\cos\\left(3\\theta\\right)",
-                "type": "function-assignment",
+                "type": "function",
             },
             "grid1": "8",
             "grid2": "8",
@@ -453,17 +441,15 @@ def test_implicit_surface():
                 "type": "array",
             },
             "lhs": {
-                "name": "_f",
                 "params": ["x", "y", "z"],
                 "rhs": "x^2+y^2",
-                "type": "function-assignment",
+                "type": "function",
             },
             "opacity": "1",
             "rhs": {
-                "name": "_f",
                 "params": ["x", "y", "z"],
                 "rhs": "z^2+1",
-                "type": "function-assignment",
+                "type": "function",
             },
             "samples": "20",
             "shaded": "true",
@@ -527,10 +513,9 @@ def test_parametric_curve():
             },
             "end": "false",
             "expr": {
-                "name": "_f",
                 "params": ["t"],
                 "rhs": "\\left[\\cos\\left(t\\right),\\ \\sin\\left(t\\right),\\ t\\right]",
-                "type": "function-assignment",
+                "type": "function",
             },
             "opacity": "1",
             "samples1": "128",
@@ -560,34 +545,30 @@ def test_parametric_surface():
         "properties": {
             "color": "#3090FF",
             "colorExpr": {
-                "name": "_f",
                 "params": ["x", "y", "z", "u", "v"],
                 "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)",
-                "type": "function-assignment",
+                "type": "function",
             },
             "description": "Parametric Surface",
             "domain": {
                 "items": [
                     {
-                        "name": "_f",
                         "params": ["v"],
                         "rhs": "\\left[-\\pi,\\ \\pi\\right]",
-                        "type": "function-assignment",
+                        "type": "function",
                     },
                     {
-                        "name": "_f",
                         "params": ["u"],
                         "rhs": "\\left[-3, 3\\right]",
-                        "type": "function-assignment",
+                        "type": "function",
                     },
                 ],
                 "type": "array",
             },
             "expr": {
-                "name": "_f",
                 "params": ["u", "v"],
                 "rhs": "\\left[v\\cdot\\cos\\left(u\\right),v\\cdot\\sin\\left(u\\right),v\\right]",
-                "type": "function-assignment",
+                "type": "function",
             },
             "grid1": "8",
             "grid2": "8",
@@ -808,10 +789,9 @@ def test_vector_field(in_patch, out_patch):
             },
             "end": "true",
             "expr": {
-                "name": "_f",
                 "params": ["x", "y", "z"],
                 "rhs": "\\frac{[y,\\ -x,\\ 0]}{\\sqrt{x^2+y^2}}",
-                "type": "function-assignment",
+                "type": "function",
             },
             "opacity": "1",
             "samples1": "10",
@@ -845,11 +825,16 @@ def test_unknown_legacy_property_is_ignored_and_logged():
     ]
 
 
-def test_extra_equals_in_rhs_is_kept_with_a_warning():
+def test_a_definition_in_a_value_is_removed_with_a_warning():
     migrator = ItemMigrator()
-    assignment = migrator.function_assignment("_f(x,y)=z=3-x")
-    assert assignment.rhs == "z=3-x"
-    assert [i.severity for i in migrator.log.issues()] == [Severity.WARNING]
+    item = migrator.translate_item(
+        {"type": "EXPLICIT_SURFACE", "expr": "_f(x,y)=z=3-x"}, "some-id"
+    )
+    assert isinstance(item, ExplicitSurfaceItem)
+    assert item.properties.expr.rhs == "3-x"
+    assert [i.message for i in migrator.log.issues()] == [
+        "some-id: Removed a definition in expr, kept its value: z="
+    ]
 
 
 @pytest.mark.parametrize(

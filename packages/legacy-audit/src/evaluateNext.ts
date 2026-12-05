@@ -149,10 +149,8 @@ const texts = (parseable: Parseable): string[] => {
       return [parseable.expr];
     case "assignment":
       return [`${parseable.lhs}=${parseable.rhs}`];
-    case "function-assignment":
-      return [
-        `${parseable.name}(${parseable.params.join(",")})=${parseable.rhs}`,
-      ];
+    case "function":
+      return [`_f(${parseable.params.join(",")})=${parseable.rhs}`];
     default:
       return parseable.items.flatMap(texts);
   }
@@ -317,10 +315,7 @@ type ColorUse = {
 // became rescale_x(<x slot>) (webserver/scenes/legacy_scene_utils/color_expr.py).
 const colorUse = (parseable: Parseable): ColorUse => {
   const use: ColorUse = { rescaled: new Set(), onlyRescaled: [false, false] };
-  if (
-    typeof parseable !== "object" ||
-    parseable.type !== "function-assignment"
-  ) {
+  if (typeof parseable !== "object" || parseable.type !== "function") {
     return use;
   }
   const params = parseable.params.slice(0, 2).map((p) => p.trim());

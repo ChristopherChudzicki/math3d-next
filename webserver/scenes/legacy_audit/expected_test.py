@@ -377,3 +377,10 @@ def test_literal_sample_count_above_the_cap_becomes_the_cap(item_type, legacy, p
 
 def test_blank_z_index_becomes_zero():
     assert values({**rehydrated("GRID"), "zIndex": ""})["zIndex"] == "0"
+
+
+def test_a_function_body_carries_its_params_for_the_definition_rewrite():
+    curve = {**rehydrated("PARAMETRIC_CURVE"), "expr": "_f(t)=e(t=0)+t"}
+    variable = {**rehydrated("VARIABLE"), "name": "g(s, t)", "value": "e(t=0)+t"}
+    assert expect(curve)["expr.rhs"].params == ("t",)
+    assert expect(variable)["value.rhs"].params == ("s", " t")

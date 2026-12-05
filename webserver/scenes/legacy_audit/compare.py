@@ -245,7 +245,9 @@ def _compare_item(
             # An expression must arrive with the translator's rewrites; text
             # never gets them.
             target, rewrites = (
-                rewritten(exp.value) if table.is_math(exp.source) else (exp.value, [])
+                rewritten(exp.value, exp.params)
+                if table.is_math(exp.source)
+                else (exp.value, [])
             )
             comparison.expected = target
             kind = None if value == MISSING else equivalence(target, value)

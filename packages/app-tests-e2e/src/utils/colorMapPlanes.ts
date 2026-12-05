@@ -4,8 +4,7 @@ import { SceneBuilder } from "@math3d/mock-api";
 import { decodePng } from "./decodePng";
 
 const fn = (params: string[], rhs: string) => ({
-  type: "function-assignment" as const,
-  name: "_f",
+  type: "function" as const,
   params,
   rhs,
 });

@@ -139,8 +139,7 @@ const buildErrors = () => {
     .item(MIT.ParametricCurve, {
       description: "Curve: bad parameter name",
       expr: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["t + "],
         rhs: String.raw`\left[\cos(t), \sin(t), t\right]`,
       },
@@ -151,14 +150,12 @@ const buildErrors = () => {
         type: "array",
         items: [
           {
-            type: "function-assignment",
-            name: "_f",
+            type: "function",
             params: ["v"],
             rhs: String.raw`\left[-3, \right]`,
           },
           {
-            type: "function-assignment",
-            name: "_f",
+            type: "function",
             params: ["u"],
             rhs: String.raw`\left[-\pi, \pi\right]`,
           },
@@ -168,8 +165,7 @@ const buildErrors = () => {
     .item(MIT.ImplicitSurface, {
       description: "Implicit surface: bad left-hand side",
       lhs: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y", "z"],
         rhs: "x^2 + ",
       },
@@ -265,8 +261,7 @@ export const ColorPopup = settingsStory(
   MIT.ParametricSurface,
   {
     colorExpr: {
-      type: "function-assignment",
-      name: "_f",
+      type: "function",
       params: ["x", "y", "z", "u", "v"],
       rhs: "z + ",
     },

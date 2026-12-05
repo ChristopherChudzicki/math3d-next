@@ -213,8 +213,7 @@
         "start": "false",
         "end": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "r_1\\left(t\\right)"
         },
@@ -248,8 +247,7 @@
         "start": "false",
         "end": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "r_2\\left(t\\right)"
         },
@@ -321,8 +319,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r\\left(u,\\ v\\right)"
         },
@@ -330,22 +327,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[0,T\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,1\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },

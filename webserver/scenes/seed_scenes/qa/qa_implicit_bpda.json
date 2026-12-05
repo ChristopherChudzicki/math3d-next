@@ -211,14 +211,12 @@
           ]
         },
         "lhs": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "(\\sqrt((x+1.5)^2+y^2)-2)^2 + z^2"
         },
         "rhs": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "1"
         },
@@ -257,14 +255,12 @@
           ]
         },
         "lhs": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "(\\sqrt((x-1.5)^2+y^2)-2)^2 + z^2"
         },
         "rhs": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "1"
         },
@@ -303,14 +299,12 @@
           ]
         },
         "lhs": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "x^2+(y-2)^2+z^2"
         },
         "rhs": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "2"
         },

@@ -21,7 +21,7 @@ import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathF
 import styles from "./ColorDialog.module.css";
 
 type GraphicWithColorExpr = MathGraphic & {
-  properties: { colorExpr: ParseableObjs["function-assignment"] };
+  properties: { colorExpr: ParseableObjs["function"] };
 };
 
 const hasColorExpr = (
@@ -31,7 +31,7 @@ const hasColorExpr = (
 };
 
 interface ColorExprProps {
-  onChange: OnWidgetChange<ParseableObjs["function-assignment"]>;
+  onChange: OnWidgetChange<ParseableObjs["function"]>;
   item: GraphicWithColorExpr;
 }
 

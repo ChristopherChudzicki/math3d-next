@@ -197,8 +197,7 @@
         "start": "false",
         "end": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "\\left[4\\cos\\left(2t\\right),\\ 2\\sin\\left(2t\\right),\\ t\\right]"
         },

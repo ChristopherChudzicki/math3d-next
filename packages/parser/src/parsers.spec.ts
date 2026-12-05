@@ -6,10 +6,9 @@ import { DetailedAssignmentError } from "./MathJsParser";
 import { latexParser as parser } from "./parsers";
 import { ParameterErrors } from "./rules";
 
-/** An item function as stored; the parser ignores `name`. */
+/** An item function as stored. */
 const itemFunction = (params: string[], rhs: string) => ({
-  type: "function-assignment" as const,
-  name: "_f",
+  type: "function" as const,
   params,
   rhs,
 });
@@ -156,6 +155,7 @@ describe("Parsing assignments and function assignments", () => {
 
   it("parses an item function", () => {
     const node = parser.parse(itemFunction(["x", "y", "z"], "x * y * z"));
+    expect(node).not.toHaveProperty("name");
     const evaluated = node.evaluate();
     invariant(typeof evaluated === "function");
 
@@ -250,23 +250,10 @@ describe("Parsing assignments and function assignments", () => {
     },
   );
 
-  it("reports a function-assignment's errors by side", () => {
+  it("reports a function's errors by side", () => {
     const err = getParseError(itemFunction(["x+"], "1+"));
     assertErrorMatches(err.lhs, /Some parameter names are invalid/);
     assertErrorMatches(err.rhs, /Unexpected end of expression/);
-  });
-
-  it("builds a function-assignment without a name, whatever name is stored", () => {
-    const node = parser.parse({
-      name: "sin",
-      params: ["x"],
-      rhs: "\\sin(x)",
-      type: "function-assignment",
-    });
-    expect(node).not.toHaveProperty("name");
-    const f = node.evaluate();
-    invariant(typeof f === "function");
-    expect(f(Math.PI / 2)).toBe(1);
   });
 
   it("lets an item function's body read a $ parameter", () => {

@@ -18,8 +18,7 @@ const defaultScene: Pick<
       properties: {
         expr: {
           rhs: "x^2-y^2",
-          name: "_f",
-          type: "function-assignment",
+          type: "function",
           params: ["x", "y"],
         },
         color: "rainbow",
@@ -33,14 +32,12 @@ const defaultScene: Pick<
           items: [
             {
               rhs: "\\left\\lbrack-2,2\\right\\rbrack",
-              name: "_f",
-              type: "function-assignment",
+              type: "function",
               params: ["y"],
             },
             {
               rhs: "\\left\\lbrack-2,2\\right\\rbrack",
-              name: "_f",
-              type: "function-assignment",
+              type: "function",
               params: ["x"],
             },
           ],
@@ -54,8 +51,7 @@ const defaultScene: Pick<
         samples2: "64",
         colorExpr: {
           rhs: DEFAULT_COLOR_RHS,
-          name: "_f",
-          type: "function-assignment",
+          type: "function",
           params: ["x", "y", "z"],
         },
         gridWidth: "2",

@@ -13,8 +13,7 @@ const plane = (
   more: object = {},
 ) => ({
   expr: {
-    type: "function-assignment" as const,
-    name: "_f",
+    type: "function" as const,
     params: ["x", "y"],
     rhs: String(height),
   },

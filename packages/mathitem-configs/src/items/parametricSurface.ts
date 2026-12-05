@@ -39,9 +39,9 @@ interface ParametricSurfaceProperties {
   zOrder: string;
 
   shaded: string; // eval to boolean;
-  expr: ParseableObjs["function-assignment"];
-  domain: ParseableArray<ParseableObjs["function-assignment"]>;
-  colorExpr: ParseableObjs["function-assignment"];
+  expr: ParseableObjs["function"];
+  domain: ParseableArray<ParseableObjs["function"]>;
+  colorExpr: ParseableObjs["function"];
   gridOpacity: string;
   gridWidth: string;
   samples1: string;
@@ -62,8 +62,7 @@ const defaultValues: ParametricSurfaceProperties = {
   zOrder: "",
   shaded: "true",
   expr: {
-    type: "function-assignment",
-    name: "_f",
+    type: "function",
     params: ["u", "v"],
     rhs: "\\left[u\\cdot \\cos(v), u\\cdot \\sin(v), u \\right]",
   },
@@ -71,22 +70,19 @@ const defaultValues: ParametricSurfaceProperties = {
     type: "array",
     items: [
       {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["v"],
         rhs: "\\left[-3, 3\\right]",
       },
       {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["u"],
         rhs: "\\left[-\\pi, \\pi\\right]",
       },
     ],
   },
   colorExpr: {
-    type: "function-assignment",
-    name: "_f",
+    type: "function",
     params: ["x", "y", "z", "u", "v"],
     rhs: DEFAULT_COLOR_RHS,
   },

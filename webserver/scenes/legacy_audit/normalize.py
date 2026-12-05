@@ -6,9 +6,10 @@ difference silently: a reader sees how many comparisons needed it.
 
 import math
 import re
+from collections.abc import Callable
 from typing import Any
 
-from scenes.legacy_scene_utils import operators, pdiff
+from scenes.legacy_scene_utils import definitions, operators, pdiff
 
 # LaTeX whitespace: "\ " (explicit space) and plain spaces. math3d-next's
 # parser can treat a space as a token separator (`x y` vs `xy`), so this can
@@ -53,20 +54,24 @@ def _close(a: float, b: float) -> bool:
     return math.isclose(a, b, rel_tol=REL_TOL, abs_tol=ABS_TOL)
 
 
-# The translator's rewrites of an expression (ItemMigrator.rewrite_pdiff, then
-# rewrite_operators), for what math3d-next lacks: math3d-react's `pdiff`, `|`
-# (dot) and `\&` (cross).
-_REWRITES = (("pdiff_rewrite", pdiff.rewrite), ("operator_rewrite", operators.rewrite))
-
-
-def rewritten(value: Any) -> tuple[Any, list[str]]:
+def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]:
     """``value`` with the translator's rewrites applied in its order, and the
     names of those that changed it. They are the translator's own code, so
-    pass 2 checks them, by evaluating both sides."""
+    pass 2 checks them, by evaluating both sides. ``params`` are the
+    parameters of the function ``value`` is the body of."""
     if not isinstance(value, str):
         return value, []
+    # The translator's order: rewrite_pdiff, rewrite_operators, then
+    # translate_item's removal of definitions. They cover math3d-react's
+    # `pdiff`, `|` (dot) and `\&` (cross), which math3d-next lacks, and the
+    # definitions in a value, which math3d-next rejects.
+    rewrites: list[tuple[str, Callable[[str], tuple[str, list[str]]]]] = [
+        ("pdiff_rewrite", pdiff.rewrite),
+        ("operator_rewrite", operators.rewrite),
+        ("definition_rewrite", lambda v: definitions.rewrite(v, params)),
+    ]
     names = []
-    for name, rewrite in _REWRITES:
+    for name, rewrite in rewrites:
         before = value
         value = rewrite(value)[0]
         if value != before:

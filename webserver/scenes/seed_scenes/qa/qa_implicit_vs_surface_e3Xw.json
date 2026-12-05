@@ -211,14 +211,12 @@
           ]
         },
         "lhs": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "(\\sqrt(x^2+y^2)-2)^2 + z^2"
         },
         "rhs": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "1"
         },
@@ -240,8 +238,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "\\left[u, v, \\sin(u)/2\\right]"
         },
@@ -249,22 +246,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[-4, 4\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[-4, 4\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
         },

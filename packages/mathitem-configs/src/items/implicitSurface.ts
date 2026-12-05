@@ -33,8 +33,8 @@ interface ImplicitSurfaceProperties {
   zOrder: string;
   shaded: string;
   domain: ParseableArray<ParseableObjs["expr"]>;
-  lhs: ParseableObjs["function-assignment"];
-  rhs: ParseableObjs["function-assignment"];
+  lhs: ParseableObjs["function"];
+  rhs: ParseableObjs["function"];
   samples: string;
 }
 
@@ -67,14 +67,12 @@ const defaultValues: ImplicitSurfaceProperties = {
     ],
   },
   lhs: {
-    type: "function-assignment",
-    name: "_f",
+    type: "function",
     params: ["x", "y", "z"],
     rhs: "x^2+y^2",
   },
   rhs: {
-    type: "function-assignment",
-    name: "_f",
+    type: "function",
     params: ["x", "y", "z"],
     rhs: "z^2 + 1",
   },

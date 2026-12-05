@@ -44,14 +44,12 @@ const cases = [
             type: "array",
             items: [
               {
-                type: "function-assignment",
-                name: "_f",
+                type: "function",
                 params: ["v"],
                 rhs: interval(valid),
               },
               {
-                type: "function-assignment",
-                name: "_f",
+                type: "function",
                 params: ["u"],
                 rhs: interval(true),
               },

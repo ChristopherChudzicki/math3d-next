@@ -194,8 +194,7 @@
         "zOrder": "",
         "shaded": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "3f\\left(u,v\\right)"
         },
@@ -203,22 +202,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[0,2\\pi\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\pi\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "g\\left(u-T,v\\right)"
         },

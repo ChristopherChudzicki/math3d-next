@@ -17,7 +17,7 @@ const exprNames = ["lhs", "rhs"] as const;
 const config = configs[MIT.ImplicitSurface];
 
 const ImplicitSurfaceExpressions: React.FC<ExpressionProps> = ({
-  assignments,
+  functions,
   errors: exprErrors,
   handlers,
 }) => {
@@ -29,7 +29,7 @@ const ImplicitSurfaceExpressions: React.FC<ExpressionProps> = ({
         label={config.properties[exprNames[0]].label}
         name={exprNames[0]}
         error={exprErrors[0].rhs}
-        value={assignments[0].rhs}
+        value={functions[0].rhs}
         onChange={handlers.rhs[0]}
       />
       <ReadonlyMathField value="=" />
@@ -39,7 +39,7 @@ const ImplicitSurfaceExpressions: React.FC<ExpressionProps> = ({
           label={config.properties[exprNames[1]].label}
           name={exprNames[1]}
           error={exprErrors[1].rhs}
-          value={assignments[1].rhs}
+          value={functions[1].rhs}
           onChange={handlers.rhs[1]}
         />
       </div>

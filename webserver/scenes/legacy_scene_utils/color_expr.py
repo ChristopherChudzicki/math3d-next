@@ -7,7 +7,7 @@ import re
 from typing import Literal
 
 from scenes.legacy_scene_utils.symbols import depends_on
-from scenes.schemas.math_items import FunctionAssignmentObj
+from scenes.schemas.math_items import FunctionObj
 
 SurfaceKind = Literal["explicit", "parametric", "polar"]
 
@@ -59,12 +59,11 @@ def rewrite_color_body(body: str, slots: tuple[str, str, str]) -> str:
 
 
 def translate_color_expr(
-    legacy: FunctionAssignmentObj, kind: SurfaceKind, surface_params: list[str]
-) -> FunctionAssignmentObj:
+    legacy: FunctionObj, kind: SurfaceKind, surface_params: list[str]
+) -> FunctionObj:
     slots = _slots(kind, surface_params, legacy.rhs)
-    return FunctionAssignmentObj(
-        type="function-assignment",
-        name=legacy.name,
+    return FunctionObj(
+        type="function",
         params=color_params(kind, surface_params, legacy.rhs),
         rhs=rewrite_color_body(legacy.rhs, (slots["x"], slots["y"], slots["z"])),
     )

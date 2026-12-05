@@ -1,6 +1,6 @@
 import pytest
 
-from scenes.legacy_audit.normalize import equivalence
+from scenes.legacy_audit.normalize import equivalence, rewritten
 
 
 @pytest.mark.parametrize(
@@ -30,3 +30,9 @@ def test_equivalent_values(expected, actual, kind):
 )
 def test_different_values(expected, actual):
     assert equivalence(expected, actual) is None
+
+
+def test_rewritten_removes_a_parameters_definition_read_elsewhere():
+    body = "e\\left(t=0\\right)+t"
+    assert rewritten(body) == (body, [])
+    assert rewritten(body, ("t",)) == ("e\\left(0\\right)+t", ["definition_rewrite"])

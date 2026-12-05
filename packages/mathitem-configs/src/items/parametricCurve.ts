@@ -38,7 +38,7 @@ interface ParametricCurveProperties {
   width: string;
   start: string;
   end: string;
-  expr: ParseableObjs["function-assignment"];
+  expr: ParseableObjs["function"];
   domain: ParseableArray<ParseableObjs["expr"]>;
   samples1: string;
 }
@@ -58,8 +58,7 @@ const defaultValues: ParametricCurveProperties = {
   start: "false",
   end: "false",
   expr: {
-    type: "function-assignment",
-    name: "_f",
+    type: "function",
     params: ["t"],
     rhs: "\\left[\\cos(t), \\sin(t), t\\right]",
   },

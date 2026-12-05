@@ -67,18 +67,17 @@ class AssignmentObj(_Strict):
     rhs: str
 
 
-class FunctionAssignmentObj(_Strict):
-    type: Literal["function-assignment"]
-    name: str
+class FunctionObj(_Strict):
+    type: Literal["function"]
     params: list[str]
     rhs: str
 
 
 # Concrete array types (NOT a Pydantic Generic — a generic emits mangled
 # parametrized $ref names into the OpenAPI/client).
-class FunctionAssignmentArray(_Strict):
+class FunctionArray(_Strict):
     type: Literal["array"]
-    items: list[FunctionAssignmentObj]
+    items: list[FunctionObj]
 
 
 class ExprArray(_Strict):
@@ -146,9 +145,9 @@ class ExplicitSurfaceProperties(_Strict):
     zBias: str
     zOrder: str
     shaded: str
-    expr: FunctionAssignmentObj
-    domain: FunctionAssignmentArray
-    colorExpr: FunctionAssignmentObj
+    expr: FunctionObj
+    domain: FunctionArray
+    colorExpr: FunctionObj
     gridOpacity: str
     gridWidth: str
     samples1: str
@@ -171,9 +170,9 @@ class ExplicitSurfacePolarProperties(_Strict):
     zBias: str
     zOrder: str
     shaded: str
-    expr: FunctionAssignmentObj
-    domain: FunctionAssignmentArray
-    colorExpr: FunctionAssignmentObj
+    expr: FunctionObj
+    domain: FunctionArray
+    colorExpr: FunctionObj
     gridOpacity: str
     gridWidth: str
     samples1: str
@@ -215,8 +214,8 @@ class ImplicitSurfaceProperties(_Strict):
     zOrder: str
     shaded: str
     domain: ExprArray
-    lhs: FunctionAssignmentObj
-    rhs: FunctionAssignmentObj
+    lhs: FunctionObj
+    rhs: FunctionObj
     samples: str
 
 
@@ -253,7 +252,7 @@ class ParametricCurveProperties(_Strict):
     width: str
     start: str
     end: str
-    expr: FunctionAssignmentObj
+    expr: FunctionObj
     domain: ExprArray
     samples1: str
 
@@ -269,9 +268,9 @@ class ParametricSurfaceProperties(_Strict):
     zBias: str
     zOrder: str
     shaded: str
-    expr: FunctionAssignmentObj
-    domain: FunctionAssignmentArray
-    colorExpr: FunctionAssignmentObj
+    expr: FunctionObj
+    domain: FunctionArray
+    colorExpr: FunctionObj
     gridOpacity: str
     gridWidth: str
     samples1: str
@@ -346,7 +345,7 @@ class VectorFieldProperties(_Strict):
     start: str
     end: str
     domain: ExprArray
-    expr: FunctionAssignmentObj
+    expr: FunctionObj
     samples1: str
     samples2: str
     samples3: str

@@ -46,15 +46,15 @@ const RangedMathItemForm = ({
     numParams,
     errors,
   );
-  const { assignments, handlers, errors: assignmentErrors } = exprProps;
+  const { functions, handlers, errors: functionErrors } = exprProps;
 
   return (
     <ItemTemplate item={item} config={config}>
       {Children ? (
         <Children
-          assignments={assignments}
+          functions={functions}
           handlers={handlers}
-          errors={assignmentErrors}
+          errors={functionErrors}
         />
       ) : (
         <FieldWidget
@@ -63,8 +63,8 @@ const RangedMathItemForm = ({
           // @ts-expect-error exprName should be correlated with properties
           label={config.properties[exprNames[0]].label}
           name={exprNames[0]}
-          error={assignmentErrors[0].rhs}
-          value={assignments[0].rhs}
+          error={functionErrors[0].rhs}
+          value={functions[0].rhs}
           onChange={handlers.rhs[0]}
         />
       )}
