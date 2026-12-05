@@ -24,9 +24,9 @@ describe("isModOne", () => {
 
 describe("wrapsAtOne", () => {
   const evaluate = (rhs: string, params: string[], scope = new Map()) =>
-    parser
-      .parse({ type: "function-assignment", name: "f", params, rhs })
-      .evaluate(scope) as (...args: number[]) => number;
+    parser.parse({ type: "function", params, rhs }).evaluate(scope) as (
+      ...args: number[]
+    ) => number;
 
   test("is true of a function evaluated from mod(g, 1)", () => {
     expect(wrapsAtOne(evaluate("mod(2 x, 1)", ["x"]))).toBe(true);

@@ -241,8 +241,7 @@
         "start": "false",
         "end": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "\\left[2\\cos(t), 2\\sin(t), t/2\\right]"
         },
@@ -276,8 +275,7 @@
         "start": "false",
         "end": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "\\left[2\\cos(t), 2\\sin(t), -t/2\\right]"
         },

@@ -26,9 +26,8 @@ type ParseableObjs = {
     lhs: string;
     rhs: string;
   };
-  "function-assignment": {
-    type: "function-assignment";
-    name: string;
+  function: {
+    type: "function";
     params: string[];
     rhs: string;
   };
@@ -60,7 +59,7 @@ type ValidatedParseableObjs = {
      */
     appWritten?: "lhs" | "all";
   };
-  "function-assignment": ParseableObjs["function-assignment"] & {
+  function: ParseableObjs["function"] & {
     validate?: ParseValidate;
   };
   array: ParseableObjs["array"] & { validate?: ArrayValidate };

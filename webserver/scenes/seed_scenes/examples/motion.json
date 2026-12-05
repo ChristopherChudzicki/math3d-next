@@ -229,8 +229,7 @@
         "start": "false",
         "end": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "r\\left(t\\right)"
         },
@@ -264,8 +263,7 @@
         "start": "false",
         "end": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "r\\left(t\\right)"
         },

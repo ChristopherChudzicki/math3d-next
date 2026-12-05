@@ -8,7 +8,7 @@ import math
 import re
 from typing import Any
 
-from scenes.legacy_scene_utils import operators, pdiff
+from scenes.legacy_scene_utils import definitions, operators, pdiff
 
 # LaTeX whitespace: "\ " (explicit space) and plain spaces. math3d-next's
 # parser can treat a space as a token separator (`x y` vs `xy`), so this can
@@ -53,10 +53,15 @@ def _close(a: float, b: float) -> bool:
     return math.isclose(a, b, rel_tol=REL_TOL, abs_tol=ABS_TOL)
 
 
-# The translator's rewrites of an expression (ItemMigrator.rewrite_pdiff, then
-# rewrite_operators), for what math3d-next lacks: math3d-react's `pdiff`, `|`
-# (dot) and `\&` (cross).
-_REWRITES = (("pdiff_rewrite", pdiff.rewrite), ("operator_rewrite", operators.rewrite))
+# The translator's rewrites of an expression, in its order: rewrite_pdiff,
+# rewrite_operators, then translate_item's removal of definitions. They cover
+# math3d-react's `pdiff`, `|` (dot) and `\&` (cross), which math3d-next lacks,
+# and the definitions in a value that it rejects.
+_REWRITES = (
+    ("pdiff_rewrite", pdiff.rewrite),
+    ("operator_rewrite", operators.rewrite),
+    ("definition_rewrite", definitions.rewrite),
+)
 
 
 def rewritten(value: Any) -> tuple[Any, list[str]]:

@@ -194,8 +194,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y"],
           "rhs": "x/2"
         },
@@ -203,22 +202,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["y"],
               "rhs": "[-3, 3]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["x"],
               "rhs": "[-3, 3]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
         },
@@ -245,8 +241,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y"],
           "rhs": "-x/2"
         },
@@ -254,22 +249,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["y"],
               "rhs": "[-3, 3]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["x"],
               "rhs": "[-3, 3]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
         },

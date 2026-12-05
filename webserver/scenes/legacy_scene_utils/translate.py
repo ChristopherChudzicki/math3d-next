@@ -7,7 +7,7 @@ from fractions import Fraction
 from typing import Any, Literal, cast
 
 import scenes.legacy_scene_utils.legacy_data as old
-from scenes.legacy_scene_utils import operators, pdiff
+from scenes.legacy_scene_utils import definitions, operators, pdiff
 from scenes.legacy_scene_utils.color_expr import SurfaceKind, translate_color_expr
 from scenes.legacy_scene_utils.issue_log import IssueLog
 from scenes.legacy_scene_utils.symbols import depends_on
@@ -27,8 +27,8 @@ from scenes.schemas.math_items import (
     ExprObj,
     FolderItem,
     FolderProperties,
-    FunctionAssignmentArray,
-    FunctionAssignmentObj,
+    FunctionArray,
+    FunctionObj,
     GridItem,
     GridProperties,
     ImplicitSurfaceItem,
@@ -228,14 +228,12 @@ class ItemMigrator:
         )
 
     def split_assignment(self, expr: str) -> tuple[str, str]:
-        lhs, *rhs_pieces = expr.split("=")
-        if not rhs_pieces:
+        """``expr`` split at its first ``=``. A definition in the right side,
+        as in ``_f(x,y)=z=3-x``, is removed in ``translate_item``."""
+        lhs, equals, rhs = expr.partition("=")
+        if not equals:
             self.log.error(f"Expected an assignment. Value: {expr}")
-        elif len(rhs_pieces) > 1:
-            # e.g. `_f(x,y)=z=3-x`: both apps evaluate the inner assignment to
-            # its value, so the expression still works.
-            self.log.warning(f"Kept an extra '=' in the right-hand side: {expr}")
-        return lhs, "=".join(rhs_pieces)
+        return lhs, rhs
 
     def assignment(self, expr: str) -> AssignmentObj:
         lhs, rhs = self.split_assignment(expr)
@@ -245,23 +243,21 @@ class ItemMigrator:
             rhs=rhs,
         )
 
-    def function_assignment(self, expr: str) -> FunctionAssignmentObj:
+    def function_assignment(self, expr: str) -> FunctionObj:
         lhs, rhs = self.split_assignment(expr)
         matches = re.search(r"([^(\n]*)\(([^)\n]*)\)", lhs)
         if matches is None:
             raise ValueError(f"Expected lhs to have form 'f(...)'. Value: {lhs}")
-        name = matches[1]
         params = matches[2].split(",")
-        return FunctionAssignmentObj(
-            type="function-assignment",
-            name=name,
+        return FunctionObj(
+            type="function",
             params=params,
             rhs=rhs,
         )
 
     def color_expr(
         self, x, kind: SurfaceKind, surface_params: list[str]
-    ) -> FunctionAssignmentObj:
+    ) -> FunctionObj:
         """math3d-react's Rainbow is a hue, so it wraps at 1; math3d-next's
         does not."""
         translated = translate_color_expr(
@@ -271,12 +267,12 @@ class ItemMigrator:
             translated.rhs = wrapped_at_one(translated.rhs)
         return translated
 
-    def domain_array(self, exprs: list[str]) -> FunctionAssignmentArray:
+    def domain_array(self, exprs: list[str]) -> FunctionArray:
         items = [self.function_assignment(expr) for expr in exprs]
-        return FunctionAssignmentArray(type="array", items=items)
+        return FunctionArray(type="array", items=items)
 
     @staticmethod
-    def sampling(x, domain: FunctionAssignmentArray) -> dict:
+    def sampling(x, domain: FunctionArray) -> dict:
         """A surface's samples and grid lines. math3d-react samples u with
         uSamples/gridU whichever range is a function; math3d-next evaluates
         the 2nd parameter first when the 1st one's range depends on it
@@ -728,6 +724,20 @@ class ItemMigrator:
         )
 
     def translate_item(self, item, item_id) -> MathItemUnion:
+        translated = self._translate_item(item, item_id)
+        # After translation, so a legacy `_f(x,y)=…` keeps its own left side.
+        properties, removed = definitions.rewrite_properties(
+            translated.properties.model_dump()
+        )
+        for key, definition in removed:
+            self.log.warning(
+                f"Removed a definition in {key}, kept its value: {definition}"
+            )
+        return translated.model_copy(
+            update={"properties": type(translated.properties)(**properties)}
+        )
+
+    def _translate_item(self, item, item_id) -> MathItemUnion:
         copy = deepcopy(item)
         item_type = copy["type"]
         del copy["type"]

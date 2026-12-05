@@ -38,9 +38,9 @@ interface ExplicitSurfacePolarProperties {
   zBias: string;
   zOrder: string;
   shaded: string; // eval to boolean;
-  expr: ParseableObjs["function-assignment"];
-  domain: ParseableArray<ParseableObjs["function-assignment"]>;
-  colorExpr: ParseableObjs["function-assignment"];
+  expr: ParseableObjs["function"];
+  domain: ParseableArray<ParseableObjs["function"]>;
+  colorExpr: ParseableObjs["function"];
   gridOpacity: string;
   gridWidth: string;
   samples1: string;
@@ -61,8 +61,7 @@ const defaultValues: ExplicitSurfacePolarProperties = {
   zOrder: "",
   shaded: "true",
   expr: {
-    type: "function-assignment",
-    name: "_f",
+    type: "function",
     params: ["r", "\\theta"],
     rhs: "\\frac{1}{4} \\cdot r^2 \\cdot \\cos(3\\theta)",
   },
@@ -70,22 +69,19 @@ const defaultValues: ExplicitSurfacePolarProperties = {
     type: "array",
     items: [
       {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["\\theta"],
         rhs: "[0, 3]",
       },
       {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["r"],
         rhs: "\\left[-\\pi, \\pi\\right]",
       },
     ],
   },
   colorExpr: {
-    type: "function-assignment",
-    name: "_f",
+    type: "function",
     params: ["x", "y", "z", "r", "\\theta"],
     rhs: DEFAULT_COLOR_RHS,
   },

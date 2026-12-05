@@ -193,14 +193,12 @@ test.each(graphicTypes)("More Settings for %s lists Color", async (type) => {
 test("Setting colorExpr for surfaces", async () => {
   const { findButton, getItem, user } = await setup(MIT.ExplicitSurface, {
     colorExpr: {
-      type: "function-assignment",
-      name: "_f",
+      type: "function",
       params: ["a", "b", "z"],
       rhs: "mod(a, 2)",
     },
     expr: {
-      type: "function-assignment",
-      name: "_f",
+      type: "function",
       params: ["a", "b"],
       rhs: "a^2 + b^2",
     },
@@ -208,14 +206,12 @@ test("Setting colorExpr for surfaces", async () => {
       type: "array",
       items: [
         {
-          type: "function-assignment",
-          name: "_f",
+          type: "function",
           params: ["b"],
           rhs: "[-2, 2]",
         },
         {
-          type: "function-assignment",
-          name: "_f",
+          type: "function",
           params: ["a"],
           rhs: "[-2, 2]",
         },

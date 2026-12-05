@@ -8,10 +8,9 @@ default_scene_data = {
             "type": "EXPLICIT_SURFACE",
             "properties": {
                 "expr": {
-                    "name": "_f",
                     "params": ["x", "y"],
                     "rhs": "1 - x^2 - y",
-                    "type": "function-assignment",
+                    "type": "function",
                 },
                 "color": "#3498db",
                 "grid1": "8",
@@ -21,14 +20,12 @@ default_scene_data = {
                     "type": "array",
                     "items": [
                         {
-                            "type": "function-assignment",
-                            "name": "_f",
+                            "type": "function",
                             "params": ["y"],
                             "rhs": "[-5, 5]",
                         },
                         {
-                            "type": "function-assignment",
-                            "name": "_f",
+                            "type": "function",
                             "params": ["x"],
                             "rhs": "[-5, 5]",
                         },
@@ -44,8 +41,7 @@ default_scene_data = {
                 "samples1": "64",
                 "samples2": "64",
                 "colorExpr": {
-                    "type": "function-assignment",
-                    "name": "_f",
+                    "type": "function",
                     "params": ["x", "y", "z"],
                     "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)",
                 },

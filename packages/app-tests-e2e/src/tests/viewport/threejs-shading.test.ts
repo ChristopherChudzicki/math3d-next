@@ -17,8 +17,7 @@ const redPlane = (camera: string) => {
   scene.camera({ position: camera, target: "[0, 0, 0]" });
   scene.folder().explicitSurface({
     expr: {
-      type: "function-assignment",
-      name: "_f",
+      type: "function",
       params: ["x", "y"],
       rhs: "0",
     },

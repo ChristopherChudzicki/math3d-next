@@ -197,8 +197,7 @@
         "start": "false",
         "end": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "f\\left(t\\right)"
         },

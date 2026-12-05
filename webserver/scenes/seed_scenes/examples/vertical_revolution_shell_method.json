@@ -234,8 +234,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r_g\\left(u,\\ v\\right)"
         },
@@ -243,22 +242,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[a,\\ b\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\ \\theta\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },
@@ -285,8 +281,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r_f\\left(u,\\ v\\right)"
         },
@@ -294,22 +289,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[a,\\ b\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\ \\theta\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },
@@ -336,8 +328,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r_I\\left(u,\\ v,\\ a\\right)"
         },
@@ -345,22 +336,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[0,\\ \\theta\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\ 1\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },
@@ -387,8 +375,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r_I\\left(u,\\ v,\\ b\\right)"
         },
@@ -396,22 +383,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[0,\\ \\theta\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\ 1\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },
@@ -438,8 +422,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r_I\\left(u,\\ v,\\ R-\\frac{dR}{2}\\right)"
         },
@@ -447,22 +430,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[0,\\ \\theta\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\ 1\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },
@@ -489,8 +469,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r_I\\left(u,\\ v,\\ R+\\frac{dR}{2}\\right)"
         },
@@ -498,22 +477,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[0,\\ \\theta\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\ 1\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },
@@ -540,8 +516,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r_f\\left(u,\\ v\\right)"
         },
@@ -549,22 +524,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[R-\\frac{dR}{2},R+\\frac{dR}{2}\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\ \\theta\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },
@@ -591,8 +563,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["u", "v"],
           "rhs": "r_g\\left(u,\\ v\\right)"
         },
@@ -600,22 +571,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["v"],
               "rhs": "\\left[R-\\frac{dR}{2},R+\\frac{dR}{2}\\right]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["u"],
               "rhs": "\\left[0,\\ \\theta\\right]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z", "u", "v"],
           "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
         },

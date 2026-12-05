@@ -17,20 +17,15 @@ import { DetailedAssignmentError } from "@math3d/parser";
 import invariant from "tiny-invariant";
 import { setupItemTest } from "@/test_util/mathItems";
 
-const func = (
-  name: string,
-  params: string[],
-  rhs: string,
-): ParseableObjs["function-assignment"] => ({
-  type: "function-assignment",
-  name,
+const func = (params: string[], rhs: string): ParseableObjs["function"] => ({
+  type: "function",
   params,
   rhs,
 });
 
 const dom = (
-  ...funcs: ParseableObjs["function-assignment"][]
-): ParseableArray<ParseableObjs["function-assignment"]> => ({
+  ...funcs: ParseableObjs["function"][]
+): ParseableArray<ParseableObjs["function"]> => ({
   type: "array",
   items: funcs,
 });
@@ -69,46 +64,34 @@ type DomFunc = (x: number) => [number, number];
 test.each([
   {
     expression: {
-      initial: func("_f", ["x", "y"], "[1+abc, 0, 0]"),
-      expectedFinal: func("_f", ["abc", "y"], "[1+abc, 0, 0]"),
+      initial: func(["x", "y"], "[1+abc, 0, 0]"),
+      expectedFinal: func(["abc", "y"], "[1+abc, 0, 0]"),
       expectedEval: (abc: number, _y: number): number[] => [1 + abc, 0, 0],
     },
     colorExpr: {
-      initial: func("_f", ["\\$x", "\\$y", "z", "x", "y"], "mod(z, 1)"),
-      expectedFinal: func("_f", ["x", "\\$y", "z", "abc", "y"], "mod(z, 1)"),
+      initial: func(["\\$x", "\\$y", "z", "x", "y"], "mod(z, 1)"),
+      expectedFinal: func(["x", "\\$y", "z", "abc", "y"], "mod(z, 1)"),
     },
     domain: {
-      initial: dom(
-        func("_f", ["y"], "[-5, 5]"),
-        func("_f", ["x"], "[-abc, abc]"),
-      ),
-      expectedFinal: dom(
-        func("_f", ["y"], "[-5, 5]"),
-        func("_f", ["abc"], "[-abc, abc]"),
-      ),
+      initial: dom(func(["y"], "[-5, 5]"), func(["x"], "[-abc, abc]")),
+      expectedFinal: dom(func(["y"], "[-5, 5]"), func(["abc"], "[-abc, abc]")),
       expectedEval: [(_x: number) => [-5, 5], (abc: number) => [-abc, abc]],
     },
     param: { name: "abc", index: 0 },
   },
   {
     expression: {
-      initial: func("_f", ["x", "y"], "[1+abc, 0, 0]"),
-      expectedFinal: func("_f", ["x", "abc"], "[1+abc, 0, 0]"),
+      initial: func(["x", "y"], "[1+abc, 0, 0]"),
+      expectedFinal: func(["x", "abc"], "[1+abc, 0, 0]"),
       expectedEval: (_x: number, abc: number) => [1 + abc, 0, 0],
     },
     colorExpr: {
-      initial: func("_f", ["\\$x", "\\$y", "z", "x", "y"], "mod(z, 1)"),
-      expectedFinal: func("_f", ["\\$x", "y", "z", "x", "abc"], "mod(z, 1)"),
+      initial: func(["\\$x", "\\$y", "z", "x", "y"], "mod(z, 1)"),
+      expectedFinal: func(["\\$x", "y", "z", "x", "abc"], "mod(z, 1)"),
     },
     domain: {
-      initial: dom(
-        func("_f", ["y"], "[-abc, abc]"),
-        func("_f", ["x"], "[-5, 5]"),
-      ),
-      expectedFinal: dom(
-        func("_f", ["abc"], "[-abc, abc]"),
-        func("_f", ["x"], "[-5, 5]"),
-      ),
+      initial: dom(func(["y"], "[-abc, abc]"), func(["x"], "[-5, 5]")),
+      expectedFinal: dom(func(["abc"], "[-abc, abc]"), func(["x"], "[-5, 5]")),
       expectedEval: [(abc: number) => [-abc, abc], () => [-5, 5]],
     },
     param: { name: "abc", index: 1 },
@@ -184,15 +167,15 @@ test("color params give way to surface params named x, y, and come back", async 
 test.each([
   {
     expression: {
-      initial: func("_f", ["x", "y"], "[1+abc, 0, 0]"),
-      expectedFinal: func("_f", ["a+b", "y"], "[1+abc, 0, 0]"),
+      initial: func(["x", "y"], "[1+abc, 0, 0]"),
+      expectedFinal: func(["a+b", "y"], "[1+abc, 0, 0]"),
     },
     param: { name: "a+b", index: 0 },
   },
   {
     expression: {
-      initial: func("_f", ["x", "y"], "[1+abc, 0, 0]"),
-      expectedFinal: func("_f", ["x", "a+b"], "[1+abc, 0, 0]"),
+      initial: func(["x", "y"], "[1+abc, 0, 0]"),
+      expectedFinal: func(["x", "a+b"], "[1+abc, 0, 0]"),
     },
     param: { name: "a+b", index: 1 },
   },
@@ -228,10 +211,9 @@ test.each([{ paramIndex: 0 }, { paramIndex: 1 }])(
   async ({ paramIndex }) => {
     const { form } = await setupItemTest(MIT.ParametricSurface, {
       expr: {
-        name: "_f",
         params: ["x", "y"],
         rhs: "[x, y, 0]",
-        type: "function-assignment",
+        type: "function",
       },
     });
 
@@ -288,13 +270,13 @@ test.each([
     domain: {
       initial: dom(
         //
-        func("_f", ["y"], "[-5, 5]"),
-        func("_f", ["x"], "[-x, x]"),
+        func(["y"], "[-5, 5]"),
+        func(["x"], "[-x, x]"),
       ),
       expectedFinal: dom(
         //
-        func("_f", ["y"], "[-2, 2]"),
-        func("_f", ["x"], "[-x, x]"),
+        func(["y"], "[-2, 2]"),
+        func(["x"], "[-x, x]"),
       ),
       expectedEval: [
         //
@@ -308,13 +290,13 @@ test.each([
     domain: {
       initial: dom(
         //
-        func("_f", ["y"], "[-5, 5]"),
-        func("_f", ["x"], "[-x, x]"),
+        func(["y"], "[-5, 5]"),
+        func(["x"], "[-x, x]"),
       ),
       expectedFinal: dom(
         //
-        func("_f", ["y"], "[-5, 5]"),
-        func("_f", ["x"], "[-x^2, x^2]"),
+        func(["y"], "[-5, 5]"),
+        func(["x"], "[-x^2, x^2]"),
       ),
       expectedEval: [
         (_y: number) => [-5, 5],
@@ -381,8 +363,8 @@ test.each([
   {
     domainInitial: dom(
       //
-      func("_f", ["y"], "[-5, 5] + "),
-      func("_f", ["x"], "[-x, x]"),
+      func(["y"], "[-5, 5] + "),
+      func(["x"], "[-x, x]"),
     ),
     errIndices: [0],
     errClass: AggregateError,
@@ -399,8 +381,8 @@ test.each([
   {
     domainInitial: dom(
       //
-      func("_f", ["y"], "[0, a + b]"),
-      func("_f", ["x"], "[0, x]"),
+      func(["y"], "[0, a + b]"),
+      func(["x"], "[0, x]"),
     ),
     errIndices: [0],
     errClass: AggregateError,
@@ -415,8 +397,8 @@ test.each([
   {
     domainInitial: dom(
       //
-      func("_f", ["y"], "[0, y]"),
-      func("_f", ["x"], "[0, x]"),
+      func(["y"], "[0, y]"),
+      func(["x"], "[0, x]"),
     ),
     errIndices: [0, 1],
     errClass: Error,

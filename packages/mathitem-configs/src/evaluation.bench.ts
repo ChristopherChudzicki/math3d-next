@@ -14,12 +14,7 @@ import { validators } from "@math3d/validators";
 type Scope = Map<string, unknown>;
 
 const define = (scope: Scope, name: string, params: string[], rhs: string) => {
-  const node = latexParser.parse({
-    type: "function-assignment",
-    name,
-    params,
-    rhs,
-  });
+  const node = latexParser.parse({ type: "function", params, rhs });
   scope.set(name, node.evaluate(new Map(scope)));
 };
 
@@ -32,8 +27,7 @@ const makeScope = (): Scope => {
 const scalarField = (scope: Scope, rhs: string) =>
   latexParser
     .parse({
-      type: "function-assignment",
-      name: "_f",
+      type: "function",
       params: ["x", "y", "z"],
       rhs,
       validate: validators.realFunc[3][1],
@@ -70,8 +64,7 @@ const SURFACE_SAMPLES = 256;
 const surface = (rhs: string) => {
   const f = latexParser
     .parse({
-      type: "function-assignment",
-      name: "_f",
+      type: "function",
       params: ["u", "v"],
       rhs,
       validate: validators.realFunc[2][3],

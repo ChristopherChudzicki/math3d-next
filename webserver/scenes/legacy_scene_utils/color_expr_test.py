@@ -5,7 +5,7 @@ from scenes.legacy_scene_utils.color_expr import (
     rewrite_color_body,
     translate_color_expr,
 )
-from scenes.schemas.math_items import FunctionAssignmentObj
+from scenes.schemas.math_items import FunctionObj
 
 
 def rescaled(axis: str, arg: str) -> str:
@@ -53,9 +53,8 @@ def test_color_params(kind, surface_params, body, expected):
 
 
 def test_explicit_surface_rescales_its_own_params():
-    legacy = FunctionAssignmentObj(
-        type="function-assignment",
-        name="_f",
+    legacy = FunctionObj(
+        type="function",
         params=["X", "Y", "Z", "s", "t"],
         rhs="X+Y",
     )

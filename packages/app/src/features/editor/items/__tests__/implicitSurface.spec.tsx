@@ -22,28 +22,24 @@ const getParamNameInputs = (): HTMLTextAreaElement[] => {
 test("Updating parameter names updates the lhs and rhs appropriately", async () => {
   const lhs = {
     initial: {
-      type: "function-assignment" as const,
-      name: "_f",
+      type: "function" as const,
       params: ["x", "y", "z"],
       rhs: "x + y + z",
     },
     final: {
-      type: "function-assignment" as const,
-      name: "_f",
+      type: "function" as const,
       params: ["a1", "y", "z"],
       rhs: "x + y + z",
     },
   };
   const rhs = {
     initial: {
-      type: "function-assignment" as const,
-      name: "_f",
+      type: "function" as const,
       params: ["x", "y", "z"],
       rhs: "x * y * z",
     },
     final: {
-      type: "function-assignment" as const,
-      name: "_f",
+      type: "function" as const,
       params: ["a1", "y", "z"],
       rhs: "x * y * z",
     },
@@ -87,15 +83,13 @@ test.each([{ name: "lhs" as const }, { name: "rhs" as const }])(
   "Updating parameter names updates the lhs and rhs appropriately",
   async ({ name }) => {
     const initial = {
-      type: "function-assignment" as const,
-      name: "_f",
+      type: "function" as const,
       params: ["x", "y", "z"],
       rhs: "x + y + z",
     };
     const initialDisplay = "x + y + z";
     const final = {
-      type: "function-assignment" as const,
-      name: "_f",
+      type: "function" as const,
       params: ["x", "y", "z"],
       rhs: "x + y + z^2",
     };

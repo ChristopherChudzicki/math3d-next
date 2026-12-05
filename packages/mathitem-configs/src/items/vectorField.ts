@@ -42,7 +42,7 @@ interface VectorFieldProperties {
   start: string; // eval to boolean;
   end: string; // eval to boolean;
   domain: ParseableArray<ParseableObjs["expr"]>;
-  expr: ParseableObjs["function-assignment"];
+  expr: ParseableObjs["function"];
   samples1: string;
   samples2: string;
   samples3: string;
@@ -81,8 +81,7 @@ const defaultValues: VectorFieldProperties = {
     ],
   },
   expr: {
-    type: "function-assignment",
-    name: "_f",
+    type: "function",
     params: ["x", "y", "z"],
     rhs: "\\frac{\\left[y, -x, 0\\right]}{\\sqrt(x^2 + y^2)}",
   },

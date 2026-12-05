@@ -21,8 +21,7 @@ test("an explicit surface maps (U, V) onto its domain and colors by the raw x, y
     {
       color: "rainbow",
       expr: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y"],
         rhs: "x+y",
       },
@@ -31,22 +30,19 @@ test("an explicit surface maps (U, V) onto its domain and colors by the raw x, y
         type: "array",
         items: [
           {
-            type: "function-assignment",
-            name: "_f",
+            type: "function",
             params: ["y"],
             rhs: "[0, 2]",
           },
           {
-            type: "function-assignment",
-            name: "_f",
+            type: "function",
             params: ["x"],
             rhs: "[0, x]",
           },
         ],
       },
       colorExpr: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y", "z"],
         rhs: "\\frac{x+y}{4}",
       },
@@ -97,14 +93,12 @@ test("positions gives position's points where one range depends on the other par
         type: "array",
         items: [
           {
-            type: "function-assignment",
-            name: "_f",
+            type: "function",
             params: ["y"],
             rhs: "[0, 2]",
           },
           {
-            type: "function-assignment",
-            name: "_f",
+            type: "function",
             params: ["x"],
             rhs: "[0, x]",
           },
@@ -122,8 +116,7 @@ test("a surface whose function has no batched form has no positions", () => {
   scene.folder().explicitSurface(
     {
       expr: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y"],
         rhs: "\\left[x,y\\right]\\cdot\\left[x,y\\right]",
       },
@@ -141,8 +134,7 @@ test("colorAt colors the point it is given, not the position at its parameters",
     {
       color: "rainbow",
       colorExpr: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y", "z"],
         rhs: "z",
       },
@@ -197,14 +189,12 @@ test("the spec's position function is new only when a variable the position uses
     {
       color: "rainbow",
       expr: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y"],
         rhs: "b",
       },
       colorExpr: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y", "z"],
         rhs: "a",
       },
@@ -237,8 +227,7 @@ test("the spec's position function is new only when a variable the position uses
 
 describe("mapColor", () => {
   const colorExpr = (rhs: string) => ({
-    type: "function-assignment" as const,
-    name: "_f",
+    type: "function" as const,
     params: ["x", "y", "z"],
     rhs,
   });
@@ -249,8 +238,7 @@ describe("mapColor", () => {
       {
         color: "rainbow",
         colorExpr: {
-          type: "function-assignment",
-          name: "_f",
+          type: "function",
           params: ["x", "y", "z", "u", "v"],
           rhs: "mod(u, 1)",
         },

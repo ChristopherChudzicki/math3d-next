@@ -49,8 +49,7 @@ describe("evaluateScene", () => {
         }),
         make(MathItemType.ParametricCurve, "c", {
           expr: {
-            type: "function-assignment",
-            name: "_f",
+            type: "function",
             params: ["t"],
             rhs: "\\left[t,\\operatorname{diff}(h)(t),0\\right]",
           },
@@ -129,7 +128,7 @@ describe("evaluateScene's surface colors", () => {
           axis(n, b),
         ),
         make(type, "s", {
-          colorExpr: { type: "function-assignment", name: "_f", params, rhs },
+          colorExpr: { type: "function", params, rhs },
         }),
       ],
     }).s.colorExpr;
@@ -182,8 +181,7 @@ describe("evaluateScene's surface colors", () => {
           make(MathItemType.ParametricSurface, "s", {
             color: "rainbow",
             colorExpr: {
-              type: "function-assignment",
-              name: "_f",
+              type: "function",
               params: ["x", "y", "z", "u", "v"],
               rhs,
             },

@@ -303,11 +303,11 @@ export interface components {
       calculatedVisibility: string;
       /** Color */
       color: string;
-      colorExpr: components["schemas"]["FunctionAssignmentObj"];
+      colorExpr: components["schemas"]["FunctionObj"];
       /** Description */
       description: string;
-      domain: components["schemas"]["FunctionAssignmentArray"];
-      expr: components["schemas"]["FunctionAssignmentObj"];
+      domain: components["schemas"]["FunctionArray"];
+      expr: components["schemas"]["FunctionObj"];
       /** Grid1 */
       grid1: string;
       /** Grid2 */
@@ -341,11 +341,11 @@ export interface components {
       calculatedVisibility: string;
       /** Color */
       color: string;
-      colorExpr: components["schemas"]["FunctionAssignmentObj"];
+      colorExpr: components["schemas"]["FunctionObj"];
       /** Description */
       description: string;
-      domain: components["schemas"]["FunctionAssignmentArray"];
-      expr: components["schemas"]["FunctionAssignmentObj"];
+      domain: components["schemas"]["FunctionArray"];
+      expr: components["schemas"]["FunctionObj"];
       /** Grid1 */
       grid1: string;
       /** Grid2 */
@@ -411,20 +411,18 @@ export interface components {
       /** Iscollapsed */
       isCollapsed: string;
     };
-    /** FunctionAssignmentArray */
-    FunctionAssignmentArray: {
+    /** FunctionArray */
+    FunctionArray: {
       /** Items */
-      items: components["schemas"]["FunctionAssignmentObj"][];
+      items: components["schemas"]["FunctionObj"][];
       /**
        * Type
        * @constant
        */
       type: "array";
     };
-    /** FunctionAssignmentObj */
-    FunctionAssignmentObj: {
-      /** Name */
-      name: string;
+    /** FunctionObj */
+    FunctionObj: {
       /** Params */
       params: string[];
       /** Rhs */
@@ -433,7 +431,7 @@ export interface components {
        * Type
        * @constant
        */
-      type: "function-assignment";
+      type: "function";
     };
     /** GridItem */
     GridItem: {
@@ -498,10 +496,10 @@ export interface components {
       /** Description */
       description: string;
       domain: components["schemas"]["ExprArray"];
-      lhs: components["schemas"]["FunctionAssignmentObj"];
+      lhs: components["schemas"]["FunctionObj"];
       /** Opacity */
       opacity: string;
-      rhs: components["schemas"]["FunctionAssignmentObj"];
+      rhs: components["schemas"]["FunctionObj"];
       /** Samples */
       samples: string;
       /** Shaded */
@@ -658,7 +656,7 @@ export interface components {
       domain: components["schemas"]["ExprArray"];
       /** End */
       end: string;
-      expr: components["schemas"]["FunctionAssignmentObj"];
+      expr: components["schemas"]["FunctionObj"];
       /** Opacity */
       opacity: string;
       /** Samples1 */
@@ -697,11 +695,11 @@ export interface components {
       calculatedVisibility: string;
       /** Color */
       color: string;
-      colorExpr: components["schemas"]["FunctionAssignmentObj"];
+      colorExpr: components["schemas"]["FunctionObj"];
       /** Description */
       description: string;
-      domain: components["schemas"]["FunctionAssignmentArray"];
-      expr: components["schemas"]["FunctionAssignmentObj"];
+      domain: components["schemas"]["FunctionArray"];
+      expr: components["schemas"]["FunctionObj"];
       /** Grid1 */
       grid1: string;
       /** Grid2 */
@@ -924,7 +922,7 @@ export interface components {
       domain: components["schemas"]["ExprArray"];
       /** End */
       end: string;
-      expr: components["schemas"]["FunctionAssignmentObj"];
+      expr: components["schemas"]["FunctionObj"];
       /** Opacity */
       opacity: string;
       /** Samples1 */

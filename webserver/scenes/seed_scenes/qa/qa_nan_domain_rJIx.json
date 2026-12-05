@@ -194,8 +194,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y"],
           "rhs": "\\sqrt(x)"
         },
@@ -203,22 +202,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["y"],
               "rhs": "[-2, 2]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["x"],
               "rhs": "[-2, 2]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
         },
@@ -248,8 +244,7 @@
         "start": "false",
         "end": "false",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["t"],
           "rhs": "\\left[t, 1/t, 0\\right]"
         },
@@ -280,8 +275,7 @@
         "zOrder": "",
         "shaded": "true",
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y"],
           "rhs": "\\log(x+y)"
         },
@@ -289,22 +283,19 @@
           "type": "array",
           "items": [
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["y"],
               "rhs": "[-2, 2]"
             },
             {
-              "type": "function-assignment",
-              "name": "_f",
+              "type": "function",
               "params": ["x"],
               "rhs": "[-2, 2]"
             }
           ]
         },
         "colorExpr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
         },

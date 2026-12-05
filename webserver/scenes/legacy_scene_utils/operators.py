@@ -14,10 +14,13 @@ brackets. ``\\left|…\\right|`` is a bracket, not an operator.
 """
 
 import re
-from dataclasses import dataclass
 from functools import reduce
 
-from scenes.legacy_scene_utils.latex_tokens import NAME, SPACE, TOKEN
+from scenes.legacy_scene_utils.latex_tokens import NAME, TOKEN
+from scenes.legacy_scene_utils.latex_tokens import Group as _Group
+from scenes.legacy_scene_utils.latex_tokens import Node as _Node
+from scenes.legacy_scene_utils.latex_tokens import text as _text
+from scenes.legacy_scene_utils.latex_tokens import trim as _trim
 
 _DOT, _CROSS = "|", "\\&"
 
@@ -31,20 +34,6 @@ _CALLEE = re.compile(rf"\\operatorname\{{[A-Za-z]+\}}|{NAME.pattern}")
 _CALL_OPEN = frozenset({"\\left(", "\\left[", "(", "["})
 
 
-@dataclass(frozen=True)
-class _Group:
-    open: str
-    # Already rewritten, brackets included.
-    text: str
-
-
-type _Node = _Group | str
-
-
-def _text(nodes: list[_Node]) -> str:
-    return "".join(n if isinstance(n, str) else n.text for n in nodes)
-
-
 def _split(nodes: list[_Node], operator: str) -> list[list[_Node]]:
     pieces: list[list[_Node]] = [[]]
     for node in nodes:
@@ -53,15 +42,6 @@ def _split(nodes: list[_Node], operator: str) -> list[list[_Node]]:
         else:
             pieces[-1].append(node)
     return pieces
-
-
-def _trim(nodes: list[_Node]) -> list[_Node]:
-    start, end = 0, len(nodes)
-    while start < end and not SPACE.sub("", _text(nodes[start : start + 1])):
-        start += 1
-    while end > start and not SPACE.sub("", _text(nodes[end - 1 : end])):
-        end -= 1
-    return nodes[start:end]
 
 
 def _is_atom(nodes: list[_Node]) -> bool:

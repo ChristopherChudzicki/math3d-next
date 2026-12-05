@@ -129,6 +129,7 @@ def test_editor_mismatch_does_not_affect_render_clean():
             "pdiff_rewrite",
         ),
         ("u|v", "u\\cdot v", "operator_rewrite"),
+        ("z=x^2", "x^2", "definition_rewrite"),
         ("u|v", "u\\cdot\\ v", "operator_rewrite+latex_whitespace"),
         (
             "\\operatorname{pdiff}\\left(f,x,1\\right)|v",

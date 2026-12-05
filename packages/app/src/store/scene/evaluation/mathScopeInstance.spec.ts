@@ -40,8 +40,7 @@ describe("makeMathScope", () => {
   });
 
   const itemFunction = (rhs: string) => ({
-    type: "function-assignment" as const,
-    name: "_f",
+    type: "function" as const,
     params: ["x", "y"],
     rhs,
   });

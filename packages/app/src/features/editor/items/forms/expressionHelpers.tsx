@@ -48,9 +48,7 @@ const ParameterForm: React.FC<ParameterFormProps> = (props) => {
 
 type HasDomain = {
   properties: {
-    domain: ParseableArray<
-      ParseableObjs["function-assignment"] | ParseableObjs["expr"]
-    >;
+    domain: ParseableArray<ParseableObjs["function"] | ParseableObjs["expr"]>;
   };
 };
 
@@ -67,9 +65,7 @@ const DomainForm: React.FC<DomainFormProps> = ({
   const { domain } = item.properties;
 
   invariant(
-    domain.items.every(
-      (x) => x.type === "expr" || x.type === "function-assignment",
-    ),
+    domain.items.every((x) => x.type === "expr" || x.type === "function"),
     "Domain must be a list of expressions or function assignments",
   );
 
@@ -80,7 +76,7 @@ const DomainForm: React.FC<DomainFormProps> = ({
       const f: OnWidgetChange<string> = (e) => {
         const event = { ...e, name: "domain" };
         const subpath =
-          paramDomain.type === "function-assignment"
+          paramDomain.type === "function"
             ? `items/${i}/rhs`
             : `items/${i}/expr`;
         patchProperty(event, subpath);
@@ -133,7 +129,7 @@ const DomainForm: React.FC<DomainFormProps> = ({
                 name={`${ordinal(i + 1)}-parameter-value`}
                 error={getDomainIndexRhsError(domainError, i)}
                 value={
-                  paramDomain.type === "function-assignment"
+                  paramDomain.type === "function"
                     ? paramDomain.rhs
                     : paramDomain.expr
                 }
@@ -151,7 +147,7 @@ type ExpressionProps = {
   /**
    * An array of assignments.
    */
-  assignments: ParseableObjs["function-assignment"][];
+  assignments: ParseableObjs["function"][];
   /**
    * Arrays of widget change handlers.
    *  - One `rhs` handler for each expression name
@@ -199,15 +195,12 @@ const useExpressionsAndParameters = (
 ): ExpressionProps => {
   const onWidgetChange = useOnWidgetChange(item);
 
-  const assignments: ParseableObjs["function-assignment"][] = useMemo(
+  const assignments: ParseableObjs["function"][] = useMemo(
     () =>
       exprNames.map((name) => {
         // @ts-expect-error TODO: Resolve this.
         const expr = item.properties[name];
-        invariant(
-          expr.type === "function-assignment",
-          "Expected type: function-assignment",
-        );
+        invariant(expr.type === "function", "Expected type: function");
         return expr;
       }),
     [exprNames, item.properties],
@@ -215,8 +208,8 @@ const useExpressionsAndParameters = (
   const { domain } = item.properties;
 
   const updateExpr = useCallback(
-    (newAssignment: ParseableObjs["function-assignment"], propName: string) => {
-      const event: WidgetChangeEvent<ParseableObjs["function-assignment"]> = {
+    (newAssignment: ParseableObjs["function"], propName: string) => {
+      const event: WidgetChangeEvent<ParseableObjs["function"]> = {
         name: propName,
         value: newAssignment,
       };
@@ -234,8 +227,7 @@ const useExpressionsAndParameters = (
             return pd.type === "expr"
               ? pd
               : {
-                  type: "function-assignment",
-                  name: "_f",
+                  type: "function",
                   params: newParameters
                     .filter((p, k) => k !== i)
                     // if a param is missing, we still want the function to have

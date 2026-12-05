@@ -15,15 +15,38 @@ const sameKeys = (a: object, b: object) => {
   );
 };
 
+/**
+ * Whether `value` is stored like `like`: the same JSON type; for an object,
+ * the same keys, each value stored like `like`'s; for an array, each item
+ * stored like `like[0]` (any array when `like` is empty).
+ */
+const sameShape = (value: unknown, like: unknown): boolean => {
+  if (Array.isArray(like)) {
+    return (
+      Array.isArray(value) &&
+      (like.length === 0 || value.every((v) => sameShape(v, like[0])))
+    );
+  }
+  if (typeof like !== "object" || like === null) {
+    return typeof value === typeof like;
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    sameKeys(record, like) &&
+    Object.entries(like).every(([key, l]) => sameShape(record[key], l))
+  );
+};
+
 const hasSceneShape = ({ items, itemOrder }: StoredContent): boolean => {
   const byId = new Map(items.map((item) => [item.id, item]));
   const itemsOk = items.every((item) => {
     const config = mathItemConfigs[item.type as MathItemType];
     return (
       config !== undefined &&
-      typeof item.properties === "object" &&
-      item.properties !== null &&
-      sameKeys(item.properties, config.make(item.id).properties)
+      sameShape(item.properties, config.make(item.id).properties)
     );
   });
   if (!itemsOk) return false;
@@ -40,9 +63,9 @@ const hasSceneShape = ({ items, itemOrder }: StoredContent): boolean => {
 };
 
 /**
- * Whether stored content matches today's item configs exactly and has a
- * well-formed order. Drafts aren't migrated when configs change, so one written
- * before such a change fails this.
+ * Whether stored content matches today's item configs, down to the shape of
+ * each property's value, and has a well-formed order. Drafts aren't migrated
+ * when configs change, so one written before such a change fails this.
  */
 const isRestorable = (content: StoredContent): boolean => {
   try {

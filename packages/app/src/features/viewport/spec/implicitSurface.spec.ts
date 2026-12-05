@@ -41,8 +41,7 @@ test("a surface whose equation uses vectors has no `values`", () => {
   scene.folder().implicitSurface(
     {
       lhs: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y", "z"],
         rhs: "\\left[x,y,z\\right]\\cdot\\left[x,y,z\\right]",
       },
@@ -59,8 +58,7 @@ test("`values` declines where a side of the equation isn't a number", () => {
   scene.folder().implicitSurface(
     {
       lhs: {
-        type: "function-assignment",
-        name: "_f",
+        type: "function",
         params: ["x", "y", "z"],
         rhs: "\\sqrt{x}",
       },

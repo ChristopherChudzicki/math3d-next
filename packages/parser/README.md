@@ -16,12 +16,12 @@ node.evaluate(new Map([["a", 4]])); // 3
 
 `parse` takes a string or one of four objects:
 
-| Shape                 | Example                                                                       | What it is                                                                                                                                        |
-| --------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `expr`, or a string   | `{ type: "expr", expr: "a+1" }`                                               | A value. It defines nothing.                                                                                                                      |
-| `assignment`          | `{ type: "assignment", lhs: "f(x)", rhs: "x^2" }`                             | A definition: `lhs` is a name, or a name with parameters.                                                                                         |
-| `function-assignment` | `{ type: "function-assignment", name: "_f", params: ["x", "y"], rhs: "x+y" }` | An _item function_: the function a surface, curve or vector field draws, or that colors it. It defines no name, and the stored `name` is ignored. |
-| `array`               | `{ type: "array", items: ["-5", "5"] }`                                       | Several shapes other than `assignment`, evaluated as one expression, such as a slider's range.                                                    |
+| Shape               | Example                                                | What it is                                                                                                                                       |
+| ------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `expr`, or a string | `{ type: "expr", expr: "a+1" }`                        | A value. It defines nothing.                                                                                                                     |
+| `assignment`        | `{ type: "assignment", lhs: "f(x)", rhs: "x^2" }`      | A definition: `lhs` is a name, or a name with parameters.                                                                                        |
+| `function`          | `{ type: "function", params: ["x", "y"], rhs: "x+y" }` | An _item function_: the function a surface, curve or vector field draws, colors it with, or bounds one surface parameter by. It defines no name. |
+| `array`             | `{ type: "array", items: ["-5", "5"] }`                | Several shapes other than `assignment`, evaluated as one expression, such as a slider's range.                                                   |
 
 Each shape may also carry `validate`, a validator for the result such as "must be a 3D vector". It is not stored: the app attaches it from the item's config in `@math3d/mathitem-configs`.
 

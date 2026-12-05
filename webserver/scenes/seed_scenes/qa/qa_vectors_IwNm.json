@@ -283,8 +283,7 @@
           ]
         },
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "\\left[1, 0, 0\\right]"
         },
@@ -329,8 +328,7 @@
           ]
         },
         "expr": {
-          "type": "function-assignment",
-          "name": "_f",
+          "type": "function",
           "params": ["x", "y", "z"],
           "rhs": "\\frac{\\left[y, -x, 0\\right]}{\\sqrt(x^2 + y^2)+0.1}"
         },

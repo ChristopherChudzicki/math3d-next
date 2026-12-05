@@ -201,7 +201,7 @@ class MathJsParser implements IMathJsParser {
     params,
     rhs,
     validate,
-  }: Omit<ValidatedParseableObjs["function-assignment"], "type">): readonly [
+  }: Omit<ValidatedParseableObjs["function"], "type">): readonly [
     AnonMathNode,
     mjs.MathNode,
   ] => {
@@ -248,7 +248,7 @@ class MathJsParser implements IMathJsParser {
     if (parseableObj.type === "assignment") {
       return this.parseAssignment(parseableObj);
     }
-    if (parseableObj.type === "function-assignment") {
+    if (parseableObj.type === "function") {
       return this.parseItemFunction(parseableObj);
     }
     if (parseableObj.type === "array") {

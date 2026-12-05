@@ -45,10 +45,9 @@ const camera: Vec = [
   CAM_Z,
 ];
 
-/** A parseable LaTeX function-assignment, mirroring the item-config defaults. */
+/** A parseable LaTeX function, mirroring the item-config defaults. */
 const fn = (params: string[], rhs: string) => ({
-  type: "function-assignment" as const,
-  name: "_f",
+  type: "function" as const,
   params,
   rhs,
 });

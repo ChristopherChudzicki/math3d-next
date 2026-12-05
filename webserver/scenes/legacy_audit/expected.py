@@ -181,9 +181,10 @@ def _parse_func_assignment(text: Any) -> tuple[str, list[str], str] | None:
     math3d-react stores these fields as the MathInput prefix plus the user's
     LaTeX (react:containers/MathObjects/containers/MathInput/components/MathInput.js:121),
     and evaluates the whole string as a mathjs FunctionAssignmentNode
-    (react:utils/mathParsing/MathExpression.js). next stores the same pieces
-    as a function-assignment object (next:parser/src/interfaces.ts:29-34) and
-    rebuilds ``name(params)=rhs`` (next:parser/src/MathJsParser.ts:119-130).
+    (react:utils/mathParsing/MathExpression.js). next stores the params and
+    rhs as a function object (next:parser/src/interfaces.ts:29-33) and
+    rebuilds ``$$f(params)=rhs`` (next:parser/src/MathJsParser.ts,
+    parseItemFunction).
     """
     if not isinstance(text, str):
         return None
@@ -287,9 +288,8 @@ class _Out:
                 source,
             )
             return
-        name, params, rhs = parsed
-        self.add(f"{path}.type", "function-assignment", severity, "constant")
-        self.add(f"{path}.name", name, severity, source)
+        _, params, rhs = parsed
+        self.add(f"{path}.type", "function", severity, "constant")
         for i, param in enumerate(params):
             self.add(f"{path}.params.{i}", param, severity, source)
         self.add(f"{path}.rhs", rhs, severity, source)
@@ -731,11 +731,10 @@ def _range_function(
         return None
     parsed = _parse_func_assignment(text)
     if parsed is not None and len(parsed[1]) == 1:
-        name, (param,), rhs = parsed
+        _, (param,), rhs = parsed
     else:
-        name, param, rhs = "_f", default_param, text
-    out.add(f"{path}.type", "function-assignment", "render", "constant")
-    out.add(f"{path}.name", name, "render", source)
+        param, rhs = default_param, text
+    out.add(f"{path}.type", "function", "render", "constant")
     out.add(f"{path}.params.0", param, "render", source)
     out.add(f"{path}.rhs", rhs, "render", source)
     return param, rhs
@@ -757,7 +756,7 @@ def _color_expr(out: _Out, item: dict, explicit: bool) -> None:
     if color is None or expr is None:
         out.func_assignment("colorExpr", item.get("colorExpr"), "colorExpr")
         return
-    name, _, body = color
+    _, _, body = color
     surface_params = expr[1]
     coordinates = ["z"] if explicit else ["x", "y", "z"]
     slots = {
@@ -781,8 +780,7 @@ def _color_expr(out: _Out, item: dict, explicit: bool) -> None:
         # Braces keep an exponent grouped for display: Y^{rescale_z(z)}.
         return "{" + call + "}" if body[: match.start()].endswith("^") else call
 
-    out.add("colorExpr.type", "function-assignment", "render", "constant")
-    out.add("colorExpr.name", name, "render", "colorExpr")
+    out.add("colorExpr.type", "function", "render", "constant")
     for i, param in enumerate(params):
         out.add(f"colorExpr.params.{i}", param, "render", "colorExpr")
     rhs = _NORMALIZED_COORDINATE.sub(rescaled, body)
@@ -963,7 +961,7 @@ _LINE_COVERAGE = {
 _SURFACE_COVERAGE = {
     **_UNIVERSAL_COVERAGE,
     "shaded": 'shaded (bool -> "true"/"false")',
-    "expr": "expr: `_f(p1,p2)=rhs` -> function-assignment {name, params, rhs}",
+    "expr": "expr: `_f(p1,p2)=rhs` -> function {params, rhs}",
     "rangeU": "domain.items.0: function of the 2nd parameter (prefix `_f(p2)=` split off if present)",
     "rangeV": "domain.items.1: function of the 1st parameter (prefix `_f(p1)=` split off if present)",
     "colorExpr": "colorExpr: `_f(X,Y,Z,p1,p2)=rhs` -> `x,y,z,p1,p2` (explicit `p1,p2,z`), X -> rescale_x(x) etc.; a Rainbow rhs not blank and not wholly `mod(g, 1)` -> `mod(rhs, 1)`",
@@ -1059,7 +1057,7 @@ COVERAGE: dict[str, dict[str, str]] = {
     "PARAMETRIC_CURVE": {
         **_UNIVERSAL_COVERAGE,
         **_LINE_COVERAGE,
-        "expr": "expr: `_f(t)=rhs` -> function-assignment",
+        "expr": "expr: `_f(t)=rhs` -> function",
         "range": "domain.items.0.expr (identity)",
         "samples": "samples1 (identity); a literal above 16384 -> 16384",
     },
@@ -1070,15 +1068,15 @@ COVERAGE: dict[str, dict[str, str]] = {
         **_UNIVERSAL_COVERAGE,
         **_VOLUME_RANGES,
         "shaded": 'shaded (bool -> "true"/"false")',
-        "lhs": "lhs: `_f(x,y,z)=rhs` -> function-assignment",
-        "rhs": "rhs: `_f(x,y,z)=rhs` -> function-assignment",
+        "lhs": "lhs: `_f(x,y,z)=rhs` -> function",
+        "rhs": "rhs: `_f(x,y,z)=rhs` -> function",
         "samples": "samples (identity); a literal above 192 -> 192",
     },
     "VECTOR_FIELD": {
         **_UNIVERSAL_COVERAGE,
         **_LINE_COVERAGE,
         **_VOLUME_RANGES,
-        "expr": "expr: `_f(x,y,z)=rhs` -> function-assignment",
+        "expr": "expr: `_f(x,y,z)=rhs` -> function",
         "samples": "samples1/samples2/samples3: components of the literal 3-vector; a component above 128 -> 128",
         "scale": "scale (identity)",
     },
