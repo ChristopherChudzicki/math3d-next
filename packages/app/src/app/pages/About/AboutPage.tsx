@@ -18,7 +18,7 @@ const AboutContent: React.FC<{ children?: React.ReactNode }> = ({
     <Dialog.Body className={styles.body}>
       <p>
         An interactive 3D graphing calculator in your browser. Draw, animate,
-        and share surfaces, curves, points, lines, and vectors.
+        and share.
       </p>
       <p>
         Found a bug or have an idea?{" "}
