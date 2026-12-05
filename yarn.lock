@@ -3098,16 +3098,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/router-cli@npm:^1.168.0":
-  version: 1.168.0
-  resolution: "@tanstack/router-cli@npm:1.168.0"
+"@tanstack/router-cli@npm:^1.168.1":
+  version: 1.168.1
+  resolution: "@tanstack/router-cli@npm:1.168.1"
   dependencies:
-    "@tanstack/router-generator": "npm:1.168.0"
+    "@tanstack/router-generator": "npm:1.169.0"
     cac: "npm:^7.1.0"
     chokidar: "npm:^5.0.0"
   bin:
     tsr: bin/tsr.cjs
-  checksum: 10/3a6310fba569d560dc6e749f45c178a77d2fc41968024c955321428308e9a43b6f31d38067a96d4104004b148d008a379f2de90f5569572c35c058662cca9e59
+  checksum: 10/95c62daaa6978e0e93a5cb809419ec0cdcb1ce589094b69ba7c9f8b29fb6471704e7d4c3309ab62f86ec40c8cccbb6c3090598c6424da00ed1b8aeab57051252
   languageName: node
   linkType: hard
 
@@ -3123,9 +3123,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/router-generator@npm:1.168.0":
-  version: 1.168.0
-  resolution: "@tanstack/router-generator@npm:1.168.0"
+"@tanstack/router-generator@npm:1.169.0":
+  version: 1.169.0
+  resolution: "@tanstack/router-generator@npm:1.169.0"
   dependencies:
     "@babel/types": "npm:^7.29.8"
     "@tanstack/router-core": "npm:1.171.39"
@@ -3135,19 +3135,19 @@ __metadata:
     magic-string: "npm:^0.30.21"
     prettier: "npm:^3.9.6"
     zod: "npm:^4.5.4"
-  checksum: 10/328a97e18326a1fc7081a2f7821744feeffb2fb2b6a1b28149bfe85057d85b18fdf9c5f15a42de3a8cde18d459436cf626925f070427505c0742855e807c866f
+  checksum: 10/5b89950456a60bbd3f1a525fe1baed2e7a0b084a07d1305de5170a41f80830805e4d63c30ed27d9ba5e3c129dfe6375cf9690815e67d92f853e7ded22bf3aafe
   languageName: node
   linkType: hard
 
-"@tanstack/router-plugin@npm:^1.169.0":
-  version: 1.169.0
-  resolution: "@tanstack/router-plugin@npm:1.169.0"
+"@tanstack/router-plugin@npm:^1.170.0":
+  version: 1.170.0
+  resolution: "@tanstack/router-plugin@npm:1.170.0"
   dependencies:
     "@babel/core": "npm:^7.29.7"
     "@babel/template": "npm:^7.29.7"
     "@babel/types": "npm:^7.29.8"
     "@tanstack/router-core": "npm:1.171.39"
-    "@tanstack/router-generator": "npm:1.168.0"
+    "@tanstack/router-generator": "npm:1.169.0"
     "@tanstack/router-utils": "npm:1.163.0"
     chokidar: "npm:^5.0.0"
     unplugin: "npm:^3.5.0"
@@ -3169,7 +3169,7 @@ __metadata:
       optional: true
     webpack:
       optional: true
-  checksum: 10/a0bdc1b776483f845c63ab3fde42d62c4de3084b1071469b7b62bb6b08a6d9090decb2110bb7d4fa1bdcf6a886b47be2f3283a37fdf44b88f0ad8063f3df4c24
+  checksum: 10/00505320f4b64d3ac9619f6656a1ecc9d1d2accc9baaab6d449478353aa97e018e9ca1418797165cfb8d8e42b050f0e442222b2f50e0e4c93bbc794b9389a386
   languageName: node
   linkType: hard
 
@@ -4405,8 +4405,8 @@ __metadata:
     "@storybook/react-vite": "npm:^10.6.9"
     "@tanstack/react-query": "npm:^5.62.10"
     "@tanstack/react-router": "npm:^1.170.46"
-    "@tanstack/router-cli": "npm:^1.168.0"
-    "@tanstack/router-plugin": "npm:^1.169.0"
+    "@tanstack/router-cli": "npm:^1.168.1"
+    "@tanstack/router-plugin": "npm:^1.170.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:8.0.0"
     "@testing-library/react": "npm:^16.3.3"
