@@ -26,7 +26,7 @@ test("Header and usermenu links", async ({ page }) => {
     "My Scenes",
     "Examples",
     "Function Reference",
-    "Contact",
+    "About",
     "Delete Account",
     "Sign out",
   ]);

@@ -4,6 +4,7 @@ import type { OverlayProps } from "@/services/overlays/useOverlay";
 import LogoutPage from "./pages/auth/LogoutPage";
 import DeleteAccountPage from "./pages/auth/DeleteAccountPage";
 import ScenesListPage from "./pages/ScenesList/ScenesListPage";
+import AboutPage from "./pages/About/AboutPage";
 
 /**
  * Overlay name → component. Unknown values render nothing. Typed by
@@ -22,4 +23,5 @@ export const OVERLAYS: Record<OverlayName, React.FC<OverlayProps>> = {
   logout: LogoutPage,
   "delete-account": DeleteAccountPage,
   scenes: ScenesListPage,
+  about: AboutPage,
 };

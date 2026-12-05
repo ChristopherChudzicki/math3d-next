@@ -10,6 +10,7 @@
 export const ROUTE_PATHS = [
   "/app/frame/$sceneKey",
   "/app/help/reference",
+  "/app/privacy",
   "/app/sign-in-error",
   "/{-$sceneKey}",
 ] as const;

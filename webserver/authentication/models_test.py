@@ -50,6 +50,13 @@ def test_factory_users_have_unusable_passwords():
 
 
 @pytest.mark.django_db
+def test_a_users_repr_leaves_out_the_email():
+    """Sentry records crash locals by repr(), so a user there carries no email."""
+    user = CustomUserFactory.create()
+    assert user.email not in repr(user)
+
+
+@pytest.mark.django_db
 def test_a_superuser_password_logs_in_at_the_admin():
     """createsuperuser is how development gets an admin."""
     email, password = faker.email(), faker.password()

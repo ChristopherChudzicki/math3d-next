@@ -20,7 +20,7 @@
  *
  * Design: docs/superpowers/specs/2026-07-11-og-metadata-worker-design.md
  */
-import { HELP_REFERENCE_NAME } from "../config/pageTitle";
+import { HELP_REFERENCE_NAME, PRIVACY_NAME } from "../config/pageTitle";
 import { SCENE_KEY_PATTERN } from "../config/sceneKey";
 import { sceneDisplayName, tabTitle } from "../store/scene/sceneTitle";
 import { matchRoute, type RouteMatch } from "./routes";
@@ -215,14 +215,18 @@ type FixedPath = Exclude<RouteMatch["path"], "/{-$sceneKey}">;
 /** Every route but a scene's. A new route fails typecheck here until it is
  * given a page, so a public one can't fall into noindex by default. */
 const fixedPage = (path: FixedPath, shell: Response, env: Env): Response => {
+  const publicPage = (name: string) =>
+    withoutEtag(
+      named(
+        atUrl(new HTMLRewriter(), `${env.SITE_ORIGIN}${path}`),
+        name,
+      ).transform(shell),
+    );
   switch (path) {
     case "/app/help/reference":
-      return withoutEtag(
-        named(
-          atUrl(new HTMLRewriter(), `${env.SITE_ORIGIN}${path}`),
-          HELP_REFERENCE_NAME,
-        ).transform(shell),
-      );
+      return publicPage(HELP_REFERENCE_NAME);
+    case "/app/privacy":
+      return publicPage(PRIVACY_NAME);
     case "/app/frame/$sceneKey":
     case "/app/sign-in-error": {
       const page = withoutEtag(withoutUrl(shell));

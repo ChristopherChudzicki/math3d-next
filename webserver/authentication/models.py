@@ -20,5 +20,9 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return self.email
 
+    # Sentry records each local variable of a crash as its repr().
+    def __repr__(self):
+        return f"<CustomUser: {self.pk}>"
+
     class Meta:
         verbose_name = "User"

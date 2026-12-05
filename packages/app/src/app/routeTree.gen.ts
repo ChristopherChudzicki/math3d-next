@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from "./routes/__root"
 import { Route as Char123SceneKeyChar125RouteImport } from "./routes/{-$sceneKey}"
+import { Route as AppPrivacyRouteImport } from "./routes/app/privacy"
 import { Route as AppSignInErrorRouteImport } from "./routes/app/sign-in-error"
 import { Route as AppFrameSceneKeyRouteImport } from "./routes/app/frame/$sceneKey"
 import { Route as AppHelpReferenceRouteImport } from "./routes/app/help/reference"
@@ -17,6 +18,11 @@ import { Route as AppHelpReferenceRouteImport } from "./routes/app/help/referenc
 const Char123SceneKeyChar125Route = Char123SceneKeyChar125RouteImport.update({
   id: "/{-$sceneKey}",
   path: "/{-$sceneKey}",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppPrivacyRoute = AppPrivacyRouteImport.update({
+  id: "/app/privacy",
+  path: "/app/privacy",
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppSignInErrorRoute = AppSignInErrorRouteImport.update({
@@ -37,12 +43,14 @@ const AppHelpReferenceRoute = AppHelpReferenceRouteImport.update({
 
 export interface FileRoutesByFullPath {
   "/{-$sceneKey}": typeof Char123SceneKeyChar125Route
+  "/app/privacy": typeof AppPrivacyRoute
   "/app/sign-in-error": typeof AppSignInErrorRoute
   "/app/frame/$sceneKey": typeof AppFrameSceneKeyRoute
   "/app/help/reference": typeof AppHelpReferenceRoute
 }
 export interface FileRoutesByTo {
   "/{-$sceneKey}": typeof Char123SceneKeyChar125Route
+  "/app/privacy": typeof AppPrivacyRoute
   "/app/sign-in-error": typeof AppSignInErrorRoute
   "/app/frame/$sceneKey": typeof AppFrameSceneKeyRoute
   "/app/help/reference": typeof AppHelpReferenceRoute
@@ -50,6 +58,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/{-$sceneKey}": typeof Char123SceneKeyChar125Route
+  "/app/privacy": typeof AppPrivacyRoute
   "/app/sign-in-error": typeof AppSignInErrorRoute
   "/app/frame/$sceneKey": typeof AppFrameSceneKeyRoute
   "/app/help/reference": typeof AppHelpReferenceRoute
@@ -58,18 +67,21 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | "/{-$sceneKey}"
+    | "/app/privacy"
     | "/app/sign-in-error"
     | "/app/frame/$sceneKey"
     | "/app/help/reference"
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/{-$sceneKey}"
+    | "/app/privacy"
     | "/app/sign-in-error"
     | "/app/frame/$sceneKey"
     | "/app/help/reference"
   id:
     | "__root__"
     | "/{-$sceneKey}"
+    | "/app/privacy"
     | "/app/sign-in-error"
     | "/app/frame/$sceneKey"
     | "/app/help/reference"
@@ -77,6 +89,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   Char123SceneKeyChar125Route: typeof Char123SceneKeyChar125Route
+  AppPrivacyRoute: typeof AppPrivacyRoute
   AppSignInErrorRoute: typeof AppSignInErrorRoute
   AppFrameSceneKeyRoute: typeof AppFrameSceneKeyRoute
   AppHelpReferenceRoute: typeof AppHelpReferenceRoute
@@ -89,6 +102,13 @@ declare module "@tanstack/react-router" {
       path: "/{-$sceneKey}"
       fullPath: "/{-$sceneKey}"
       preLoaderRoute: typeof Char123SceneKeyChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/app/privacy": {
+      id: "/app/privacy"
+      path: "/app/privacy"
+      fullPath: "/app/privacy"
+      preLoaderRoute: typeof AppPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/app/sign-in-error": {
@@ -117,6 +137,7 @@ declare module "@tanstack/react-router" {
 
 const rootRouteChildren: RootRouteChildren = {
   Char123SceneKeyChar125Route: Char123SceneKeyChar125Route,
+  AppPrivacyRoute: AppPrivacyRoute,
   AppSignInErrorRoute: AppSignInErrorRoute,
   AppFrameSceneKeyRoute: AppFrameSceneKeyRoute,
   AppHelpReferenceRoute: AppHelpReferenceRoute,

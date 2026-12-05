@@ -60,10 +60,6 @@ class UserMenu {
     return this.root.getByRole("menuitem", { name: "Delete Account" });
   }
 
-  contact(): Locator {
-    return this.root.getByRole("menuitem", { name: "Contact" });
-  }
-
   renderer(name: string): Locator {
     return this.root
       .getByRole("group", { name: "Renderer" })

@@ -114,10 +114,14 @@ test("An unrecognized error is never echoed", async () => {
 
   const dialog = await screen.findByRole("dialog", { name: "Sign in" });
   expect(dialog).not.toHaveTextContent("owned");
-  expect(screen.getByRole("link", { name: "get in touch" })).toHaveAttribute(
+  const email = import.meta.env.VITE_CONTACT_EMAIL;
+  expect(within(dialog).getByRole("link", { name: email })).toHaveAttribute(
     "href",
-    import.meta.env.VITE_ISSUE_URL,
+    `mailto:${email}`,
   );
+  expect(
+    within(dialog).getByRole("link", { name: "report an issue" }),
+  ).toHaveAttribute("href", import.meta.env.VITE_ISSUE_URL);
 });
 
 test("The sign-in error page loads the draft's page, query kept, with its error", async () => {
@@ -204,4 +208,14 @@ test("opening/closing the dialog preserves other params and the hash", async () 
   await waitFor(() => expect(location.current.search).not.toContain("signin"));
   expect(location.current.search).toContain("controls=0"); // merged, not clobbered
   expect(location.current.hash).toBe("#frag");
+});
+
+test("The sign-in dialog links to the privacy page in a new tab", async () => {
+  await renderTestApp("/?signin");
+  const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+  const link = within(dialog).getByRole("link", {
+    name: "How Math3d uses your data",
+  });
+  expect(link).toHaveAttribute("href", "/app/privacy");
+  expect(link).toHaveAttribute("target", "_blank");
 });

@@ -3,7 +3,7 @@ import Header, { Wordmark } from "@/ui/Header";
 import Anchor from "@/ui/Anchor";
 
 import lightbulb from "@iconify-icons/lucide/lightbulb";
-import circleHelp from "@iconify-icons/lucide/circle-help";
+import info from "@iconify-icons/lucide/info";
 import SceneActions from "@/features/sceneActions/SceneActions";
 
 import { RENDERER_SETTING_ID } from "@/services/renderer/focusRendererSetting";
@@ -11,7 +11,6 @@ import { RENDERER_KEYS, RENDERERS } from "@/services/renderer/renderers";
 import { useRenderer } from "@/services/renderer/useRenderer";
 import { useAuthStatus } from "@/services/auth/useAuthStatus";
 import { DISPLAY_AUTH_FLOWS } from "@/config/displayAuthFlows";
-import { ISSUE_URL } from "@/config/issueUrl";
 import type { AuthStatus } from "@/services/auth/useAuthStatus";
 import { useOverlay } from "@/services/overlays/useOverlay";
 import { useSignInDialog } from "@/services/overlays/useSignInDialog";
@@ -96,14 +95,12 @@ const UserMenuItems: React.FC<{ authStatus: AuthStatus }> = ({
         ))}
       </Menu.RadioGroup>
       <Menu.Separator />
-      <Menu.LinkItem
-        icon={<Icon icon={circleHelp} aria-hidden="true" />}
-        href={ISSUE_URL}
-        target="_blank"
-        rel="noreferrer"
+      <Menu.Item
+        icon={<Icon icon={info} aria-hidden="true" />}
+        onClick={() => open("about")}
       >
-        Contact
-      </Menu.LinkItem>
+        About
+      </Menu.Item>
       {isAuthenticated && (
         <Menu.Item
           icon={<Icon icon={trash2} aria-hidden="true" />}

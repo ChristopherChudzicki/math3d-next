@@ -23,7 +23,7 @@ test.each([
       "My Scenes",
       "Examples",
       "Function Reference",
-      "Contact",
+      "About",
       "Delete Account",
       "Sign out",
     ],
@@ -33,13 +33,7 @@ test.each([
     trigger: "Open Menu",
     otherTrigger: "Open User Menu",
     headerSignIn: true,
-    items: [
-      "Sign in",
-      "My Scenes",
-      "Examples",
-      "Function Reference",
-      "Contact",
-    ],
+    items: ["Sign in", "My Scenes", "Examples", "Function Reference", "About"],
   },
 ])(
   "the header offers the items for its auth status (authenticated=$isAuthenticated)",
@@ -79,7 +73,7 @@ test("while auth is loading, the menu doesn't offer Sign in", async () => {
     within(menu)
       .getAllByRole("menuitem")
       .map((el) => el.textContent),
-  ).toEqual(["My Scenes", "Examples", "Function Reference", "Contact"]);
+  ).toEqual(["My Scenes", "Examples", "Function Reference", "About"]);
 });
 
 test("Login button opens the sign-in dialog", async () => {
@@ -89,14 +83,26 @@ test("Login button opens the sign-in dialog", async () => {
   expect(location.current.search).toContain("signin");
 });
 
-test("Contact links to the GitHub issues page in a new tab", async () => {
-  await renderTestApp("", { isAuthenticated: false });
-  const button = screen.getByRole("button", { name: "Open Menu" });
-  await user.click(button);
-  const contact = await screen.findByRole("menuitem", { name: "Contact" });
-  expect(contact).toHaveAttribute("href", import.meta.env.VITE_ISSUE_URL);
-  expect(contact).toHaveAttribute("target", "_blank");
-  expect(contact).toHaveAttribute("rel", "noreferrer");
+test("About opens a dialog with the contact address, GitHub issues and privacy page", async () => {
+  const { location } = await renderTestApp("", { isAuthenticated: false });
+  await user.click(screen.getByRole("button", { name: "Open Menu" }));
+  await user.click(await screen.findByRole("menuitem", { name: "About" }));
+  expect(location.current.search).toContain("overlay=about");
+  const dialog = await screen.findByRole("dialog", { name: "About Math3d" });
+  const email = import.meta.env.VITE_CONTACT_EMAIL;
+  expect(within(dialog).getByRole("link", { name: email })).toHaveAttribute(
+    "href",
+    `mailto:${email}`,
+  );
+  const issues = within(dialog).getByRole("link", {
+    name: "Open an issue on GitHub",
+  });
+  expect(issues).toHaveAttribute("href", import.meta.env.VITE_ISSUE_URL);
+  expect(issues).toHaveAttribute("target", "_blank");
+  expect(issues).toHaveAttribute("rel", "noreferrer");
+  const privacy = within(dialog).getByRole("link", { name: "Privacy policy" });
+  expect(privacy).toHaveAttribute("href", "/app/privacy");
+  expect(privacy).toHaveAttribute("target", "_blank");
 });
 
 test("the menu closes when auth settles and the trigger swaps", async () => {
@@ -235,7 +241,7 @@ describe("the Renderer group", () => {
   const openMenu = async () => {
     await user.click(screen.getByRole("button", { name: "Open Menu" }));
     // Wait until the menu is open and populated.
-    await screen.findByRole("menuitem", { name: "Contact" });
+    await screen.findByRole("menuitem", { name: "About" });
   };
   const expectRenderer = async (renderer: string) =>
     waitFor(() =>
@@ -267,11 +273,11 @@ describe("the Renderer group", () => {
       const reference = screen.getByRole("menuitem", {
         name: "Function Reference",
       });
-      const contact = screen.getByRole("menuitem", { name: "Contact" });
+      const about = screen.getByRole("menuitem", { name: "About" });
       expect(reference.compareDocumentPosition(group)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING,
       );
-      expect(group.compareDocumentPosition(contact)).toBe(
+      expect(group.compareDocumentPosition(about)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING,
       );
     },
