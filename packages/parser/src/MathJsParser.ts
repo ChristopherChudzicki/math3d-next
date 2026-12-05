@@ -161,7 +161,7 @@ class MathJsParser implements IMathJsParser {
         !appWritten &&
         [head.name, ...params].some((n) => n.startsWith("$"))
       ) {
-        throw new AssignmentError("Names starting with $ are reserved.");
+        throw new AssignmentError("Variable names may not start with $.");
       }
       // A tree rule can reject a name mathjs accepts: `partial` alone.
       this.build(head);

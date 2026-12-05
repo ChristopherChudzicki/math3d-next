@@ -278,7 +278,7 @@ describe("Parsing assignments and function assignments", () => {
 
   describe("text a user wrote", () => {
     const DEFINITION = /this field can't define a name/;
-    const NOT_DEFINABLE = /Names starting with \$ are reserved/;
+    const NOT_DEFINABLE = /Variable names may not start with \$/;
     const APP_NAME = /Names starting with \$\$ are reserved/;
     const INVALID_LHS = /Invalid left-hand side/;
 
