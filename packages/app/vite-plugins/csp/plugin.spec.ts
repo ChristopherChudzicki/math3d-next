@@ -49,6 +49,27 @@ describe("securityHeaders", () => {
     expect(headers["Reporting-Endpoints"]).toBe(`csp-endpoint="${endpoint}"`);
   });
 
+  test("a GA measurement ID allows Google's tag script and collection endpoints", () => {
+    const google = [
+      "https://www.googletagmanager.com",
+      "https://*.google-analytics.com",
+      "https://*.google.com",
+    ];
+    const policy = (gaMeasurementId?: string) =>
+      securityHeaders({
+        apiBaseUrl: "https://api.math3d.org",
+        gaMeasurementId,
+      })["Content-Security-Policy"];
+    const withGa = policy("G-TEST");
+    expect(directive(withGa, "script-src")).toContain(google[0]);
+    expect(directive(withGa, "connect-src")).toEqual(
+      expect.arrayContaining(google),
+    );
+    const withoutGa = policy();
+    expect(directive(withoutGa, "script-src")).not.toContain(google[0]);
+    expect(directive(withoutGa, "connect-src")).not.toContain(google[0]);
+  });
+
   test("without a Sentry DSN, allows only the API and reports nowhere", () => {
     const headers = securityHeaders({
       apiBaseUrl: "http://api.math3d.localhost:8000",
