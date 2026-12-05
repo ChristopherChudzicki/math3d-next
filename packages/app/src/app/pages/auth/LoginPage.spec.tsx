@@ -120,7 +120,7 @@ test("An unrecognized error is never echoed", async () => {
     `mailto:${email}`,
   );
   expect(
-    within(dialog).getByRole("link", { name: "open an issue on GitHub" }),
+    within(dialog).getByRole("link", { name: "report an issue" }),
   ).toHaveAttribute("href", import.meta.env.VITE_ISSUE_URL);
 });
 

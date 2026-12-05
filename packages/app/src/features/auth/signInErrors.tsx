@@ -6,11 +6,11 @@ import TextLink from "@/ui/TextLink";
 
 const ContactOptions: React.FC = () => (
   <>
-    email <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>{" "}
-    or{" "}
     <TextLink href={ISSUE_URL} target="_blank" rel="noreferrer">
-      open an issue on GitHub
-    </TextLink>
+      report an issue
+    </TextLink>{" "}
+    or email{" "}
+    <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>
   </>
 );
 
