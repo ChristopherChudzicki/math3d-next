@@ -46,6 +46,12 @@ const TestErrors: React.FC<TestErrorsProps> = ({ names, prefix, onRender }) => {
   return null;
 };
 
+const assignment = (lhs: string, rhs: string) => ({
+  type: "assignment" as const,
+  lhs,
+  rhs,
+});
+
 describe("useMathResults and useMathErrors", () => {
   const setup = (prefix: string, names: string[]) => {
     // This is a false positive from eslint; eslint seems to think this is a component
@@ -95,7 +101,9 @@ describe("useMathResults and useMathErrors", () => {
     const { results, mathScope } = setup("id1", ["a", "b", "c"]);
 
     await act(() => {
-      mathScope.setExpressions([{ id: "id1-a", parseable: "a = 1 + 2" }]);
+      mathScope.setExpressions([
+        { id: "id1-a", parseable: assignment("a", "1 + 2") },
+      ]);
     });
 
     expect(results.current).toStrictEqual({ a: 3 });
@@ -112,10 +120,14 @@ describe("useMathResults and useMathErrors", () => {
     const { results, mathScope } = setup("id1", ["a"]);
 
     await act(() => {
-      mathScope.setExpressions([{ id: "id1-a", parseable: "a = 1 + 2" }]);
+      mathScope.setExpressions([
+        { id: "id1-a", parseable: assignment("a", "1 + 2") },
+      ]);
     });
     await act(() => {
-      mathScope.setExpressions([{ id: "id1-a", parseable: "a = y^2" }]);
+      mathScope.setExpressions([
+        { id: "id1-a", parseable: assignment("a", "y^2") },
+      ]);
     });
 
     expect(results.current).toStrictEqual({ a: 3 });
@@ -126,7 +138,9 @@ describe("useMathResults and useMathErrors", () => {
     const { errors, mathScope } = setup("id1", ["x", "y", "z"]);
 
     await act(() => {
-      mathScope.setExpressions([{ id: "id1-x", parseable: "x = y^2" }]);
+      mathScope.setExpressions([
+        { id: "id1-x", parseable: assignment("x", "y^2") },
+      ]);
     });
 
     expect(errors.current).toStrictEqual({
@@ -136,7 +150,9 @@ describe("useMathResults and useMathErrors", () => {
     });
 
     await act(() => {
-      mathScope.setExpressions([{ id: "id1-y", parseable: "y = x^2" }]);
+      mathScope.setExpressions([
+        { id: "id1-y", parseable: assignment("y", "x^2") },
+      ]);
     });
 
     expect(errors.current).toStrictEqual({
@@ -149,7 +165,9 @@ describe("useMathResults and useMathErrors", () => {
     const { errors, mathScope } = setup("id1", ["x"]);
 
     await act(() => {
-      mathScope.setExpressions([{ id: "id1-x", parseable: "x = 3^" }]);
+      mathScope.setExpressions([
+        { id: "id1-x", parseable: assignment("x", "3^") },
+      ]);
     });
 
     expect(errors.current).toStrictEqual({
@@ -157,7 +175,9 @@ describe("useMathResults and useMathErrors", () => {
     });
 
     await act(() => {
-      mathScope.setExpressions([{ id: "id1-x", parseable: "x = 3^2" }]);
+      mathScope.setExpressions([
+        { id: "id1-x", parseable: assignment("x", "3^2") },
+      ]);
     });
 
     expect(errors.current).toStrictEqual({});

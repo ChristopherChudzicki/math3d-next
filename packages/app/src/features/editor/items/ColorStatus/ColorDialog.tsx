@@ -12,6 +12,7 @@ import { Tabs } from "@/ui/Tabs";
 // Not from FieldWidget's index: it renders ColorWidget, which renders this.
 import { useOnWidgetChange } from "@/features/editor/items/FieldWidget/hooks";
 import ErrorTooltip from "@/features/editor/items/FieldWidget/ErrorTooltip";
+import rhsError from "@/features/editor/items/FieldWidget/rhsError";
 import MathValue from "@/features/editor/items/FieldWidget/MathValue";
 import { OnWidgetChange } from "@/features/editor/items/FieldWidget/types";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -39,7 +40,8 @@ const COLOR_EXPR = ["colorExpr"] as const;
 const ColorExprInput: React.FC<ColorExprProps> = (props) => {
   const { onChange, item } = props;
   const mathScope = useMathScope();
-  const { colorExpr } = useMathErrors(mathScope, item.id, COLOR_EXPR);
+  const errors = useMathErrors(mathScope, item.id, COLOR_EXPR);
+  const colorExpr = rhsError(errors.colorExpr);
   const onWidgetChange: OnWidgetChange<string> = useCallback(
     (e) => {
       onChange({

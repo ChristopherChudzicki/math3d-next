@@ -3,6 +3,7 @@ import { SceneBuilder } from "@math3d/mock-api";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { getStore } from "@/store/store";
 import { actions } from "@/store/scene/state/scene.slice";
+import { axisBoundName } from "./axisHelpers";
 
 const assignment = (lhs: string, rhs: string) => ({
   type: "assignment" as const,
@@ -103,6 +104,21 @@ test("a user's z_min ignores the axis until it is deleted", () => {
   expect(scope().results.get("r-value")).toBe(100);
   store.dispatch(actions.remove({ id: "user" }));
   expect(scope().results.get("r-value")).toBe(-1);
+});
+
+test("no user text can read an axis bound by the name the axis defines", () => {
+  const { scope } = setup(axisBoundName("z", "min"));
+  expect(scope().errors.get("r-value")).toMatchObject({
+    rhs: { message: expect.stringMatching(/reserved/) },
+  });
+});
+
+test("an axis bound's own field is user text", () => {
+  const { scope, setAxisZ } = setup("1");
+  setAxisZ({ min: axisBoundName("z", "max") });
+  expect(scope().errors.get("axis-z-min")).toMatchObject({
+    rhs: { message: expect.stringMatching(/reserved/) },
+  });
 });
 
 test.each([

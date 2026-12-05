@@ -4,7 +4,6 @@ import {
   MathItemType as MIT,
   WidgetType,
 } from "@math3d/mathitem-configs";
-import { DetailedAssignmentError } from "@math3d/parser";
 import FieldWidget, {
   useOnWidgetChange,
 } from "@/features/editor/items/FieldWidget";
@@ -12,15 +11,12 @@ import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathErrors } from "@/store/scene/evaluation/mathScope";
 import ItemTemplate from "@/features/editor/items/templates/ItemTemplate";
 import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import rhsError from "@/features/editor/items/FieldWidget/rhsError";
 import { MathItemForm } from "./interfaces";
 import styles from "./Axis.module.css";
 
 const errorNames = ["axis", "min", "max", "scale"] as const;
 const mainRow = ["min", "max", "scale"] as const;
-
-/** Min and max parse as `_x_min = <field>`, so show the error's rhs part. */
-const fieldError = (error?: Error) =>
-  error instanceof DetailedAssignmentError ? error.rhs : error;
 
 const config = configs[MIT.Axis];
 
@@ -44,7 +40,8 @@ const Axis: MathItemForm<MIT.Axis> = ({ item }) => {
               widget={WidgetType.MathValue}
               label={configProps[name].label}
               name={name}
-              error={fieldError(errors[name])}
+              // Min and max parse as `$$x_min = <field>`.
+              error={rhsError(errors[name])}
               value={item.properties[name]}
               onChange={onWidgetChange}
             />

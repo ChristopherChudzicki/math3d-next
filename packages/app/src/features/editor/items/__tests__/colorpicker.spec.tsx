@@ -248,6 +248,36 @@ test("Setting colorExpr for surfaces", async () => {
   expect(getItem().properties.colorExpr.rhs).toBe("mod(a, 2) + 0.1");
 });
 
+const surface = makeItem(MIT.ExplicitSurface).properties;
+
+test.each([
+  {
+    side: "its own text, when its parameters have one too",
+    props: {
+      colorExpr: { ...surface.colorExpr, rhs: "z = 1" },
+      expr: { ...surface.expr, params: ["x", "x"] },
+    },
+    message: /Remove "z ="/,
+  },
+  {
+    side: "its parameters, which the surface's parameters give it",
+    props: { expr: { ...surface.expr, params: ["x", "x"] } },
+    message: /Parameter names must be unique/,
+  },
+])(
+  "the color expression field shows the error in $side",
+  async ({ props, message }) => {
+    const { openDialog, user } = await setup(MIT.ExplicitSurface, props);
+    const dialog = await openDialog();
+    await user.click(within(dialog).getByRole("tab", { name: "Color Map" }));
+    const exprInput = within(dialog).getByRole("math", {
+      name: "Color Expression",
+    });
+    await user.click(exprInput);
+    expect(exprInput).toHaveAccessibleDescription(message);
+  },
+);
+
 test.each([
   { props: { color: "rainbow" }, name: "Rainbow, from 0 to 1" },
   // A surface's default color.
