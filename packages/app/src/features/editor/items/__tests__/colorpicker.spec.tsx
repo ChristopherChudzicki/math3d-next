@@ -257,7 +257,7 @@ test.each([
       colorExpr: { ...surface.colorExpr, rhs: "z = 1" },
       expr: { ...surface.expr, params: ["x", "x"] },
     },
-    message: /Remove the definition/,
+    message: /Remove "z ="/,
   },
   {
     side: "its parameters, which the surface's parameters give it",

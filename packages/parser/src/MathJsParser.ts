@@ -48,14 +48,19 @@ const bodyOf = (definition: Definition): mjs.MathNode =>
     ? definition.expr
     : definition.value;
 
-const NO_DEFINITION = "Remove the definition: this field takes a value.";
+/** The error for a definition where a value belongs; `lhs` is the text to remove. */
+const noDefinition = (lhs: string) =>
+  new Error(`Remove "${lhs} =": this field can't define a name.`);
 const INVALID_LHS = "Invalid left-hand side.";
 
 /** Text a user wrote assigns nothing: no definition, and no `v[1] = 5`. */
 const assertNoAssignment = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
-    if (math.isAssignmentNode(node) || math.isFunctionAssignmentNode(node)) {
-      throw new Error(NO_DEFINITION);
+    if (math.isFunctionAssignmentNode(node)) {
+      throw noDefinition(`${node.name}(${node.params.join(", ")})`);
+    }
+    if (math.isAssignmentNode(node)) {
+      throw noDefinition(`${node.object}${node.index ?? ""}`);
     }
   });
 };
@@ -220,7 +225,7 @@ class MathJsParser implements IMathJsParser {
     const parsed = aggregate(items, (item) => {
       // An item is any shape but a definition.
       if (typeof item !== "string" && item.type === "assignment") {
-        throw new Error(NO_DEFINITION);
+        throw noDefinition(item.lhs);
       }
       return this.$parse(item);
     });

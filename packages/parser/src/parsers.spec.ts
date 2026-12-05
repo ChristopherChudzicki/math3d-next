@@ -277,15 +277,21 @@ describe("Parsing assignments and function assignments", () => {
   });
 
   describe("text a user wrote", () => {
-    const DEFINITION = /Remove the definition/;
+    const DEFINITION = /this field can't define a name/;
     const NOT_DEFINABLE = /Names starting with \$ are reserved/;
     const APP_NAME = /Names starting with \$\$ are reserved/;
     const INVALID_LHS = /Invalid left-hand side/;
 
-    it.each(["v[1] = 5", "g(x) = x^2", "f(t = 0)"])(
-      "rejects the definition in the value %s",
-      (expr) => {
-        expect(() => parser.parse(expr)).toThrow(DEFINITION);
+    it.each([
+      { expr: "v[1] = 5", remove: "v[1] =" },
+      { expr: "g(x) = x^2", remove: "g(x) =" },
+      { expr: "f(t = 0)", remove: "t =" },
+    ])(
+      "rejects the definition in the value $expr, naming $remove",
+      ({ expr, remove }) => {
+        expect(() => parser.parse(expr)).toThrow(
+          `Remove "${remove}": this field can't define a name.`,
+        );
       },
     );
 
