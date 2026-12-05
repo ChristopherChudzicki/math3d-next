@@ -114,10 +114,14 @@ test("An unrecognized error is never echoed", async () => {
 
   const dialog = await screen.findByRole("dialog", { name: "Sign in" });
   expect(dialog).not.toHaveTextContent("owned");
-  expect(screen.getByRole("link", { name: "get in touch" })).toHaveAttribute(
+  const email = import.meta.env.VITE_CONTACT_EMAIL;
+  expect(within(dialog).getByRole("link", { name: email })).toHaveAttribute(
     "href",
-    import.meta.env.VITE_ISSUE_URL,
+    `mailto:${email}`,
   );
+  expect(
+    within(dialog).getByRole("link", { name: "open an issue on GitHub" }),
+  ).toHaveAttribute("href", import.meta.env.VITE_ISSUE_URL);
 });
 
 test("The sign-in error page loads the draft's page, query kept, with its error", async () => {
