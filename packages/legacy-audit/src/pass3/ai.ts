@@ -1,7 +1,7 @@
 /**
  * Model review of pass-3 pairs through the Message Batches API: one request
  * per pair, judged against the intended differences in `TAGS`. See
- * docs/legacy-audit/2026-11-12-pass3-ai-review-spec.md.
+ * docs/reports/legacy-audit/2026-11-12-pass3-ai-review-spec.md.
  */
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";

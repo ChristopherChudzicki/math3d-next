@@ -77,7 +77,7 @@ Otherwise, revise the prompt and rerun the pilot with `--keys`.
 
 ## Report
 
-Write it to `reports/`, aggregates only:
+Write it beside this spec as `<date>-pass3.md`, aggregates only:
 
 - **What counts:** human-confirmed regressions, plus `next_failed`.
   - `react_failed` and taken-over scenes are out of the denominator and are reported beside the rate.

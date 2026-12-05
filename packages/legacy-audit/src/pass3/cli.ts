@@ -1,7 +1,7 @@
 /**
  * Legacy audit, pass 3: screenshots of a sample of legacy scenes in
  * math3d-react and math3d-next, diffed and routed for review. See
- * docs/legacy-audit/README.md, "Running pass 3".
+ * docs/reports/legacy-audit/README.md, "Running pass 3".
  *
  *   yarn pass3 <command> --dir <out dir> [options]
  */
