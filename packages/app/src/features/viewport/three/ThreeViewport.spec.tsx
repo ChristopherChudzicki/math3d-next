@@ -164,6 +164,7 @@ test("an unsupported browser gets a way to the legacy renderer", async () => {
 test.each([
   { url: "/", transparency: undefined },
   { url: "/?oit=0", transparency: "ordered" },
+  { url: "/?oit=blend", transparency: "blend" },
 ])(
   "$url asks the renderer for transparency $transparency",
   async ({ url, transparency }) => {

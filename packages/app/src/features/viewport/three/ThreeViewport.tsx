@@ -32,6 +32,9 @@ const OnMount: React.FC<{ onMount: () => void }> = ({ onMount }) => {
 
 const HOST_STYLE = { width: "100%", height: "100%" };
 
+/** The transparency each `?oit=` value asks the renderer for. */
+const TRANSPARENCY = { 0: "ordered", blend: "blend" } as const;
+
 type ContentProps = Pick<
   ViewportHooks,
   "onUnsupported" | "onDrawn" | "onReady"
@@ -63,7 +66,7 @@ const ThreeViewportContent: React.FC<ContentProps> = ({
         <RendererViewport
           spec={spec}
           hooks={hooks}
-          transparency={oit === 0 ? "ordered" : undefined}
+          transparency={oit === undefined ? undefined : TRANSPARENCY[oit]}
           shading={gloss === 0 ? "matte" : undefined}
         />
       </div>

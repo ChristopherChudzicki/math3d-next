@@ -3,7 +3,7 @@ import type { ViewportHooks, ViewportSpec } from "@math3d/viewport-spec";
 export type ThreeViewportProps = {
   spec: ViewportSpec;
   hooks: ViewportHooks;
-  transparency?: "oit" | "ordered";
+  transparency?: "oit" | "blend" | "ordered";
   shading?: "glossy" | "matte";
 };
 

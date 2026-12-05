@@ -12,7 +12,11 @@ export const expectThreeViewport = async (page: Page) => {
   await expect(viewport).toHaveAttribute("data-scene-ready", "true", {
     timeout: 15_000,
   });
-  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  // The loader stays up until the first draw, which builds every shader:
+  // seconds under SwiftShader.
+  await expect(page.getByRole("progressbar")).toHaveCount(0, {
+    timeout: 15_000,
+  });
   await expect(viewport.locator("canvas")).toBeVisible();
 };
 

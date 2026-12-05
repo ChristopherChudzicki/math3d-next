@@ -3,8 +3,11 @@ import type { Page } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
 import { decodePng } from "@/utils/decodePng";
 
+type Rgb = [number, number, number];
+
 const RED = "#ff0000";
 const BLUE = "#0000ff";
+const GREEN = "#00ff00";
 
 const plane = (
   height: number,
@@ -64,15 +67,138 @@ export const translucentPair = (first: "blue" | "red"): SceneBuilder => {
   return scene;
 };
 
-type Rgb = [number, number, number];
+const square = (half: number) => {
+  const side = { type: "function" as const, rhs: `[-${half}, ${half}]` };
+  return {
+    type: "array" as const,
+    items: [
+      { ...side, params: ["y"] },
+      { ...side, params: ["x"] },
+    ],
+  };
+};
 
-/** The mean color of the middle of the viewport, where the planes overlap. */
-const middleColor = async (page: Page): Promise<Rgb> => {
+/**
+ * An opaque red plane among the axes and grid, whose lines and labels have
+ * antialiased edges, with `more` items, seen from above.
+ */
+export const opaqueAmongAxes = (...more: ReturnType<typeof plane>[]) => {
+  const scene = new SceneBuilder().camera({ position: "[2, -4, 8]" });
+  const folder = scene
+    .folder()
+    .explicitSurface(plane(1, RED, "1", { domain: square(3) }));
+  more.forEach((p) => folder.explicitSurface(p));
+  return scene;
+};
+
+/** A small translucent blue plane just under `opaqueAmongAxes`'s, which hides it. */
+export const underRed = () => plane(0.9, BLUE, "0.5", { domain: square(1) });
+
+/**
+ * Two translucent planes over `opaqueAmongAxes`'s, not shown: blue at 0.5
+ * over green at 0.8, the blue one drawn first.
+ */
+export const hiddenPairOverRed = () =>
+  (["blue", "green"] as const).map((name, i) =>
+    plane(2 - 0.5 * i, name === "blue" ? BLUE : GREEN, i ? "0.8" : "0.5", {
+      domain: square(2),
+      description: `${name} plane`,
+      visible: false,
+      zOrder: String(100 + i),
+    }),
+  );
+
+/**
+ * Just `planes`, without the axes and grid that cross the middle of the
+ * viewport, so its color is theirs alone.
+ */
+const planesOnly = (...planes: ReturnType<typeof plane>[]): SceneBuilder => {
+  const scene = new SceneBuilder();
+  (["x", "y", "z"] as const).forEach((axis) =>
+    scene.axis(axis, { visible: false }),
+  );
+  scene.grid("xy", { visible: false });
+  const folder = scene.folder();
+  planes.forEach((p) => folder.explicitSurface(p));
+  return scene;
+};
+
+/** `top` over `under` at `alpha`, channel by channel, as sRGB values. */
+const over = (top: Rgb, alpha: number, under: Rgb): Rgb =>
+  top.map((channel, i) => alpha * channel + (1 - alpha) * under[i]) as Rgb;
+
+const WHITE_RGB: Rgb = [255, 255, 255];
+const RED_RGB: Rgb = [255, 0, 0];
+const BLUE_RGB: Rgb = [0, 0, 255];
+
+/**
+ * Where `frontOverBack`'s planes overlap, over the white background. The back
+ * plane is the more opaque, so a front layer that takes both planes (a lost
+ * max blend or a mirrored read, say) misses this by 40 levels or more, and
+ * the one-pass blend by about 90.
+ */
+export const FRONT_OVER_BACK_COLOR = over(
+  BLUE_RGB,
+  0.5,
+  over(RED_RGB, 0.8, WHITE_RGB),
+);
+
+/** Where `hiddenPairOverRed`'s planes, shown, overlap the opaque red one. */
+export const PAIR_OVER_RED_COLOR = over(
+  BLUE_RGB,
+  0.5,
+  over([0, 255, 0], 0.8, RED_RGB),
+);
+
+/** A blue plane at opacity 0.5 over a red one at 0.8. */
+export const frontOverBack = () =>
+  planesOnly(plane(1, BLUE, "0.5"), plane(-1, RED, "0.8"));
+
+/**
+ * A blue plane over a red one, both at `opacity`. Close together, so the
+ * one-pass blend, which weighs them by depth alone, misses opacity 1's color
+ * by about 80 levels at 0.99999; still far more than `FRONT_TO`
+ * apart.
+ */
+export const blueOverRedAt = (opacity: string) =>
+  planesOnly(plane(0.2, BLUE, opacity), plane(-0.2, RED, opacity));
+
+/** Where `lonePlane` is drawn, over the white background. */
+export const LONE_PLANE_COLOR = over(BLUE_RGB, 0.5, WHITE_RGB);
+
+/** One blue plane at opacity 0.5. */
+export const lonePlane = () => planesOnly(plane(1, BLUE, "0.5"));
+
+/**
+ * `frontOverBack`'s planes, the blue one over y < 0 only, seen from above
+ * and a little behind: the blue one covers the lower half of the viewport,
+ * its edge just above the middle.
+ */
+export const frontHalfOverBack = () => {
+  const halfDomain = {
+    type: "array" as const,
+    items: [
+      { type: "function" as const, params: ["y"], rhs: "[-5, 5]" },
+      { type: "function" as const, params: ["x"], rhs: "[-5, 0]" },
+    ],
+  };
+  return planesOnly(
+    plane(1, BLUE, "0.5", { domain: halfDomain }),
+    plane(-1, RED, "0.8"),
+  ).camera({ position: "[0, -2, 10]" });
+};
+
+/**
+ * The mean color of a small square in the middle of the viewport, or `below`
+ * (a share of its height) under the middle.
+ */
+const middleColor = async (page: Page, below = 0): Promise<Rgb> => {
   const png = await page.getByTestId("scene").screenshot();
   const { data, width, height } = await decodePng(png);
   const half = 10;
   const sum: Rgb = [0, 0, 0];
-  for (let y = height / 2 - half; y < height / 2 + half; y += 1) {
+  const middle = height * (0.5 + below);
+  for (let y = middle - half; y < middle + half; y += 1) {
     for (let x = width / 2 - half; x < width / 2 + half; x += 1) {
       const i = 4 * (Math.floor(y) * width + Math.floor(x));
       sum[0] += data[i];
@@ -84,14 +210,17 @@ const middleColor = async (page: Page): Promise<Rgb> => {
   return [sum[0] / pixels, sum[1] / pixels, sum[2] / pixels];
 };
 
-/** Polls until the middle of the viewport is drawn, then returns its color. */
-export const overlapColor = async (page: Page): Promise<Rgb> => {
+/**
+ * Polls until the middle of the viewport, or `below` it as `middleColor`
+ * takes it, is drawn, then returns its color.
+ */
+export const overlapColor = async (page: Page, below = 0): Promise<Rgb> => {
   await expect
-    .poll(async () => Math.min(...(await middleColor(page))), {
+    .poll(async () => Math.min(...(await middleColor(page, below))), {
       timeout: 15_000,
     })
     .toBeLessThan(230);
-  return middleColor(page);
+  return middleColor(page, below);
 };
 
 /** Two colors alike to within what dithering and rounding move a channel. */
@@ -158,4 +287,15 @@ export const narrowWindow = async (page: Page) => {
   const size = page.viewportSize()!;
   await page.setViewportSize({ ...size, width: size.width - 40 });
   await expect.poll(width).toBeLessThan(before);
+};
+
+/** The largest gap in any channel of any pixel between two screenshots. */
+export const pixelGap = async (a: Buffer, b: Buffer): Promise<number> => {
+  const [x, y] = await Promise.all([decodePng(a), decodePng(b)]);
+  expect([x.width, x.height]).toEqual([y.width, y.height]);
+  let most = 0;
+  for (let i = 0; i < x.data.length; i += 1) {
+    most = Math.max(most, Math.abs(x.data[i] - y.data[i]));
+  }
+  return most;
 };
