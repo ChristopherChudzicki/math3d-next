@@ -21,15 +21,15 @@ const AboutContent: React.FC<{ children?: React.ReactNode }> = ({
         and share surfaces, curves, points, lines, and vectors.
       </p>
       <p>
-        For questions, feedback or privacy requests, email{" "}
-        <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>.
-      </p>
-      <p>
         Found a bug or have an idea?{" "}
         <TextLink href={ISSUE_URL} target="_blank" rel="noreferrer">
           Open an issue on GitHub
         </TextLink>
         .
+      </p>
+      <p>
+        For other questions, email{" "}
+        <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>.
       </p>
       <p>
         <TextLink href="/app/privacy" target="_blank">
