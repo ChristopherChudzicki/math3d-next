@@ -36,7 +36,8 @@ def init_sentry(**options: Any) -> None:
             "http_headers": {"request": {"mode": "denylist", "terms": _IDENTITY_TERMS}},
             "url_query_params": {"mode": "denylist", "terms": _IDENTITY_TERMS},
             "database_query_data": False,
-            "stack_frame_variables": {"mode": "denylist"},
+            # A local holding the user shows its email: CustomUser's str().
+            "stack_frame_variables": {"mode": "denylist", "terms": ["user", "email"]},
         },
         before_send=drop_sign_in_frame_locals,
         **options,

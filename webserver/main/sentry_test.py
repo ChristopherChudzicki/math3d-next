@@ -95,6 +95,22 @@ def test_a_crash_event_carries_no_identity_or_secrets(sentry_events):
 
 
 @pytest.mark.django_db
+def test_a_crash_event_carries_no_user_email(sentry_events):
+    user = CustomUserFactory.create()
+    client = Client()
+    client.force_login(user)
+    with (
+        mock.patch("authentication.api.logout", side_effect=RuntimeError),
+        pytest.raises(RuntimeError),
+    ):
+        client.delete("/v1/me/")
+
+    (event,) = sentry_events
+    assert any(f["function"] == "delete_me" for f in _frames(event))
+    assert user.email not in json.dumps(event)
+
+
+@pytest.mark.django_db
 def test_a_crash_event_names_no_client_ip(sentry_events):
     with mock.patch("scenes.api.get_object_or_404", side_effect=RuntimeError):
         _serve(
