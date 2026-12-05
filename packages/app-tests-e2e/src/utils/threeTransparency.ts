@@ -7,6 +7,7 @@ type Rgb = [number, number, number];
 
 const RED = "#ff0000";
 const BLUE = "#0000ff";
+const GREEN = "#00ff00";
 
 const plane = (
   height: number,
@@ -66,6 +67,47 @@ export const translucentPair = (first: "blue" | "red"): SceneBuilder => {
   return scene;
 };
 
+const square = (half: number) => {
+  const side = { type: "function" as const, rhs: `[-${half}, ${half}]` };
+  return {
+    type: "array" as const,
+    items: [
+      { ...side, params: ["y"] },
+      { ...side, params: ["x"] },
+    ],
+  };
+};
+
+/**
+ * An opaque red plane among the axes and grid, whose lines and labels have
+ * antialiased edges, with `more` items, seen from above.
+ */
+export const opaqueAmongAxes = (...more: ReturnType<typeof plane>[]) => {
+  const scene = new SceneBuilder().camera({ position: "[2, -4, 8]" });
+  const folder = scene
+    .folder()
+    .explicitSurface(plane(1, RED, "1", { domain: square(3) }));
+  more.forEach((p) => folder.explicitSurface(p));
+  return scene;
+};
+
+/** A small translucent blue plane just under `opaqueAmongAxes`'s, which hides it. */
+export const underRed = () => plane(0.9, BLUE, "0.5", { domain: square(1) });
+
+/**
+ * Two translucent planes over `opaqueAmongAxes`'s, not shown: blue at 0.5
+ * over green at 0.8, the blue one drawn first.
+ */
+export const hiddenPairOverRed = () =>
+  (["blue", "green"] as const).map((name, i) =>
+    plane(2 - 0.5 * i, name === "blue" ? BLUE : GREEN, i ? "0.8" : "0.5", {
+      domain: square(2),
+      description: `${name} plane`,
+      visible: false,
+      zOrder: String(100 + i),
+    }),
+  );
+
 /**
  * Just `planes`, without the axes and grid that cross the middle of the
  * viewport, so its color is theirs alone.
@@ -99,6 +141,13 @@ export const FRONT_OVER_BACK_COLOR = over(
   BLUE_RGB,
   0.5,
   over(RED_RGB, 0.8, WHITE_RGB),
+);
+
+/** Where `hiddenPairOverRed`'s planes, shown, overlap the opaque red one. */
+export const PAIR_OVER_RED_COLOR = over(
+  BLUE_RGB,
+  0.5,
+  over([0, 255, 0], 0.8, RED_RGB),
 );
 
 /** A blue plane at opacity 0.5 over a red one at 0.8. */
@@ -238,4 +287,15 @@ export const narrowWindow = async (page: Page) => {
   const size = page.viewportSize()!;
   await page.setViewportSize({ ...size, width: size.width - 40 });
   await expect.poll(width).toBeLessThan(before);
+};
+
+/** The largest gap in any channel of any pixel between two screenshots. */
+export const pixelGap = async (a: Buffer, b: Buffer): Promise<number> => {
+  const [x, y] = await Promise.all([decodePng(a), decodePng(b)]);
+  expect([x.width, x.height]).toEqual([y.width, y.height]);
+  let most = 0;
+  for (let i = 0; i < x.data.length; i += 1) {
+    most = Math.max(most, Math.abs(x.data[i] - y.data[i]));
+  }
+  return most;
 };

@@ -5,18 +5,24 @@ import { test } from "@/fixtures/users";
 import type { Fixtures } from "@/fixtures/users";
 import { collectPageErrors } from "@/utils/collectPageErrors";
 import { expectThreeViewport } from "@/utils/threeViewport";
+import ItemSettings from "@/utils/pages/ItemSettings";
 import {
   FRONT_OVER_BACK_COLOR,
   LONE_PLANE_COLOR,
+  PAIR_OVER_RED_COLOR,
   blueFirstOverRed,
   blueOverRedAt,
+  hiddenPairOverRed,
   expectRedToHideBlue,
   expectSameColor,
   frontHalfOverBack,
   frontOverBack,
+  underRed,
   lonePlane,
   narrowWindow,
+  opaqueAmongAxes,
   overlapColor,
+  pixelGap,
   redOverBlue,
   sharesOnce,
   translucentPair,
@@ -202,5 +208,66 @@ test("three.js with ?oit=blend on WebGL2 blends two translucent layers in one dr
     ...color.map((channel, i) => Math.abs(channel - FRONT_OVER_BACK_COLOR[i])),
   );
   expect(gap).toBeGreaterThan(10);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 draws a scene with nothing translucent as its composite would", async ({
+  page,
+  prepareScene,
+}) => {
+  // It loads two scenes.
+  test.slow();
+  const errors = collectPageErrors(page);
+  const viewport = page.getByTestId("scene");
+  await openOnWebGL2(page, prepareScene, opaqueAmongAxes(), "oit");
+  const direct = await viewport.screenshot();
+  // A translucent plane that no pixel shows still takes the composite.
+  await openOnWebGL2(page, prepareScene, opaqueAmongAxes(underRed()), "oit");
+  const composited = await viewport.screenshot();
+  // On WebGL2 the two resolve antialiased edges up to one level apart.
+  expect(await pixelGap(direct, composited)).toBeLessThan(3);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 follows a scene's only translucent items as they are shown and hidden", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  const key = await prepareScene(
+    opaqueAmongAxes(...hiddenPairOverRed()).json(),
+  );
+  await page.goto(`/${key}?renderer=threejs`);
+  await expectThreeViewport(page);
+  await expect(canvas(page)).toHaveAttribute("data-transparency", "oit");
+  // The editor's items overlap the viewport's box, and their icons redraw.
+  const shot = () =>
+    page.getByTestId("scene").screenshot({ mask: [page.getByRole("form")] });
+  const hidden = await shot();
+  const toggle = (description: string) =>
+    ItemSettings.getUniqueItemSettings(page, { description }).then((item) =>
+      item.root.getByRole("button", { name: "Show Graphic" }),
+    );
+  const [blue, green] = [
+    await toggle("blue plane"),
+    await toggle("green plane"),
+  ];
+  const toggleAll = async () => {
+    await blue.click();
+    await green.click();
+  };
+
+  await toggleAll();
+  // Drawn in order, the green plane would cover the blue one.
+  await expect(async () =>
+    expectSameColor(await overlapColor(page), PAIR_OVER_RED_COLOR),
+  ).toPass();
+  await toggleAll();
+  // Only the direct path redraws `hidden` exactly on WebGL2: 0 shows it's back.
+  await expect
+    .poll(async () => pixelGap(hidden, await shot()), {
+      timeout: 15_000,
+    })
+    .toBe(0);
   expect(errors).toEqual([]);
 });

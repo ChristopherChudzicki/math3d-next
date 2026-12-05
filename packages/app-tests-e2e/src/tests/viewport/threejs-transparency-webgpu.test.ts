@@ -8,9 +8,12 @@ import {
   expectSameColor,
   frontOverBack,
   narrowWindow,
+  opaqueAmongAxes,
   overlapColor,
+  pixelGap,
   redOverBlue,
   translucentPair,
+  underRed,
 } from "@/utils/threeTransparency";
 import { webgpuLaunchOptions } from "@/utils/webgpuLaunchOptions";
 
@@ -74,5 +77,29 @@ test("three.js order-independent transparency on WebGPU composites the nearer of
     "webgpu",
   );
   expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGPU draws a scene with nothing translucent as its composite would", async ({
+  page,
+  prepareScene,
+}) => {
+  // It loads two scenes.
+  test.slow();
+  const errors = collectPageErrors(page);
+  const viewport = page.getByTestId("scene");
+  const draw = async (scene: ReturnType<typeof opaqueAmongAxes>) => {
+    const key = await prepareScene(scene.json());
+    await page.goto(`/${key}?renderer=threejs&controls=0`);
+    await expectThreeViewport(page);
+    const canvas = viewport.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-backend", "webgpu");
+    await expect(canvas).toHaveAttribute("data-transparency", "oit");
+    return viewport.screenshot();
+  };
+  const direct = await draw(opaqueAmongAxes());
+  // A translucent plane that no pixel shows still takes the composite.
+  const composited = await draw(opaqueAmongAxes(underRed()));
+  expect(await pixelGap(direct, composited)).toBe(0);
   expect(errors).toEqual([]);
 });

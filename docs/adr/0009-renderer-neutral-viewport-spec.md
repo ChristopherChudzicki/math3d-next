@@ -254,15 +254,16 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   depth; every translucent fragment in front of that depth is then
   composited, whatever the order, in two draws:
   - The first draws only the marks that accumulate (a three.js object layer
-    of their own) and keeps each pixel's nearest translucent depth. It is
-    skipped when no mark accumulates.
+    of their own) and keeps each pixel's nearest translucent depth.
   - The second splits each translucent fragment's alpha between a front layer
     and a blend: a fragment at the nearest depth goes wholly to the front,
     `FRONT_TO` scene radii or more behind it wholly to the blend, and the two
     parts multiply back to its alpha. The blend is weighted, blended OIT
     (McGuire and Bavoil): a fragment's share falls with its depth relative to
     the scene (`NEARNESS_GAIN`). The front layer composites over the blend at
-    its own alpha.
+    its own alpha. The idea is hybrid transparency (Maule, Comba, Torchelsen
+    and Bastos, I3D 2013), with a core of one layer and McGuire and Bavoil's
+    weighted blend as the tail.
   - So two layers more than `FRONT_TO` apart composite exactly, whatever their
     alphas, and a layer whose opacity nears 1 hides what is behind it as an
     opaque one does. Where two surfaces meet, both are in the front layer,
@@ -311,18 +312,18 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     against 4 ms at 2200×1420), by inference mostly clearing and resolving
     multisampled attachments.
   - With translucent marks, `oit` draws them a second time and adds
-    attachments: about 1.6 to 1.9 times `blend`'s frame time on WebGL2 at
-    2000×1400, and about 1.5 to 1.8 times on WebGPU.
-  - With none, `oit` skips the first draw but still clears and resolves its
-    larger target every frame: about 1.3 to 1.6 ms a frame more than `blend`
-    on WebGL2 at 2000×1400 (45 to 55% more frame time), and about 0.25 ms on
-    WebGPU.
+    attachments: 1.56 to 1.78 times `blend`'s frame time on WebGL2 at
+    2000×1400, and 1.44 to 1.58 times on WebGPU.
+  - With no mark that accumulates, `OitFrame` skips its targets and draws
+    straight to the canvas, at no more than `ordered` costs. On WebGL2 its
+    antialiased edges can differ from the composite's by one level, and the
+    first switch between the two paths compiles each material once more.
   - Its targets take about 180 MB more GPU memory than `blend`'s at 2000×1400
     with 4 samples, roughly 3× that at 4K.
   - From a cold start under SwiftShader WebGL2, a scene with translucent marks
-    reaches `data-scene-ready` 1.0 to 1.3 s later (4.1 to 5.1 s against 3.1 to
-    3.9 s at 1000×700). Weaker GPUs and the Chrome where OG images render are
-    not measured.
+    reaches `data-scene-ready` about 1.1 s later than with `blend` (4.14 s
+    against 3.07 s, the median at 1000×700). Weaker GPUs and the Chrome where
+    OG images render are not measured.
 - **Where the pass can't run, `ThreeScene` draws `ordered`** whatever was
   asked, and says why once on the console (`OitFrame.obstacle`): on WebGL2
   without `OES_draw_buffers_indexed` or `EXT_color_buffer_float`, or with

@@ -131,6 +131,26 @@ const splitAlpha = (
 };
 
 /**
+ * Puts the scene's visible meshes that accumulate on `ACCUMULATING_LAYER`,
+ * and the rest off it; true if any does. Marks come and go, and swap
+ * materials as their opacity changes, so this runs every frame.
+ */
+const markAccumulating = (scene: Scene): boolean => {
+  let any = false;
+  scene.traverseVisible((object) => {
+    if (!(object instanceof Mesh)) return;
+    const { material } = object;
+    const accumulating = Array.isArray(material)
+      ? material.some(accumulates)
+      : accumulates(material);
+    any ||= accumulating;
+    if (accumulating) object.layers.enable(ACCUMULATING_LAYER);
+    else object.layers.disable(ACCUMULATING_LAYER);
+  });
+  return any;
+};
+
+/**
  * The first draw: the marks that accumulate, alone, into one max-blended
  * attachment that keeps each pixel's nearest translucent depth.
  */
@@ -157,27 +177,13 @@ class NearestDepth {
     return this.target.textures[0];
   }
 
-  /** Draws the marks that accumulate; false, drawing nothing, if none do. */
+  /** Draws the marks on `ACCUMULATING_LAYER`. */
   draw(
     renderer: WebGPURenderer,
     scene: Scene,
     camera: Camera,
     size: Vector2,
-  ): boolean {
-    let any = false;
-    // Marks come and go, and swap materials as their opacity changes, so
-    // this runs every frame.
-    scene.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      const { material } = object;
-      const accumulating = Array.isArray(material)
-        ? material.some(accumulates)
-        : accumulates(material);
-      any ||= accumulating;
-      if (accumulating) object.layers.enable(ACCUMULATING_LAYER);
-      else object.layers.disable(ACCUMULATING_LAYER);
-    });
-    if (!any) return false;
+  ): void {
     this.target.setSize(size.x, size.y);
     renderer.setRenderTarget(this.target);
     renderer.setMRT(this.outputs);
@@ -189,7 +195,6 @@ class NearestDepth {
       // eslint-disable-next-line no-param-reassign
       camera.layers.mask = mask;
     }
-    return true;
   }
 
   dispose(): void {
@@ -201,7 +206,8 @@ class NearestDepth {
  * Draws a scene with order-independent transparency as a composite of three
  * layers: the opaque marks, a weighted blend of translucent fragments
  * (McGuire and Bavoil), and, with `front`, the nearest translucent fragments
- * over that blend at their own alpha.
+ * over that blend at their own alpha: the core and tail of hybrid
+ * transparency (Maule et al., I3D 2013), with a core of one layer.
  *
  * The pass is ours: three's `OITPassNode` addon has no exact front layer, and
  * its two render targets share a depth texture, which WebGL2 can't
@@ -368,9 +374,13 @@ export class OitFrame {
 
   render(camera: Camera): void {
     const { renderer, scene, target, size } = this;
+    // With nothing to accumulate the composite would only copy `output`.
+    if (!markAccumulating(scene)) {
+      renderer.render(scene, camera);
+      return;
+    }
     renderer.getDrawingBufferSize(size);
     target.setSize(size.x, size.y);
-    // Without a mark that accumulates, no shader reads the stale depth.
     this.nearestDepth?.draw(renderer, scene, camera, size);
     renderer.setRenderTarget(target);
     renderer.setMRT(this.outputs);
