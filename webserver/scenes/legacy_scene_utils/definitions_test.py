@@ -17,6 +17,11 @@ from scenes.legacy_scene_utils.definitions import rewrite, rewrite_properties
         ),
         ("\\left[x=1;y=2\\right]", "\\left[1;2\\right]", ["x=", "y="]),
         ("a=b=3", "3", ["a=", "b="]),
+        (
+            "f\\left(t=0\\right)+g\\left(t=1\\right)",
+            "f\\left(0\\right)+g\\left(1\\right)",
+            ["t=", "t="],
+        ),
         ("x_{min}=3", "3", ["x_{min}="]),
         ("\\theta=\\pi", "\\pi", ["\\theta="]),
         ("eθ=1", "1", ["eθ="]),

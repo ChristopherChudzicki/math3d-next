@@ -55,9 +55,17 @@ def _symbol(latex: str) -> str:
 
 
 def _reads(latex: str, name: str) -> int:
-    """How many times ``latex`` reads the symbol ``name``, spelled as the parser
-    reads it: ``x_{1}`` and ``x_1`` are one symbol."""
-    return re.findall(r"[^\W\d]\w*", symbol_text(latex)).count(_symbol(name))
+    """How many times ``latex`` reads the symbol ``name``, not counting where it
+    defines it, spelled as the parser reads it: ``x_{1}`` and ``x_1`` are one
+    symbol."""
+    symbols = symbol_text(latex)
+    written = re.findall(r"[^\W\d]\w*", symbols).count(_symbol(name))
+    # `name =` or `name(…) =`, as symbol_text writes `\left(`: ` left(`.
+    definition = (
+        rf"(?<!\w){re.escape(_symbol(name))}\s*(?:(?:left)?\([^()]*\))?\s*=(?!=)"
+    )
+    defined = re.findall(definition, symbols)
+    return written - len(defined)
 
 
 def _params(lhs: str) -> list[str]:
@@ -86,7 +94,7 @@ def _drop_definitions(
         if name is None:
             return piece
         is_param = _symbol(name) in {_symbol(p) for p in params}
-        if not is_param and _reads(latex, name) > 1:
+        if not is_param and _reads(latex, name) > 0:
             return piece
         removed.append(SPACE.sub("", text(piece[: equals + 1])))
         value = piece[equals + 1 :]
