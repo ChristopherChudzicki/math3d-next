@@ -36,7 +36,7 @@ const getMathProperties = <T extends MathItemType>(
   collectionFilter(config.properties, (p) => MATH_WIDGETS.has(p.widget));
 
 /**
- * An axis's min and max define the scope's `$x_min` etc., which the axis
+ * An axis's min and max define the scope's `$$x_min` etc., which the axis
  * helpers read.
  */
 const toParseableObj = (

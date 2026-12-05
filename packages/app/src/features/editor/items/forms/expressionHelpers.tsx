@@ -266,7 +266,8 @@ const useExpressionsAndParameters = (
         const handler: OnWidgetChange<string> = (e) => {
           assignments.forEach((expr, i) => {
             const newParams = [...expr.params];
-            newParams[handlerIndex] = e.value.replaceAll(/[,=]/g, "");
+            // `\$` too: a user can't name a parameter with `$`.
+            newParams[handlerIndex] = e.value.replaceAll(/[,=]|\\\$/g, "");
             const newAssignment = { ...expr, params: newParams };
             updateExpr(newAssignment, exprNames[i]);
             updateDomains(newParams);

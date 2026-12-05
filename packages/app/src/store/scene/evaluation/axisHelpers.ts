@@ -11,15 +11,15 @@ const AXES = ["x", "y", "z"] as const;
 const BOUNDS = ["min", "max"] as const;
 
 /**
- * Each axis's bound as the axis item defines it, e.g. `$x_min`. Users can
- * neither read nor define a `$` name.
+ * Each axis's bound as the axis item defines it, e.g. `$$x_min`. No user text
+ * can read or define a `$$` name.
  */
-const axisBoundName = (axis: string, bound: string) => `$${axis}_${bound}`;
+const axisBoundName = (axis: string, bound: string) => `$$${axis}_${bound}`;
 
 /**
  * `rescale_x(t)` maps t to [0, 1] across the x axis's range; `x_min` and
  * `x_max` are its bounds. Likewise for y and z.
- * They read `$x_min` etc., which each axis item's min and max define.
+ * They read `$$x_min` etc., which each axis item's min and max define.
  */
 const AXIS_HELPERS: IdentifiedParseable<
   ValidatedParseableObjs["assignment"]

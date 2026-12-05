@@ -68,6 +68,23 @@ test("Updating parameter names updates the lhs and rhs appropriately", async () 
   expect(newItem.properties.lhs).toEqual(lhs.final);
 });
 
+test("a parameter's name drops a $", async () => {
+  const item = makeItem(MIT.ImplicitSurface);
+  const scene = await seedDb.withSceneFromItems([item]);
+  const { store } = await renderTestApp(`/${scene.key}`);
+  await screen.findByLabelText("Name for 1st parameter");
+  const [paramInput] = getParamNameInputs();
+  await user.clear(paramInput);
+  await user.click(paramInput);
+  await user.paste("\\$a");
+  const newItem = store.getState().scene.items[
+    item.id
+  ] as MathItem<MIT.ImplicitSurface>;
+  expect(newItem.properties.lhs).toMatchObject({
+    params: ["a", expect.any(String), expect.any(String)],
+  });
+});
+
 test.each([{ name: "lhs" as const }, { name: "rhs" as const }])(
   "Updating parameter names updates the lhs and rhs appropriately",
   async ({ name }) => {

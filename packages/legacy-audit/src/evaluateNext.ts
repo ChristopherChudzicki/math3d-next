@@ -53,7 +53,7 @@ const MATH_WIDGETS = new Set([
 
 // Copied from app/src/store/scene/evaluation/axisHelpers.ts.
 const APP_OWNED_PREFIX = "app:";
-const axisBoundName = (axis: string, bound: string) => `$${axis}_${bound}`;
+const axisBoundName = (axis: string, bound: string) => `$$${axis}_${bound}`;
 const AXIS_HELPERS = ["x", "y", "z"].flatMap((axis) => {
   const min = axisBoundName(axis, "min");
   const max = axisBoundName(axis, "max");
@@ -79,7 +79,7 @@ const AXIS_HELPERS = ["x", "y", "z"].flatMap((axis) => {
   ];
 });
 
-// syncMathScope's toParseableObj: an axis's min and max define `$x_min` etc.
+// syncMathScope's toParseableObj: an axis's min and max define `$$x_min` etc.
 const toParseableObj = (item: MathItemPatch, field: string, expr: string) => {
   const { axis } = item.properties as { axis?: string };
   if (item.type === MathItemType.Axis && (field === "min" || field === "max")) {
@@ -493,7 +493,7 @@ const evaluateScene = (migrated: Migrated): SceneResult => {
       if (!idsByName.has(name)) idsByName.set(name, bounds);
     });
   });
-  // $x_min etc., which rescale_x reads, not x_min, which a user can override.
+  // $$x_min etc., which rescale_x reads, not x_min, which a user can override.
   const axisBounds = ["x", "y", "z"].map((axis) =>
     ["min", "max"].map((bound) => {
       const ids = idsByName.get(axisBoundName(axis, bound)) ?? [];

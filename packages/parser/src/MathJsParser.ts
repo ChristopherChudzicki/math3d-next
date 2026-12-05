@@ -48,8 +48,6 @@ const bodyOf = (definition: Definition): mjs.MathNode =>
     ? definition.expr
     : definition.value;
 
-const RESERVED = "Names starting with $ are reserved.";
-
 /** Text a user wrote holds no definition. */
 const assertNoDefinition = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
@@ -59,21 +57,11 @@ const assertNoDefinition = (tree: mjs.MathNode): void => {
   });
 };
 
-/**
- * Text a user wrote reads no `$` name other than `allowed`, the parameters of
- * the function whose body it is.
- */
-const assertNoReservedName = (
-  tree: mjs.MathNode,
-  allowed: string[] = [],
-): void => {
+/** Text a user wrote reads none of the app's own names, which start with `$$`. */
+const assertNoAppName = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
-    if (
-      math.isSymbolNode(node) &&
-      node.name.startsWith("$") &&
-      !allowed.includes(node.name)
-    ) {
-      throw new Error(RESERVED);
+    if (math.isSymbolNode(node) && node.name.startsWith("$$")) {
+      throw new Error("Names starting with $$ are reserved.");
     }
   });
 };
@@ -148,17 +136,19 @@ class MathJsParser implements IMathJsParser {
   ] => {
     let lhsError: Error | undefined;
     let rhsError: Error | undefined;
-    let params: string[] = [];
     try {
       const head = this.toTree(`${lhs} = 0`);
       // Exactly a name or `name(params)`: none of `lhs` is in the body.
       if (!isDefinition(head) || bodyOf(head).toString() !== "0") {
         throw new Error();
       }
-      if (math.isFunctionAssignmentNode(head)) params = head.params;
-      const names = [head.name, ...params];
-      if (!appWritten && names.some((name) => name.startsWith("$"))) {
-        throw new AssignmentError(RESERVED);
+      const params = math.isFunctionAssignmentNode(head) ? head.params : [];
+      // The app hands out `$` names; a user can't make one.
+      if (
+        !appWritten &&
+        [head.name, ...params].some((n) => n.startsWith("$"))
+      ) {
+        throw new AssignmentError("Names starting with $ are reserved.");
       }
       this.build(head);
     } catch (err) {
@@ -176,8 +166,7 @@ class MathJsParser implements IMathJsParser {
       }
       if (appWritten !== "all") {
         assertNoDefinition(value.value);
-        // Without the left side, the parameters the body may read are unknown.
-        if (!lhsError) assertNoReservedName(value.value, params);
+        assertNoAppName(value.value);
       }
       this.build(value);
     } catch (err) {
@@ -251,7 +240,7 @@ class MathJsParser implements IMathJsParser {
     const tree = this.toTree(parseableObj.expr);
     // Before the tree rules: the derivative rule adds a definition of its own.
     assertNoDefinition(tree);
-    assertNoReservedName(tree);
+    assertNoAppName(tree);
     return this.build(tree, parseableObj.validate);
   };
 

@@ -251,7 +251,7 @@ describe("Parsing assignments and function assignments", () => {
     expect(f(Math.PI / 2)).toBe(1);
   });
 
-  it("allows parameters starting with $", () => {
+  it("lets an item function's body read a $ parameter", () => {
     const node = parser.parse(itemFunction(["x", "y", "\\$z"], "\\$z+x"));
     const f = node.evaluate();
     invariant(typeof f === "function");
@@ -260,7 +260,8 @@ describe("Parsing assignments and function assignments", () => {
 
   describe("text a user wrote", () => {
     const DEFINITION = /Remove the definition/;
-    const RESERVED = /Names starting with \$ are reserved/;
+    const NOT_DEFINABLE = /Names starting with \$ are reserved/;
+    const APP_NAME = /Names starting with \$\$ are reserved/;
     const INVALID_LHS = /Invalid left-hand side/;
 
     it.each(["q = 0.5", "g(x) = x^2", "f(t = 0)"])(
@@ -307,17 +308,17 @@ describe("Parsing assignments and function assignments", () => {
       assertErrorMatches(err.lhs, INVALID_LHS);
     });
 
-    it("rejects a $ name in a value", () => {
-      expect(() => parser.parse("2\\$q")).toThrow(RESERVED);
+    it("rejects a $$ name in a value", () => {
+      expect(() => parser.parse("2$$q")).toThrow(APP_NAME);
     });
 
-    it("rejects a $ name in an array's item", () => {
-      const parse = () => parser.parse({ type: "array", items: ["\\$q", "5"] });
+    it("rejects a $$ name in an array's item", () => {
+      const parse = () => parser.parse({ type: "array", items: ["$$q", "5"] });
       expect(parse).toThrow(
         expect.objectContaining({
           errors: [
             expect.objectContaining({
-              message: expect.stringMatching(RESERVED),
+              message: expect.stringMatching(APP_NAME),
             }),
             undefined,
           ],
@@ -325,44 +326,44 @@ describe("Parsing assignments and function assignments", () => {
       );
     });
 
-    it("rejects a $ name that an item function's body reads and its parameters lack", () => {
-      const err = getParseError(itemFunction(["\\$x"], "\\$x + \\$q"));
-      assertErrorMatches(err.rhs, RESERVED);
-    });
-
     it.each(["\\$z", "g(\\$x)"])(
       "rejects a definition whose left side is %s",
       (lhs) => {
         const err = getParseError({ type: "assignment", lhs, rhs: "3" });
-        assertErrorMatches(err.lhs, RESERVED);
+        assertErrorMatches(err.lhs, NOT_DEFINABLE);
       },
     );
 
-    it("rejects a $ name on the right side of a definition", () => {
-      const err = getParseError({ type: "assignment", lhs: "a", rhs: "\\$q" });
-      assertErrorMatches(err.rhs, RESERVED);
+    it("reads a $ name on the right side of a definition", () => {
+      const node = parser.parse({ type: "assignment", lhs: "a", rhs: "\\$q" });
+      expect(node.dependencies).toEqual(new Set(["$q"]));
     });
 
-    it("accepts a $ name the app wrote on the left, but not one on the right", () => {
+    it("rejects a $$ name in an item function's body, even one of its parameters", () => {
+      const err = getParseError(itemFunction(["$$x"], "$$x"));
+      assertErrorMatches(err.rhs, APP_NAME);
+    });
+
+    it("accepts a $$ name the app wrote on the left, but not one on the right", () => {
       const bound = {
         type: "assignment" as const,
-        lhs: "\\$z",
+        lhs: "$$z",
         appWritten: "lhs" as const,
       };
-      expect(parser.parse({ ...bound, rhs: "5" }).name).toBe("$z");
-      const err = getParseError({ ...bound, rhs: "\\$q" });
+      expect(parser.parse({ ...bound, rhs: "5" }).name).toBe("$$z");
+      const err = getParseError({ ...bound, rhs: "$$q" });
       assertErrorMatches(err.lhs, undefined);
-      assertErrorMatches(err.rhs, RESERVED);
+      assertErrorMatches(err.rhs, APP_NAME);
     });
 
-    it("accepts $ names in a definition the app wrote", () => {
+    it("accepts $$ names in a definition the app wrote", () => {
       const node = parser.parse({
         type: "assignment",
         lhs: "z",
-        rhs: "\\$z",
+        rhs: "$$z",
         appWritten: "all",
       });
-      expect(node.dependencies).toEqual(new Set(["$z"]));
+      expect(node.dependencies).toEqual(new Set(["$$z"]));
     });
   });
 
@@ -622,28 +623,28 @@ describe("parsing derivatives", () => {
     "\\frac{\\partial x^3}{\\partial x}",
   ])("simple derivative", (expr) => {
     const node = parse(expr);
-    expect(node.toString()).toBe("diff($f(x$0) = x$0 ^ (3), x)");
+    expect(node.toString()).toBe("diff($$f(x$0) = x$0 ^ (3), x)");
   });
 
   test("top with parens", () => {
     const node = parse("\\frac{\\differentialD(x^3)}{\\differentialD x}");
-    expect(node.toString()).toBe("diff($f(x$0) = x$0 ^ (3), x)");
+    expect(node.toString()).toBe("diff($$f(x$0) = x$0 ^ (3), x)");
   });
 
   test.each([
     {
       varname: "x",
-      expected: "diff($f(x$0) = f(x$0 + y, 3 x$0 + z), x)",
+      expected: "diff($$f(x$0) = f(x$0 + y, 3 x$0 + z), x)",
       expectedDeps: new Set(["diff", "f", "x", "y", "z"]),
     },
     {
       varname: "y",
-      expected: "diff($f(y$0) = f(x + y$0, 3 x + z), y)",
+      expected: "diff($$f(y$0) = f(x + y$0, 3 x + z), y)",
       expectedDeps: new Set(["diff", "f", "x", "y", "z"]),
     },
     {
       varname: "z",
-      expected: "diff($f(z$0) = f(x + y, 3 x + z$0), z)",
+      expected: "diff($$f(z$0) = f(x + y, 3 x + z$0), z)",
       expectedDeps: new Set(["diff", "f", "x", "y", "z"]),
     },
   ])("partial derivatives", ({ varname, expected, expectedDeps }) => {
@@ -660,7 +661,7 @@ describe("parsing derivatives", () => {
       `\\frac{\\differentialD (${nested})}{\\differentialD x}`,
     );
     expect(node.toString()).toBe(
-      "diff($f(x$0) = diff($f(x$1) = x$1 ^ (3), x$0) + 2 x$0 ^ (2), x)",
+      "diff($$f(x$0) = diff($$f(x$1) = x$1 ^ (3), x$0) + 2 x$0 ^ (2), x)",
     );
     expect(node.dependencies).toEqual(new Set(["diff", "x"]));
   });

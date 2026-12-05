@@ -98,7 +98,7 @@ interface IMathJsParser {
  * scope its body reads, so the body would read this name as the function
  * itself. It must be a name user text can't use.
  */
-const UNNAMED_FUNCTION = "$f";
+const UNNAMED_FUNCTION = "$$f";
 
 export { ParserRuleType, UNNAMED_FUNCTION };
 export type {

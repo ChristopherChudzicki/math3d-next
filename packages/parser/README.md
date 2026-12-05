@@ -41,23 +41,28 @@ The text and tree rules are in `src/rules/`; the checks are in `src/MathJsParser
 Every `expr`, every item of an `array`, and an item function's body is text a user typed. Two rules apply to it:
 
 - **It holds no definition.** `q = 0.5` as a value is an error, and so are `[x = 1, 2, 3]` and `f(t = 0)`. Only the `assignment` shape defines a name, so no other shape defines one as a side effect.
-- **It reads no name starting with `$`.** (A user types it as `\$`.) Those names are the app's own: an axis writes its bounds to scope as `$x_min` and `$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them. One exception: an item function's body may read its own parameters. The app names a color function's coordinate `$x` when a surface parameter already takes `x`.
+- **It reads no name starting with `$$`.** Those names are the app's own: an axis writes its bounds to scope as `$$x_min` and `$$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them.
 
-In an `assignment`, both sides are a user's text unless `appWritten` says otherwise, so a user's definition has no `$` in its name or its parameters. `appWritten` is set when the app builds the shape and is never stored:
+A name with one `$` is a name the app hands to a user, who types it as `\$`. The app names a color function's coordinate `$x` when a surface parameter already takes `x`, and the color function's body reads it like any other name. A user can't make such a name:
+
+- In an `assignment`, both sides are a user's text unless `appWritten` says otherwise, so a user's definition has no `$` in its name or its parameters.
+- The parser can't tell a surface's own parameters from the ones the app named for its color function, so the editor's parameter fields drop a `$` instead.
+
+`appWritten` is set when the app builds the shape and is never stored:
 
 ```ts
 // An axis's minimum: the app wrote the name, a user wrote the value.
-{ type: "assignment", lhs: "$x_min", rhs: "-5", appWritten: "lhs" }
+{ type: "assignment", lhs: "$$x_min", rhs: "-5", appWritten: "lhs" }
 
-// One of the app's definitions: it wrote both sides, and the right side may read a $ name.
-{ type: "assignment", lhs: "x_min", rhs: "$x_min", appWritten: "all" }
+// One of the app's definitions: it wrote both sides, and the right side may read a $$ name.
+{ type: "assignment", lhs: "x_min", rhs: "$$x_min", appWritten: "all" }
 ```
 
 The sides of an `assignment` are also checked for shape: the left is exactly a name or `name(parameters)`, and the right is exactly one expression. Otherwise text on one side could change what the other means once the two are joined.
 
 ## What the parser owns
 
-- **Item functions have no name.** The parser builds each one under the fixed name `$f` and returns a node with no `name`, so mathscope never puts it in scope and no other expression can read it.
+- **Item functions have no name.** The parser builds each one under the fixed name `$$f` and returns a node with no `name`, so mathscope never puts it in scope and no other expression can read it.
 - **Errors by part.** When an `assignment` fails to parse, the error says which side is wrong (`DetailedAssignmentError`). When an item of an array fails, the error is an `AggregateError` with one entry per item.
 
 ## Who answers what
@@ -72,7 +77,7 @@ The sides of an `assignment` are also checked for shape: the left is exactly a n
 | What is the value?                                                       | parser: the node's `evaluate`                                                                                              |
 | Is it the right kind of value?                                           | the item's config in `@math3d/mathitem-configs`: the app attaches its rule as `validate`, and `evaluate` runs it           |
 | Which item of an array is missing a name?                                | parser: the node's `unmetError`, which mathscope calls, so an undefined name in a slider's maximum marks the maximum alone |
-| May a user define or read this name?                                     | parser: see [Text a user wrote](#text-a-user-wrote)                                                                        |
+| May a user define or read this name?                                     | parser, and the editor for an item function's parameter names: see [Text a user wrote](#text-a-user-wrote)                 |
 | Which names are built in?                                                | `@math3d/custom-mathjs`: the app passes the names of its functions to mathscope as `builtins`                              |
 
 mathscope works with any parser that returns its kind of node. Of the two packages, only this one knows about LaTeX or mathjs.

@@ -40,7 +40,7 @@ const Axis: MathItemForm<MIT.Axis> = ({ item }) => {
               widget={WidgetType.MathValue}
               label={configProps[name].label}
               name={name}
-              // Min and max parse as `$x_min = <field>`.
+              // Min and max parse as `$$x_min = <field>`.
               error={rhsError(errors[name])}
               value={item.properties[name]}
               onChange={onWidgetChange}

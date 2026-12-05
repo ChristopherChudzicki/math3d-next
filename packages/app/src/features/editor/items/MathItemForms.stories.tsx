@@ -114,7 +114,7 @@ const buildAllItems = () => {
 
 /**
  * Without the setup folder, whose x axis would clash with the Axis row's
- * `$x_min` / `$x_max`.
+ * `$$x_min` / `$$x_max`.
  */
 const sceneWithoutSetup = () => new SceneBuilder({}, { setup: false });
 
