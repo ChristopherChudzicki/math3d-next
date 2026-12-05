@@ -243,7 +243,7 @@ class ItemMigrator:
             rhs=rhs,
         )
 
-    def function_assignment(self, expr: str) -> FunctionObj:
+    def item_function(self, expr: str) -> FunctionObj:
         lhs, rhs = self.split_assignment(expr)
         matches = re.search(r"([^(\n]*)\(([^)\n]*)\)", lhs)
         if matches is None:
@@ -261,14 +261,14 @@ class ItemMigrator:
         """math3d-react's Rainbow is a hue, so it wraps at 1; math3d-next's
         does not."""
         translated = translate_color_expr(
-            self.function_assignment(x.colorExpr), kind, surface_params
+            self.item_function(x.colorExpr), kind, surface_params
         )
         if x.color == "rainbow":
             translated.rhs = wrapped_at_one(translated.rhs)
         return translated
 
     def domain_array(self, exprs: list[str]) -> FunctionArray:
-        items = [self.function_assignment(expr) for expr in exprs]
+        items = [self.item_function(expr) for expr in exprs]
         return FunctionArray(type="array", items=items)
 
     @staticmethod
@@ -452,7 +452,7 @@ class ItemMigrator:
 
     def translate_explicit_surface(self, props) -> ExplicitSurfaceProperties:
         x = self.legacy(old.ExplicitSurfaceProperties, props)
-        expr = self.function_assignment(x.expr)
+        expr = self.item_function(x.expr)
         rangeU = x.rangeU if "=" in x.rangeU else f"_f(y)={x.rangeU}"
         rangeV = x.rangeV if "=" in x.rangeV else f"_f(x)={x.rangeV}"
         domain = self.domain_array([rangeU, rangeV])
@@ -475,7 +475,7 @@ class ItemMigrator:
 
     def translate_explicit_surface_polar(self, props) -> ExplicitSurfacePolarProperties:
         x = self.legacy(old.ExplicitSurfacePolarProperties, props)
-        expr = self.function_assignment(x.expr)
+        expr = self.item_function(x.expr)
         rangeU = x.rangeU if "=" in x.rangeU else f"_f(\\theta)={x.rangeU}"
         rangeV = x.rangeV if "=" in x.rangeV else f"_f(r)={x.rangeV}"
         domain = self.domain_array([rangeU, rangeV])
@@ -542,8 +542,8 @@ class ItemMigrator:
                     ),
                 ],
             ),
-            lhs=self.function_assignment(x.lhs),
-            rhs=self.function_assignment(x.rhs),
+            lhs=self.item_function(x.lhs),
+            rhs=self.item_function(x.rhs),
             opacity=x.opacity,
             samples=capped_samples(x.samples, MAX_SAMPLES["implicit_surface"]),
             shaded=stringify(x.shaded),
@@ -587,7 +587,7 @@ class ItemMigrator:
                 ],
             ),
             end=stringify(x.end),
-            expr=self.function_assignment(x.expr),
+            expr=self.item_function(x.expr),
             opacity=x.opacity,
             samples1=capped_samples(x.samples, MAX_SAMPLES["curve"]),
             start=stringify(x.start),
@@ -601,7 +601,7 @@ class ItemMigrator:
 
     def translate_parametric_surface(self, props) -> ParametricSurfaceProperties:
         x = self.legacy(old.ParametricSurfaceProperties, props)
-        expr = self.function_assignment(x.expr)
+        expr = self.item_function(x.expr)
         rangeU = x.rangeU if "=" in x.rangeU else f"_f(v)={x.rangeU}"
         rangeV = x.rangeV if "=" in x.rangeV else f"_f(u)={x.rangeV}"
         domain = self.domain_array([rangeU, rangeV])
@@ -708,7 +708,7 @@ class ItemMigrator:
                 ],
             ),
             end=stringify(x.end),
-            expr=self.function_assignment(x.expr),
+            expr=self.item_function(x.expr),
             opacity=x.opacity,
             samples1=samples1,
             samples2=samples2,

@@ -56,7 +56,7 @@ def _close(a: float, b: float) -> bool:
 # The translator's rewrites of an expression, in its order: rewrite_pdiff,
 # rewrite_operators, then translate_item's removal of definitions. They cover
 # math3d-react's `pdiff`, `|` (dot) and `\&` (cross), which math3d-next lacks,
-# and the definitions in a value that it rejects.
+# and the definitions in a value, which math3d-next rejects.
 _REWRITES = (
     ("pdiff_rewrite", pdiff.rewrite),
     ("operator_rewrite", operators.rewrite),

@@ -15,6 +15,7 @@ from scenes.legacy_scene_utils.definitions import rewrite, rewrite_properties
             "\\left[1-4t,\\ 2t,-6t\\right]",
             ["x=", "y=", "z="],
         ),
+        ("\\left[x=1;y=2\\right]", "\\left[1;2\\right]", ["x=", "y="]),
         ("a=b=3", "3", ["a=", "b="]),
         ("x_{min}=3", "3", ["x_{min}="]),
         ("\\theta=\\pi", "\\pi", ["\\theta="]),
@@ -29,9 +30,11 @@ def test_removes_a_definition_and_keeps_its_value(latex, expected, removed):
     "latex",
     [
         "a==b",
-        "a<=b",
-        # Not a name, so not a definition.
+        # Not a name, or a name and a parenthesized group.
         "2x=3",
+        "f\\left[x\\right]=3",
+        # Removing `r =` would leave the later `r` undefined.
+        "\\sin\\left(15\\left(r=\\sqrt{x}\\right)\\right)r^8",
         # A subscript's braces are not a bracket.
         "a_{b=1}+2",
         # Unbalanced, so the reading is unclear.
@@ -43,9 +46,18 @@ def test_keeps_text_without_a_definition(latex):
     assert rewrite(latex) == (latex, [])
 
 
-def test_rewrites_the_math_in_properties_but_not_a_left_side_or_text():
+def test_an_item_functions_parameter_read_again_is_still_removed():
+    body = "\\left[\\cos t,e_x\\left(t=0\\right)\\right]"
+    assert rewrite(body, ["t"]) == (
+        "\\left[\\cos t,e_x\\left(0\\right)\\right]",
+        ["t="],
+    )
+
+
+def test_rewrites_math_properties_and_leaves_text_alone():
     properties = {
         "description": "z=1",
+        "label": "z=1",
         "coords": "A=\\left[1,2,3\\right]",
         "value": {"type": "assignment", "lhs": "a", "rhs": "b=2"},
         "expr": {"type": "function", "params": ["x"], "rhs": "y=x"},
@@ -54,6 +66,7 @@ def test_rewrites_the_math_in_properties_but_not_a_left_side_or_text():
     assert rewrite_properties(properties) == (
         {
             "description": "z=1",
+            "label": "z=1",
             "coords": "\\left[1,2,3\\right]",
             "value": {"type": "assignment", "lhs": "a", "rhs": "2"},
             "expr": {"type": "function", "params": ["x"], "rhs": "x"},

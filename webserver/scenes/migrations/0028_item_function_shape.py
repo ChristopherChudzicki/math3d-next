@@ -1,6 +1,6 @@
 from django.db import migrations
 
-from scenes.legacy_scene_utils.definitions import rewrite_properties
+from scenes.migrations._0028_definitions import rewrite_properties
 
 BATCH = 500
 
@@ -19,8 +19,8 @@ def _map_item_functions(value, convert):
 
 
 def _to_function(value: dict) -> dict:
-    """Stored as ``{type: "function", params, rhs}``. The app never read the
-    name."""
+    """``value`` as a ``function``. Nothing reads the name, so it is
+    dropped."""
     if value.get("type") != "function-assignment":
         return value
     return {"type": "function", "params": value["params"], "rhs": value["rhs"]}

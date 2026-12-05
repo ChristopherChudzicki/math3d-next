@@ -2,6 +2,7 @@
 rewrites."""
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 # `other` consumes escapes such as `\{` and `\,` whole, so they don't count as
@@ -16,6 +17,8 @@ TOKEN = re.compile(
     re.VERBOSE | re.DOTALL,
 )
 
+# A name in ASCII letters, or a LaTeX command such as `\theta`, then an
+# optional subscript.
 NAME = re.compile(r"(?:[A-Za-z][A-Za-z0-9]*|\\[A-Za-z]+)(?:_\{\w+\}|_\w+)?")
 
 # Leading or trailing spaces.
@@ -44,3 +47,40 @@ def trim(nodes: list[Node]) -> list[Node]:
     while end > start and not SPACE.sub("", text(nodes[end - 1 : end])):
         end -= 1
     return nodes[start:end]
+
+
+def is_lone_equals(nodes: list[Node], i: int) -> bool:
+    """Whether ``nodes[i]`` is a lone ``=``, not part of ``==``, ``<=``,
+    ``>=`` or ``!=``."""
+    if nodes[i] != "=":
+        return False
+    before = nodes[i - 1] if i > 0 else None
+    after = nodes[i + 1] if i + 1 < len(nodes) else None
+    return before not in ("<", ">", "!", "=") and after != "="
+
+
+def fold(
+    latex: str, render: Callable[[list[Node]], str], *, subscripts: bool = False
+) -> str | None:
+    """``latex`` with ``render`` applied to each bracket's contents as it
+    closes, innermost first, then to the top level; None if its brackets are
+    unbalanced. With ``subscripts``, a subscript's braces are kept as written:
+    the parser removes them, so they are not a bracket."""
+    levels: list[list[Node]] = [[]]
+    opens: list[str] = []
+    for match in TOKEN.finditer(latex):
+        if match.lastgroup == "open":
+            opens.append(match.group())
+            levels.append([])
+        elif match.lastgroup == "close" and opens:
+            body = levels.pop()
+            raw = subscripts and levels[-1][-1:] == ["_"]
+            rendered = text(body) if raw else render(body)
+            levels[-1].append(
+                Group(opens[-1], f"{opens.pop()}{rendered}{match.group()}")
+            )
+        elif match.lastgroup == "close":
+            return None
+        else:
+            levels[-1].append(match.group())
+    return None if opens else render(levels[0])

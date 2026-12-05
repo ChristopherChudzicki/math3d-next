@@ -16,11 +16,16 @@ brackets. ``\\left|…\\right|`` is a bracket, not an operator.
 import re
 from functools import reduce
 
-from scenes.legacy_scene_utils.latex_tokens import NAME, TOKEN
-from scenes.legacy_scene_utils.latex_tokens import Group as _Group
-from scenes.legacy_scene_utils.latex_tokens import Node as _Node
-from scenes.legacy_scene_utils.latex_tokens import text as _text
-from scenes.legacy_scene_utils.latex_tokens import trim as _trim
+from scenes.legacy_scene_utils.latex_tokens import (
+    NAME,
+    TOKEN,
+    Group,
+    Node,
+    fold,
+    is_lone_equals,
+    text,
+    trim,
+)
 
 _DOT, _CROSS = "|", "\\&"
 
@@ -34,8 +39,8 @@ _CALLEE = re.compile(rf"\\operatorname\{{[A-Za-z]+\}}|{NAME.pattern}")
 _CALL_OPEN = frozenset({"\\left(", "\\left[", "(", "["})
 
 
-def _split(nodes: list[_Node], operator: str) -> list[list[_Node]]:
-    pieces: list[list[_Node]] = [[]]
+def _split(nodes: list[Node], operator: str) -> list[list[Node]]:
+    pieces: list[list[Node]] = [[]]
     for node in nodes:
         if node == operator:
             pieces.append([])
@@ -44,34 +49,34 @@ def _split(nodes: list[_Node], operator: str) -> list[list[_Node]]:
     return pieces
 
 
-def _is_atom(nodes: list[_Node]) -> bool:
+def _is_atom(nodes: list[Node]) -> bool:
     """Whether ``\\cdot`` can take the operand unparenthesized: a name, number,
     bracketed group, or call."""
-    text = _text(nodes)
-    if NAME.fullmatch(text) or _NUMBER.fullmatch(text):
+    written = text(nodes)
+    if NAME.fullmatch(written) or _NUMBER.fullmatch(written):
         return True
     last = nodes[-1]
-    if not (isinstance(last, _Group) and last.open in _CALL_OPEN):
+    if not (isinstance(last, Group) and last.open in _CALL_OPEN):
         return False
-    callee = _text(nodes[:-1])
+    callee = text(nodes[:-1])
     return not callee or bool(_CALLEE.fullmatch(callee))
 
 
-def _segment(nodes: list[_Node], kept: list[str]) -> str:
-    text = _text(nodes)
+def _segment(nodes: list[Node], kept: list[str]) -> str:
+    written = text(nodes)
     if _DOT not in nodes and _CROSS not in nodes:
-        return text
+        return written
     if _UNCLEAR.search("".join(n for n in nodes if isinstance(n, str))):
-        kept.append(text)
-        return text
+        kept.append(written)
+        return written
 
     factors: list[str] = []
     for piece in _split(nodes, _DOT):
-        piece = _trim(piece)
-        operands = [_text(_trim(operand)) for operand in _split(piece, _CROSS)]
+        piece = trim(piece)
+        operands = [text(trim(operand)) for operand in _split(piece, _CROSS)]
         if not all(operands):
-            kept.append(text)
-            return text
+            kept.append(written)
+            return written
         if len(operands) > 1:
             factors.append(
                 reduce(
@@ -86,24 +91,18 @@ def _segment(nodes: list[_Node], kept: list[str]) -> str:
     return reduce(lambda a, b: f"{a}\\cdot{' ' if b[0].isalnum() else ''}{b}", factors)
 
 
-def _is_separator(nodes: list[_Node], i: int) -> bool:
+def _is_separator(nodes: list[Node], i: int) -> bool:
     """Whether ``nodes[i]`` ends an operand: a comma, semicolon or
     assignment."""
-    if nodes[i] in (",", ";"):
-        return True
-    if nodes[i] != "=":
-        return False
-    before = nodes[i - 1] if i > 0 else None
-    after = nodes[i + 1] if i + 1 < len(nodes) else None
-    return before not in ("<", ">", "!", "=") and after != "="
+    return nodes[i] in (",", ";") or is_lone_equals(nodes, i)
 
 
-def _render(nodes: list[_Node], kept: list[str]) -> str:
+def _render(nodes: list[Node], kept: list[str]) -> str:
     out: list[str] = []
     start = 0
     for i in range(len(nodes)):
         if _is_separator(nodes, i):
-            out += [_segment(nodes[start:i], kept), _text(nodes[i : i + 1])]
+            out += [_segment(nodes[start:i], kept), text(nodes[i : i + 1])]
             start = i + 1
     out.append(_segment(nodes[start:], kept))
     return "".join(out)
@@ -115,24 +114,9 @@ def rewrite(latex: str) -> tuple[str, list[str]]:
     if _DOT not in latex and _CROSS not in latex:
         return latex, []
     kept: list[str] = []
-    # Groups are rewritten as they close, innermost first.
-    levels: list[list[_Node]] = [[]]
-    opens: list[str] = []
-    for match in TOKEN.finditer(latex):
-        if match.lastgroup == "open":
-            opens.append(match.group())
-            levels.append([])
-        elif match.lastgroup == "close" and opens:
-            body = _render(levels.pop(), kept)
-            group = _Group(opens[-1], f"{opens.pop()}{body}{match.group()}")
-            levels[-1].append(group)
-        elif match.lastgroup == "close":
-            break
-        else:
-            levels[-1].append(match.group())
-    else:
-        if not opens:
-            return _render(levels[0], kept), kept
+    rewritten = fold(latex, lambda nodes: _render(nodes, kept))
+    if rewritten is not None:
+        return rewritten, kept
     bare = any(
         m.lastgroup == "other" and m.group() in (_DOT, _CROSS)
         for m in TOKEN.finditer(latex)

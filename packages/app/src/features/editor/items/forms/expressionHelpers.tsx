@@ -66,11 +66,11 @@ const DomainForm: React.FC<DomainFormProps> = ({
 
   invariant(
     domain.items.every((x) => x.type === "expr" || x.type === "function"),
-    "Domain must be a list of expressions or function assignments",
+    "Domain must be a list of expressions or item functions",
   );
 
   const patchProperty = usePatchPropertyOnChange(item);
-  const { assignments, errors: assignmentErrors, handlers } = exprProps;
+  const { functions, errors: functionErrors, handlers } = exprProps;
   const domainValueHandlers: OnWidgetChange<string>[] = useMemo(() => {
     return domain.items.map((paramDomain, i) => {
       const f: OnWidgetChange<string> = (e) => {
@@ -114,10 +114,10 @@ const DomainForm: React.FC<DomainFormProps> = ({
               <FieldWidget
                 className={classNames(styles["param-input"])}
                 widget={WidgetType.MathValue}
-                error={assignmentErrors[0].paramErrors?.[i]}
+                error={functionErrors[0].paramErrors?.[i]}
                 label={`Name for ${ordinal(i + 1)} parameter`}
                 name={`${ordinal(i + 1)}-parameter-name`}
-                value={assignments[0].params[i]}
+                value={functions[0].params[i]}
                 onChange={handlers.param[i]}
               />
             }
@@ -145,9 +145,9 @@ const DomainForm: React.FC<DomainFormProps> = ({
 
 type ExpressionProps = {
   /**
-   * An array of assignments.
+   * The item functions.
    */
-  assignments: ParseableObjs["function"][];
+  functions: ParseableObjs["function"][];
   /**
    * Arrays of widget change handlers.
    *  - One `rhs` handler for each expression name
@@ -195,7 +195,7 @@ const useExpressionsAndParameters = (
 ): ExpressionProps => {
   const onWidgetChange = useOnWidgetChange(item);
 
-  const assignments: ParseableObjs["function"][] = useMemo(
+  const functions: ParseableObjs["function"][] = useMemo(
     () =>
       exprNames.map((name) => {
         // @ts-expect-error TODO: Resolve this.
@@ -208,10 +208,10 @@ const useExpressionsAndParameters = (
   const { domain } = item.properties;
 
   const updateExpr = useCallback(
-    (newAssignment: ParseableObjs["function"], propName: string) => {
+    (newFunction: ParseableObjs["function"], propName: string) => {
       const event: WidgetChangeEvent<ParseableObjs["function"]> = {
         name: propName,
-        value: newAssignment,
+        value: newFunction,
       };
       onWidgetChange(event);
     },
@@ -247,8 +247,8 @@ const useExpressionsAndParameters = (
   const handlers = useMemo(() => {
     const rhs: OnWidgetChange<string>[] = exprNames.map((name, i) => {
       const handler: OnWidgetChange<string> = (e) => {
-        const newAssignment = { ...assignments[i], rhs: e.value };
-        updateExpr(newAssignment, name);
+        const newFunction = { ...functions[i], rhs: e.value };
+        updateExpr(newFunction, name);
       };
       return handler;
     });
@@ -256,19 +256,19 @@ const useExpressionsAndParameters = (
       .fill(null)
       .map((_null, handlerIndex) => {
         const handler: OnWidgetChange<string> = (e) => {
-          assignments.forEach((expr, i) => {
+          functions.forEach((expr, i) => {
             const newParams = [...expr.params];
             // The parser can't reject a `$` parameter: a color function's stand-ins are `$` parameters.
             newParams[handlerIndex] = e.value.replaceAll(/[,=]|\\\$/g, "");
-            const newAssignment = { ...expr, params: newParams };
-            updateExpr(newAssignment, exprNames[i]);
+            const newFunction = { ...expr, params: newParams };
+            updateExpr(newFunction, exprNames[i]);
             updateDomains(newParams);
           });
         };
         return handler;
       });
     return { rhs, param };
-  }, [assignments, exprNames, numParams, updateExpr, updateDomains]);
+  }, [functions, exprNames, numParams, updateExpr, updateDomains]);
 
   const errs = useMemo(
     () =>
@@ -287,7 +287,7 @@ const useExpressionsAndParameters = (
     [exprNames, errors],
   );
 
-  return { handlers, errors: errs, assignments };
+  return { handlers, errors: errs, functions };
 };
 
 export {

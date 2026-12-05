@@ -7,16 +7,28 @@ point. math3d-next rejects a definition in a value, so ``z = x^2`` becomes
 
 A definition is a name, or a name and a parenthesized group, then ``=``, at the
 start of the text, of a bracket's contents, or of a piece between ``,`` or
-``;``. Text with unbalanced brackets is left as it is.
+``;``. A subscript's braces are not a bracket. A definition whose name the text
+reads again, as ``r`` in ``(r=\\sqrt{x})^2 r``, is left as written: removing it
+would leave that name undefined. An item function's own parameters don't count.
+Text with unbalanced brackets is left as it is.
 """
 
 import re
+from collections.abc import Collection
 
-from scenes.legacy_scene_utils.latex_tokens import SPACE, TOKEN, Group, Node, text, trim
+from scenes.legacy_scene_utils.latex_tokens import (
+    SPACE,
+    Group,
+    Node,
+    fold,
+    is_lone_equals,
+    text,
+    trim,
+)
 
 # A name: a letter as mathjs reads one (Latin, Greek, letter-like symbols) or a
-# LaTeX command such as `\theta`, then letters or digits, then a subscript.
-# Wider than latex_tokens.NAME, which is ASCII only.
+# LaTeX command such as `\theta`, then letters or digits, then an optional
+# subscript. latex_tokens.NAME takes ASCII letters only.
 _LETTER = r"(?:[A-Za-zÀ-ʯͰ-Ͽ℀-⅏]|\\[A-Za-z]+)"
 _NAME = re.compile(rf"{_LETTER}(?:{_LETTER}|\d)*(?:_\{{[^{{}}]*\}}|_(?:{_LETTER}|\d))?")
 _PARAMS_OPEN = frozenset({"\\left(", "("})
@@ -25,27 +37,23 @@ _PARAMS_OPEN = frozenset({"\\left(", "("})
 NOT_MATH = frozenset({"description", "color", "label", "axis", "axes"})
 
 
-def _is_equals(nodes: list[Node], i: int) -> bool:
-    """Whether ``nodes[i]`` is a lone ``=``, not part of ``==``, ``<=``,
-    ``>=`` or ``!=``."""
-    if nodes[i] != "=":
-        return False
-    before = nodes[i - 1] if i > 0 else None
-    after = nodes[i + 1] if i + 1 < len(nodes) else None
-    return before not in ("<", ">", "!", "=") and after != "="
-
-
-def _is_definiendum(nodes: list[Node]) -> bool:
-    """Whether ``nodes`` is a name or ``name(…)``, give or take spaces."""
+def _definiendum(nodes: list[Node]) -> str | None:
+    """The name ``nodes`` defines, if they are a name or ``name(…)``, give or
+    take spaces."""
     nodes = trim(nodes)
-    if _NAME.fullmatch(SPACE.sub("", text(nodes))):
-        return True
-    return (
-        bool(nodes)
-        and isinstance(nodes[-1], Group)
-        and nodes[-1].open in _PARAMS_OPEN
-        and bool(_NAME.fullmatch(SPACE.sub("", text(nodes[:-1]))))
-    )
+    if _NAME.fullmatch(text(nodes)):
+        return text(nodes)
+    if nodes and isinstance(nodes[-1], Group) and nodes[-1].open in _PARAMS_OPEN:
+        name = text(trim(nodes[:-1]))
+        return name if _NAME.fullmatch(name) else None
+    return None
+
+
+def _reads(latex: str, name: str) -> int:
+    """How many times ``latex`` writes ``name``, not as part of a longer name,
+    a command or a subscript."""
+    before = "" if name.startswith("\\") else r"(?<![^\W\d])(?<![\\_])(?<!_\{)"
+    return len(re.findall(rf"{before}{re.escape(name)}(?![^\W_]|_)", latex))
 
 
 def _leading_spaces(nodes: list[Node]) -> int:
@@ -55,60 +63,47 @@ def _leading_spaces(nodes: list[Node]) -> int:
     return count
 
 
-def _drop_definitions(piece: list[Node], removed: list[str]) -> list[Node]:
+def _drop_definitions(
+    piece: list[Node], latex: str, params: Collection[str], removed: list[str]
+) -> list[Node]:
     """``piece`` without the definitions it starts with. The spaces before a
     definition stay; those after its ``=`` go."""
     while True:
-        equals = next((i for i in range(len(piece)) if _is_equals(piece, i)), None)
-        if equals is None or not _is_definiendum(piece[:equals]):
+        equals = next((i for i in range(len(piece)) if is_lone_equals(piece, i)), None)
+        if equals is None:
+            return piece
+        name = _definiendum(piece[:equals])
+        if name is None or (name not in params and _reads(latex, name) > 1):
             return piece
         removed.append(SPACE.sub("", text(piece[: equals + 1])))
         value = piece[equals + 1 :]
         piece = piece[: _leading_spaces(piece)] + value[_leading_spaces(value) :]
 
 
-def _render(nodes: list[Node], removed: list[str]) -> str:
-    """``nodes`` with definitions removed from each piece between ``,`` or
-    ``;``. The appended ``,`` ends the last piece."""
-    out: list[str] = []
-    start = 0
-    for i, node in enumerate(nodes + [","]):
-        if node in (",", ";"):
-            out.append(text(_drop_definitions(nodes[start:i], removed)))
-            if i < len(nodes):
-                out.append(node)
-            start = i + 1
-    return "".join(out)
-
-
-def rewrite(latex: str) -> tuple[str, list[str]]:
+def rewrite(latex: str, params: Collection[str] = ()) -> tuple[str, list[str]]:
     """``latex`` without its definitions, and the definitions removed, such as
-    ``z =``."""
+    ``z =``. ``params`` are the parameters of the item function ``latex`` is
+    the body of."""
     if "=" not in latex:
         return latex, []
     removed: list[str] = []
-    # Groups are rewritten as they close, innermost first.
-    levels: list[list[Node]] = [[]]
-    opens: list[str] = []
-    for match in TOKEN.finditer(latex):
-        if match.lastgroup == "open":
-            opens.append(match.group())
-            levels.append([])
-        elif match.lastgroup == "close" and opens:
-            body = levels.pop()
-            # A subscript's braces are not a bracket: `a_{b=1}` names `a_b`.
-            subscript = levels[-1][-1:] == ["_"]
-            rendered = text(body) if subscript else _render(body, removed)
-            levels[-1].append(
-                Group(opens[-1], f"{opens.pop()}{rendered}{match.group()}")
-            )
-        elif match.lastgroup == "close":
-            return latex, []
-        else:
-            levels[-1].append(match.group())
-    if opens:
-        return latex, []
-    return _render(levels[0], removed), removed
+
+    def render(nodes: list[Node]) -> str:
+        """``nodes`` with definitions removed from each piece between ``,`` or
+        ``;``. The appended ``,`` ends the last piece."""
+        out: list[str] = []
+        start = 0
+        for i, node in enumerate(nodes + [","]):
+            if node in (",", ";"):
+                piece = _drop_definitions(nodes[start:i], latex, params, removed)
+                out.append(text(piece))
+                if i < len(nodes):
+                    out.append(node)
+                start = i + 1
+        return "".join(out)
+
+    rewritten = fold(latex, render, subscripts=True)
+    return (latex, []) if rewritten is None else (rewritten, removed)
 
 
 def _rewrite_value(value, removed: list[str]):
@@ -122,8 +117,12 @@ def _rewrite_value(value, removed: list[str]):
     kind = value.get("type")
     if kind == "expr":
         return {**value, "expr": _rewrite_value(value["expr"], removed)}
-    if kind in ("assignment", "function"):
+    if kind == "assignment":
         return {**value, "rhs": _rewrite_value(value["rhs"], removed)}
+    if kind == "function":
+        rhs, found = rewrite(value["rhs"], value["params"])
+        removed += found
+        return {**value, "rhs": rhs}
     if kind == "array":
         return {
             **value,

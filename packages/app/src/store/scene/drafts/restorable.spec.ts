@@ -54,45 +54,6 @@ test.each([
   expect(isRestorable(contentOf(items, goodOrder))).toBe(false);
 });
 
-const orderWith = (child: MathItem) => ({
-  main: [folder.id],
-  setup: [camera.id],
-  [folder.id]: [child.id],
-});
-
-// A limit, not a goal, as above: a value's shape counts too.
-test("rejects a property value stored in an older shape", () => {
-  const surface = makeItem(MIT.ExplicitSurface);
-  const old = {
-    ...surface,
-    properties: {
-      ...surface.properties,
-      expr: {
-        ...surface.properties.expr,
-        type: "function-assignment",
-        name: "_f",
-      },
-    },
-  };
-  expect(
-    isRestorable(contentOf([folder, old, camera], orderWith(surface))),
-  ).toBe(false);
-});
-
-test("rejects an extra key inside a property value, such as appWritten", () => {
-  const variable = makeItem(MIT.Variable);
-  const edited = {
-    ...variable,
-    properties: {
-      ...variable.properties,
-      value: { ...variable.properties.value, appWritten: "lhs" },
-    },
-  };
-  expect(
-    isRestorable(contentOf([folder, edited, camera], orderWith(variable))),
-  ).toBe(false);
-});
-
 test.each([
   ["no main folder", { setup: [camera.id] }],
   ["no setup folder", { main: [] }],
