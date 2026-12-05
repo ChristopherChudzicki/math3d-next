@@ -60,8 +60,8 @@ class UserMenu {
     return this.root.getByRole("menuitem", { name: "Delete Account" });
   }
 
-  contact(): Locator {
-    return this.root.getByRole("menuitem", { name: "Contact" });
+  about(): Locator {
+    return this.root.getByRole("menuitem", { name: "About" });
   }
 
   renderer(name: string): Locator {

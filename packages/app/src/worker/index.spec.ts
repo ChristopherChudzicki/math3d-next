@@ -166,6 +166,15 @@ it("names the help page and points its canonical link at it", async () => {
   expect(res.headers.get("etag")).toBeNull();
 });
 
+it("names the privacy page and leaves it indexable", async () => {
+  const res = await call("/app/privacy", makeEnv());
+  expect(res.status).toBe(200);
+  expect(res.headers.get("x-robots-tag")).toBeNull();
+  const t = await tags(res);
+  expect(t.title).toBe("Privacy | Math3d");
+  expect(t.canonical).toBe("https://og.math3d.test/app/privacy");
+});
+
 it("points a scene's canonical link at its key alone, with no trailing slash or query", async () => {
   stubMeta({ status: 200 }, { title: "My Torus" });
   const t = await tags(await call("/abc123/?controls=0", makeEnv()));

@@ -1,6 +1,11 @@
 import { string } from "yup";
 
-export const OVERLAY_NAMES = ["logout", "delete-account", "scenes"] as const;
+export const OVERLAY_NAMES = [
+  "logout",
+  "delete-account",
+  "scenes",
+  "about",
+] as const;
 export type OverlayName = (typeof OVERLAY_NAMES)[number];
 
 /** The Scenes overlay's tab. */

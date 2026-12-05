@@ -1,0 +1,13 @@
+.body p {
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.body p:last-child {
+  margin-bottom: 0;
+}
+
+.version {
+  color: var(--color-text-light);
+  font-size: var(--font-size-small);
+}

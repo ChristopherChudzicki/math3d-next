@@ -5,6 +5,7 @@ import { useAuthStatus } from "@/services/auth/useAuthStatus";
 import GoogleLogo from "@/features/auth/GoogleLogo";
 import { SIGN_IN_ERROR_MESSAGES } from "@/features/auth/signInErrors";
 import Alert from "@/ui/Alert";
+import TextLink from "@/ui/TextLink";
 import { Dialog } from "@/ui/Dialog";
 import { useSignInDialog } from "@/services/overlays/useSignInDialog";
 import { useUrlLayerLocation } from "@/services/overlays/UrlLayer";
@@ -45,6 +46,11 @@ const LoginContent: React.FC<{ close: () => void }> = ({ close }) => {
           <GoogleLogo />
           Sign in with Google
         </ProviderSignInButton>
+        <p className={styles.privacy}>
+          <TextLink href="/app/privacy" target="_blank">
+            How Math3d uses your data
+          </TextLink>
+        </p>
         {/* Last, so the dialog reads the same with or without this
             dev-only button. */}
         {ENABLE_DUMMY_AUTH && (

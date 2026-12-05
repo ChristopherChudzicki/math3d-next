@@ -205,3 +205,13 @@ test("opening/closing the dialog preserves other params and the hash", async () 
   expect(location.current.search).toContain("controls=0"); // merged, not clobbered
   expect(location.current.hash).toBe("#frag");
 });
+
+test("The sign-in dialog links to the privacy page in a new tab", async () => {
+  await renderTestApp("/?signin");
+  const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+  const link = within(dialog).getByRole("link", {
+    name: "How Math3d uses your data",
+  });
+  expect(link).toHaveAttribute("href", "/app/privacy");
+  expect(link).toHaveAttribute("target", "_blank");
+});
