@@ -224,6 +224,15 @@ describe("Parsing assignments and function assignments", () => {
       },
     },
     {
+      // A name only a tree rule rejects.
+      lhs: "\\partial",
+      rhs: "1",
+      expected: {
+        lhsErr: /Invalid left-hand side/,
+        rhsErr: undefined,
+      },
+    },
+    {
       // An error from a tree rule, not from mathjs's parse.
       lhs: "q",
       rhs: "\\sin^2 x",

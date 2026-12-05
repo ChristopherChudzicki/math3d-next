@@ -158,6 +158,8 @@ class MathJsParser implements IMathJsParser {
       ) {
         throw new AssignmentError("Names starting with $ are reserved.");
       }
+      // A tree rule can reject a name mathjs accepts: `partial` alone.
+      this.build(head);
     } catch (err) {
       lhsError =
         err instanceof AssignmentError ? err : new AssignmentError(INVALID_LHS);
@@ -216,7 +218,7 @@ class MathJsParser implements IMathJsParser {
     mjs.MathNode,
   ] => {
     const parsed = aggregate(items, (item) => {
-      // An item is a value or an item function, never a definition.
+      // An item is any shape but a definition.
       if (typeof item !== "string" && item.type === "assignment") {
         throw new Error(NO_DEFINITION);
       }

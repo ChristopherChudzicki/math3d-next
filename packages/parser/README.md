@@ -21,7 +21,7 @@ node.evaluate(new Map([["a", 4]])); // 3
 | `expr`, or a string   | `{ type: "expr", expr: "a+1" }`                                               | A value. It defines nothing.                                                                                                                      |
 | `assignment`          | `{ type: "assignment", lhs: "f(x)", rhs: "x^2" }`                             | A definition: `lhs` is a name, or a name with parameters.                                                                                         |
 | `function-assignment` | `{ type: "function-assignment", name: "_f", params: ["x", "y"], rhs: "x+y" }` | An _item function_: the function a surface, curve or vector field draws, or that colors it. It defines no name, and the stored `name` is ignored. |
-| `array`               | `{ type: "array", items: ["-5", "5"] }`                                       | Several `expr`s or item functions evaluated as one expression, such as a slider's range.                                                          |
+| `array`               | `{ type: "array", items: ["-5", "5"] }`                                       | Several shapes other than `assignment`, evaluated as one expression, such as a slider's range.                                                    |
 
 Each shape may also carry `validate`, a validator for the result such as "must be a 3D vector". It is not stored: the app attaches it from the item's config in `@math3d/mathitem-configs`.
 
@@ -29,7 +29,7 @@ Each shape may also carry `validate`, a validator for the result such as "must b
 
 1. **Text rules** rewrite the string into mathjs syntax: `\frac{a}{b}` becomes `divide(a, b)`.
 2. **mathjs parses** the string into a tree.
-3. **Checks** read the tree: the rules for [text a user wrote](#text-a-user-wrote), and the shape of an `assignment`'s sides, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
+3. **Checks**: the rules for [text a user wrote](#text-a-user-wrote), and the shape of an `assignment`'s sides, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
 4. **Tree rules** rewrite the tree: `\frac{\partial f}{\partial x}` becomes a call to `diff`.
 5. **Compiling** turns the tree into `evaluate(scope)`, which runs the shape's `validate` on the result and wraps a function result so that its errors name it.
 6. **Conversion** reads the tree for the node's `name`, if it is a definition, and the names it reads (`dependencies`).
