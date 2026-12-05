@@ -2,7 +2,7 @@
  * math3d-react conventions that a replay of the pass 2a evaluator swaps in, one
  * at a time, so pass 2c can show that a difference is the convention alone,
  * or the convention and an allowlisted difference
- * (docs/legacy-audit/README.md). A replay evaluates only the scenes with a
+ * (docs/reports/legacy-audit/README.md). A replay evaluates only the scenes with a
  * trigger among their features. `install` returns its undo.
  */
 import math, { principalPow } from "@math3d/custom-mathjs";

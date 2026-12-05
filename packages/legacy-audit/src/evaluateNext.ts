@@ -1,6 +1,6 @@
 /**
  * Legacy audit, pass 2a: evaluates one migrated scene in math3d-next
- * (docs/legacy-audit/2026-10-29-pass2-spec.md, "2a: math3d-next evaluator").
+ * (docs/reports/legacy-audit/2026-10-29-pass2-spec.md, "2a: math3d-next evaluator").
  * evaluateNext.spec.ts runs it over every scene.
  */
 import type * as mjs from "mathjs";
