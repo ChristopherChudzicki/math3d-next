@@ -33,7 +33,9 @@ def test_removes_a_definition_and_keeps_its_value(latex, expected, removed):
         # Not a name, or a name and a parenthesized group.
         "2x=3",
         "f\\left[x\\right]=3",
-        # Removing `r =` would leave the later `r` undefined.
+        # Removing the definition would leave a later read undefined.
+        "\\left[a=1,2a\\right]",
+        "\\left[x_{1}=2,x_1\\right]",
         "\\sin\\left(15\\left(r=\\sqrt{x}\\right)\\right)r^8",
         # A subscript's braces are not a bracket.
         "a_{b=1}+2",
@@ -60,7 +62,7 @@ def test_rewrites_math_properties_and_leaves_text_alone():
         "label": "z=1",
         "coords": "A=\\left[1,2,3\\right]",
         "value": {"type": "assignment", "lhs": "a", "rhs": "b=2"},
-        "expr": {"type": "function", "params": ["x"], "rhs": "y=x"},
+        "expr": {"type": "function", "params": ["t"], "rhs": "e\\left(t=0\\right)+t"},
         "domain": {"type": "array", "items": [{"type": "expr", "expr": "t=[0,1]"}]},
     }
     assert rewrite_properties(properties) == (
@@ -69,8 +71,8 @@ def test_rewrites_math_properties_and_leaves_text_alone():
             "label": "z=1",
             "coords": "\\left[1,2,3\\right]",
             "value": {"type": "assignment", "lhs": "a", "rhs": "2"},
-            "expr": {"type": "function", "params": ["x"], "rhs": "x"},
+            "expr": {"type": "function", "params": ["t"], "rhs": "e\\left(0\\right)+t"},
             "domain": {"type": "array", "items": [{"type": "expr", "expr": "[0,1]"}]},
         },
-        [("coords", "A="), ("value", "b="), ("expr", "y="), ("domain", "t=")],
+        [("coords", "A="), ("value", "b="), ("expr", "t="), ("domain", "t=")],
     )

@@ -1,6 +1,7 @@
 """A frozen copy of scenes/legacy_scene_utils/definitions.py and the parts of
-latex_tokens.py it uses, as of migration 0028, so later edits there don't
-change what 0028 does. Django skips migration modules starting with `_`.
+latex_tokens.py and symbols.py it uses, as of migration 0028, so later edits
+there don't change what 0028 does. Django skips migration modules starting
+with `_`.
 """
 
 import re
@@ -84,6 +85,12 @@ def fold(
     return None if opens else render(levels[0])
 
 
+def symbol_text(latex: str) -> str:
+    """math3d-next's parser drops subscript braces and turns backslashes into
+    spaces: ``x_{1}`` is the symbol ``x_1``, ``\\theta`` the symbol ``theta``."""
+    return re.sub(r"_\{([^{}]*)\}", r"_\1", latex).replace("\\", " ")
+
+
 # A name: a letter as mathjs reads one (Latin, Greek, letter-like symbols) or a
 # LaTeX command such as `\theta`, then letters or digits, then an optional
 # subscript. latex_tokens.NAME takes ASCII letters only.
@@ -107,11 +114,20 @@ def _definiendum(nodes: list[Node]) -> str | None:
     return None
 
 
+def _symbol(latex: str) -> str:
+    return symbol_text(latex).strip()
+
+
 def _reads(latex: str, name: str) -> int:
-    """How many times ``latex`` writes ``name``, not as part of a longer name,
-    a command or a subscript."""
-    before = "" if name.startswith("\\") else r"(?<![^\W\d])(?<![\\_])(?<!_\{)"
-    return len(re.findall(rf"{before}{re.escape(name)}(?![^\W_]|_)", latex))
+    """How many times ``latex`` reads the symbol ``name``, spelled as the parser
+    reads it: ``x_{1}`` and ``x_1`` are one symbol."""
+    return re.findall(r"[^\W\d]\w*", symbol_text(latex)).count(_symbol(name))
+
+
+def _params(lhs: str) -> list[str]:
+    """The parameters of a definition's left side, such as ``f(t)``."""
+    match = re.search(r"\((.*)\)", lhs.replace("\\left(", "(").replace("\\right)", ")"))
+    return match[1].split(",") if match else []
 
 
 def _leading_spaces(nodes: list[Node]) -> int:
@@ -131,7 +147,10 @@ def _drop_definitions(
         if equals is None:
             return piece
         name = _definiendum(piece[:equals])
-        if name is None or (name not in params and _reads(latex, name) > 1):
+        if name is None:
+            return piece
+        is_param = _symbol(name) in {_symbol(p) for p in params}
+        if not is_param and _reads(latex, name) > 1:
             return piece
         removed.append(SPACE.sub("", text(piece[: equals + 1])))
         value = piece[equals + 1 :]
@@ -140,8 +159,8 @@ def _drop_definitions(
 
 def rewrite(latex: str, params: Collection[str] = ()) -> tuple[str, list[str]]:
     """``latex`` without its definitions, and the definitions removed, such as
-    ``z =``. ``params`` are the parameters of the item function ``latex`` is
-    the body of."""
+    ``z =``. ``params`` are the parameters of the function ``latex`` is the
+    body of."""
     if "=" not in latex:
         return latex, []
     removed: list[str] = []
@@ -175,10 +194,9 @@ def _rewrite_value(value, removed: list[str]):
     kind = value.get("type")
     if kind == "expr":
         return {**value, "expr": _rewrite_value(value["expr"], removed)}
-    if kind == "assignment":
-        return {**value, "rhs": _rewrite_value(value["rhs"], removed)}
-    if kind == "function":
-        rhs, found = rewrite(value["rhs"], value["params"])
+    if kind in ("assignment", "function"):
+        params = value.get("params") or _params(value.get("lhs", ""))
+        rhs, found = rewrite(value["rhs"], params)
         removed += found
         return {**value, "rhs": rhs}
     if kind == "array":
