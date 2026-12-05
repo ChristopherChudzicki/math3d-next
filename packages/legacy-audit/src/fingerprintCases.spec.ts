@@ -26,16 +26,17 @@ const near = (a: unknown, b: unknown): boolean => {
   return a === b;
 };
 
-// A case that defines a function is parsed as app-written text:
-// `f(x)=g(y,z)=…` holds an inner definition, which user text may not.
+// `f(x)=g(y,z)=…` holds an inner definition, which user text may not, so
+// that case alone is parsed as app-written text.
 const parseable = (latex: string) => {
   const at = latex.indexOf("=");
   if (at < 0) return latex;
+  const rhs = latex.slice(at + 1);
   return {
     type: "assignment" as const,
     lhs: latex.slice(0, at),
-    rhs: latex.slice(at + 1),
-    appWritten: "all" as const,
+    rhs,
+    ...(rhs.includes("=") && { appWritten: "all" as const }),
   };
 };
 

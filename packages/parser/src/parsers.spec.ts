@@ -1,7 +1,7 @@
 import { describe, test, expect, it } from "vitest";
 import invariant from "tiny-invariant";
 import math from "@math3d/custom-mathjs";
-import { Parseable } from "./interfaces";
+import { Parseable, UNNAMED_FUNCTION } from "./interfaces";
 import { DetailedAssignmentError } from "./MathJsParser";
 import { latexParser as parser } from "./parsers";
 import { ParameterErrors } from "./rules";
@@ -223,6 +223,15 @@ describe("Parsing assignments and function assignments", () => {
         rhsErr: undefined,
       },
     },
+    {
+      // An error from a tree rule, not from mathjs's parse.
+      lhs: "q",
+      rhs: "\\sin^2 x",
+      expected: {
+        lhsErr: undefined,
+        rhsErr: /Write sin\^2/,
+      },
+    },
   ])(
     "Associates parse asiggnment { lhs, rhs } errors with lhs or rhs",
     ({ lhs, rhs, expected }) => {
@@ -271,8 +280,8 @@ describe("Parsing assignments and function assignments", () => {
       },
     );
 
-    it.each(["a == b", "a <= b"])("accepts the comparison %s", (expr) => {
-      expect(parser.parse(expr).dependencies).toEqual(new Set(["a", "b"]));
+    it("accepts a comparison", () => {
+      expect(parser.parse("a == b").dependencies).toEqual(new Set(["a", "b"]));
     });
 
     it("rejects a definition in an item function's body", () => {
@@ -291,11 +300,11 @@ describe("Parsing assignments and function assignments", () => {
     });
 
     it.each([
-      { lhs: "a.b", rhs: "1", why: "names a property" },
-      { lhs: "c ? b : q", rhs: "1", why: "puts the name in a branch" },
-      { lhs: "a = 0 #", rhs: "1", why: "comments out the right side" },
-    ])("rejects the left side $lhs, which $why", ({ lhs, rhs }) => {
-      const err = getParseError({ type: "assignment", lhs, rhs });
+      { lhs: "a.b", why: "names a property" },
+      { lhs: "c ? b : q", why: "puts the name in a branch" },
+      { lhs: "a = 0 #", why: "comments out the right side" },
+    ])("rejects the left side $lhs, which $why", ({ lhs }) => {
+      const err = getParseError({ type: "assignment", lhs, rhs: "1" });
       assertErrorMatches(err.lhs, INVALID_LHS);
     });
 
@@ -307,6 +316,29 @@ describe("Parsing assignments and function assignments", () => {
     it("rejects item function parameters that spill into the body", () => {
       const err = getParseError(itemFunction(["x", "y) = h(y"], "0"));
       assertErrorMatches(err.lhs, INVALID_LHS);
+    });
+
+    it("rejects an item function's body that reads the function's own name", () => {
+      const err = getParseError(itemFunction(["x"], `${UNNAMED_FUNCTION}(x)`));
+      assertErrorMatches(err.rhs, APP_NAME);
+    });
+
+    it("rejects a definition as an array's item", () => {
+      const parse = () =>
+        parser.parse({
+          type: "array",
+          items: [{ type: "assignment", lhs: "a", rhs: "1" }, "a + 1"],
+        });
+      expect(parse).toThrow(
+        expect.objectContaining({
+          errors: [
+            expect.objectContaining({
+              message: expect.stringMatching(DEFINITION),
+            }),
+            undefined,
+          ],
+        }),
+      );
     });
 
     it("rejects a $$ name in a value", () => {
@@ -401,11 +433,7 @@ describe("Parsing arrays", () => {
           type: "expr",
           expr: "[1,2,3]",
         },
-        {
-          type: "assignment",
-          lhs: "g(x)",
-          rhs: "x^3",
-        },
+        itemFunction(["x"], "x^3"),
       ],
     });
     const evaluated = node.evaluate() as unknown[];

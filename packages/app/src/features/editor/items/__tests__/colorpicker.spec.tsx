@@ -252,8 +252,11 @@ const surface = makeItem(MIT.ExplicitSurface).properties;
 
 test.each([
   {
-    side: "its own text",
-    props: { colorExpr: { ...surface.colorExpr, rhs: "z = 1" } },
+    side: "its own text, when its parameters have one too",
+    props: {
+      colorExpr: { ...surface.colorExpr, rhs: "z = 1" },
+      expr: { ...surface.expr, params: ["x", "x"] },
+    },
     message: /Remove the definition/,
   },
   {

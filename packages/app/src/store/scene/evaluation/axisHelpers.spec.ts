@@ -113,6 +113,14 @@ test("no user text can read an axis bound by the name the axis defines", () => {
   });
 });
 
+test("an axis bound's own field is user text", () => {
+  const { scope, setAxisZ } = setup("1");
+  setAxisZ({ min: axisBoundName("z", "max") });
+  expect(scope().errors.get("axis-z-min")).toMatchObject({
+    rhs: { message: expect.stringMatching(/reserved/) },
+  });
+});
+
 test.each([
   { add: (f: Folder) => f.explicitSurface({}, "s"), args: [0, 0, 2.5] },
   {

@@ -21,17 +21,17 @@ node.evaluate(new Map([["a", 4]])); // 3
 | `expr`, or a string   | `{ type: "expr", expr: "a+1" }`                                               | A value. It defines nothing.                                                                                                                      |
 | `assignment`          | `{ type: "assignment", lhs: "f(x)", rhs: "x^2" }`                             | A definition: `lhs` is a name, or a name with parameters.                                                                                         |
 | `function-assignment` | `{ type: "function-assignment", name: "_f", params: ["x", "y"], rhs: "x+y" }` | An _item function_: the function a surface, curve or vector field draws, or that colors it. It defines no name, and the stored `name` is ignored. |
-| `array`               | `{ type: "array", items: ["-5", "5"] }`                                       | Several of the above evaluated as one expression, such as a slider's range.                                                                       |
+| `array`               | `{ type: "array", items: ["-5", "5"] }`                                       | Several `expr`s or item functions evaluated as one expression, such as a slider's range.                                                          |
 
-Each shape may also carry `validate`, a check on the evaluated value such as "must be a 3D vector". It is not stored: the app attaches it from the item's config in `@math3d/mathitem-configs`.
+Each shape may also carry `validate`, a validator for the result such as "must be a 3D vector". It is not stored: the app attaches it from the item's config in `@math3d/mathitem-configs`.
 
 ## From text to a node
 
 1. **Text rules** rewrite the string into mathjs syntax: `\frac{a}{b}` becomes `divide(a, b)`.
 2. **mathjs parses** the string into a tree.
-3. **Checks on [text a user wrote](#text-a-user-wrote)** read the tree; for an `assignment`, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
+3. **Checks** read the tree: the rules for [text a user wrote](#text-a-user-wrote), and the shape of an `assignment`'s sides, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
 4. **Tree rules** rewrite the tree: `\frac{\partial f}{\partial x}` becomes a call to `diff`.
-5. **Compiling** turns the tree into `evaluate(scope)`, which checks the value with the shape's `validate` and wraps a function value so that its errors name it.
+5. **Compiling** turns the tree into `evaluate(scope)`, which runs the shape's `validate` on the result and wraps a function result so that its errors name it.
 6. **Conversion** reads the tree for the node's `name`, if it is a definition, and the names it reads (`dependencies`).
 
 The text and tree rules are in `src/rules/`; the checks are in `src/MathJsParser.ts`.
@@ -44,9 +44,9 @@ Names come in three kinds:
 - **`$` names**, such as `$x`: stand-ins the app gives a user to read. A color function's coordinate is `$x` when a surface parameter already takes `x`. A user types it as `\$x`, and can't define one.
 - **`$$` names**, such as `$$x_min`: the app's own. An axis writes its bounds to scope as `$$x_min` and `$$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them. No user text reads or defines one.
 
-A _value_ is an `expr`, an item of an `array`, an item function's body, or an `assignment`'s right side. The parser checks that:
+A _value_ is an `expr` (on its own or as an item of an `array`), an item function's body, or an `assignment`'s right side. The parser checks that:
 
-- **A value holds no definition.** `q = 0.5` as a value is an error, and so are `[x = 1, 2, 3]` and `f(t = 0)`. Only the `assignment` shape defines a name, so no other shape defines one as a side effect.
+- **A value holds no definition.** `q = 0.5` as a value is an error, and so are `[x = 1, 2, 3]` and `f(t = 0)`. Only the `assignment` shape defines a name, so no other shape defines one as a side effect, and an `array` holds no `assignment`.
 - **A value reads no `$$` name.**
 - **An `assignment`'s left side starts neither its name nor a parameter with `$`.**
 
@@ -78,8 +78,8 @@ Whoever wrote them, the sides of an `assignment` are checked for shape: the left
 | Is every name it reads defined?                                          | mathscope                                                                                                                  |
 | Is a name defined twice? Do definitions depend on each other?            | mathscope                                                                                                                  |
 | In what order are expressions evaluated? What does a change re-evaluate? | mathscope                                                                                                                  |
-| What is the value?                                                       | parser: the node's `evaluate`                                                                                              |
-| Is it the right kind of value?                                           | the item's config in `@math3d/mathitem-configs`: the app attaches its rule as `validate`, and `evaluate` runs it           |
+| What is the result?                                                      | parser: the node's `evaluate`                                                                                              |
+| Is the result the right kind?                                            | the item's config in `@math3d/mathitem-configs`: the app attaches its validator as `validate`, and `evaluate` runs it      |
 | Which item of an array is missing a name?                                | parser: the node's `unmetError`, which mathscope calls, so an undefined name in a slider's maximum marks the maximum alone |
 | May a user define or read this name?                                     | parser, and the editor for an item function's parameter names: see [Text a user wrote](#text-a-user-wrote)                 |
 | Which names are built in?                                                | `@math3d/custom-mathjs`: the app passes the names of its functions to mathscope as `builtins`                              |

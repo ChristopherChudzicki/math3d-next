@@ -48,12 +48,14 @@ const bodyOf = (definition: Definition): mjs.MathNode =>
     ? definition.expr
     : definition.value;
 
-/** Text a user wrote holds no definition. */
-const assertNoDefinition = (tree: mjs.MathNode): void => {
+const NO_DEFINITION = "Remove the definition: this field takes a value.";
+const INVALID_LHS = "Invalid left-hand side.";
+
+/** Text a user wrote assigns nothing: no definition, and no `v[1] = 5`. */
+const assertNoAssignment = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
-    // Wider than `isDefinition`: `v[1] = 5` would write into the scope's `v`.
     if (math.isAssignmentNode(node) || math.isFunctionAssignmentNode(node)) {
-      throw new Error("Remove the definition: this field takes a value.");
+      throw new Error(NO_DEFINITION);
     }
   });
 };
@@ -146,7 +148,7 @@ class MathJsParser implements IMathJsParser {
         bodyOf(head).toString() !== "0" ||
         lhs.includes("#")
       ) {
-        throw new Error();
+        throw new AssignmentError(INVALID_LHS);
       }
       const params = math.isFunctionAssignmentNode(head) ? head.params : [];
       // The app hands out `$` names; a user can't make one.
@@ -156,13 +158,9 @@ class MathJsParser implements IMathJsParser {
       ) {
         throw new AssignmentError("Names starting with $ are reserved.");
       }
-      this.build(head);
     } catch (err) {
-      if (err instanceof AssignmentError) {
-        lhsError = err;
-      } else {
-        lhsError = new AssignmentError("Invalid left-hand side.");
-      }
+      lhsError =
+        err instanceof AssignmentError ? err : new AssignmentError(INVALID_LHS);
     }
     try {
       const value = this.toTree(`x = ${rhs}`);
@@ -171,7 +169,7 @@ class MathJsParser implements IMathJsParser {
         throw new Error("Invalid right-hand side.");
       }
       if (appWritten !== "all") {
-        assertNoDefinition(value.value);
+        assertNoAssignment(value.value);
         assertNoAppName(value.value);
       }
       this.build(value);
@@ -217,7 +215,13 @@ class MathJsParser implements IMathJsParser {
     AnonMathNode,
     mjs.MathNode,
   ] => {
-    const parsed = aggregate(items, (item) => this.$parse(item));
+    const parsed = aggregate(items, (item) => {
+      // An item is a value or an item function, never a definition.
+      if (typeof item !== "string" && item.type === "assignment") {
+        throw new Error(NO_DEFINITION);
+      }
+      return this.$parse(item);
+    });
     const nodes = parsed.map((p) => p[0]);
     const mjsNodes = parsed.map((p) => p[1]);
     const mjsNode = new math.ArrayNode(mjsNodes);
@@ -245,7 +249,7 @@ class MathJsParser implements IMathJsParser {
     }
     const tree = this.toTree(parseableObj.expr);
     // Before the tree rules: the derivative rule adds a definition of its own.
-    assertNoDefinition(tree);
+    assertNoAssignment(tree);
     assertNoAppName(tree);
     return this.build(tree, parseableObj.validate);
   };

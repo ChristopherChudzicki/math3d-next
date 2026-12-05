@@ -266,7 +266,7 @@ const useExpressionsAndParameters = (
         const handler: OnWidgetChange<string> = (e) => {
           assignments.forEach((expr, i) => {
             const newParams = [...expr.params];
-            // `\$` too: the parser accepts `$` parameters, which the app gives color functions.
+            // The parser can't reject a `$` parameter: a color function's stand-ins are `$` parameters.
             newParams[handlerIndex] = e.value.replaceAll(/[,=]|\\\$/g, "");
             const newAssignment = { ...expr, params: newParams };
             updateExpr(newAssignment, exprNames[i]);
