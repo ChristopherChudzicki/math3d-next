@@ -6,6 +6,7 @@ type PolicyInputs = {
   apiBaseUrl: string;
   sentryDsn?: string;
   release?: string;
+  gaMeasurementId?: string;
 };
 
 /** Sentry's endpoint for browser security reports, from a project DSN. */
@@ -30,14 +31,26 @@ export const securityHeaders = ({
   apiBaseUrl,
   sentryDsn,
   release,
+  gaMeasurementId,
 }: PolicyInputs): Record<string, string> => {
+  // Cloudflare Web Analytics injects its beacon script at the edge; the beacon
+  // reports to the same origin.
+  const scripts = ["'self'", "https://static.cloudflareinsights.com"];
   const connect = ["'self'", new URL(apiBaseUrl).origin];
   if (sentryDsn) connect.push(new URL(sentryDsn).origin);
+  if (gaMeasurementId) {
+    // Google's list for Analytics without Ads features:
+    // https://developers.google.com/tag-platform/security/guides/csp
+    scripts.push("https://www.googletagmanager.com");
+    connect.push(
+      "https://www.googletagmanager.com",
+      "https://*.google-analytics.com",
+      "https://*.google.com",
+    );
+  }
   const directives = [
     "default-src 'self'",
-    // Cloudflare Web Analytics injects its beacon script at the edge; the
-    // beacon reports to the same origin.
-    "script-src 'self' https://static.cloudflareinsights.com 'report-sample'",
+    `script-src ${scripts.join(" ")} 'report-sample'`,
     // MathLive writes `<style>` elements and inline `style` attributes.
     "style-src 'self' 'unsafe-inline'",
     // The backend builds scene thumbnail URLs from its own screenshots-Worker
@@ -105,6 +118,7 @@ export const csp = (): Plugin => {
         apiBaseUrl: config.env.VITE_API_BASE_URL,
         sentryDsn: config.env.VITE_SENTRY_DSN,
         release: config.env.VITE_APP_VERSION,
+        gaMeasurementId: config.env.VITE_GA_MEASUREMENT_ID,
       });
     },
     // Vite copies `public/_headers` into the build before this runs.

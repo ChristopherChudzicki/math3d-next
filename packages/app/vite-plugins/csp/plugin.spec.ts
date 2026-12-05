@@ -49,11 +49,36 @@ describe("securityHeaders", () => {
     expect(headers["Reporting-Endpoints"]).toBe(`csp-endpoint="${endpoint}"`);
   });
 
-  test("without a Sentry DSN, allows only the API and reports nowhere", () => {
+  test("a GA measurement ID allows Google's tag script and collection endpoints", () => {
+    const policy = securityHeaders({
+      apiBaseUrl: "https://api.math3d.org",
+      gaMeasurementId: "G-TEST",
+    })["Content-Security-Policy"];
+    expect(directive(policy, "script-src")).toEqual([
+      "'self'",
+      "https://static.cloudflareinsights.com",
+      "https://www.googletagmanager.com",
+      "'report-sample'",
+    ]);
+    expect(directive(policy, "connect-src")).toEqual([
+      "'self'",
+      "https://api.math3d.org",
+      "https://www.googletagmanager.com",
+      "https://*.google-analytics.com",
+      "https://*.google.com",
+    ]);
+  });
+
+  test("without a Sentry DSN or GA ID, allows only the API and reports nowhere", () => {
     const headers = securityHeaders({
       apiBaseUrl: "http://api.math3d.localhost:8000",
     });
     const policy = headers["Content-Security-Policy"];
+    expect(directive(policy, "script-src")).toEqual([
+      "'self'",
+      "https://static.cloudflareinsights.com",
+      "'report-sample'",
+    ]);
     expect(directive(policy, "connect-src")).toEqual([
       "'self'",
       "http://api.math3d.localhost:8000",

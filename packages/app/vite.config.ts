@@ -114,6 +114,7 @@ export default defineConfig({
       // IS_DEPLOYMENT is false; this keeps the button out of deployed bundles.
       VITE_ENABLE_DUMMY_AUTH: Schema.string.optional(),
       VITE_SENTRY_DSN: Schema.string.optional(),
+      VITE_GA_MEASUREMENT_ID: Schema.string.optional(),
       // Serve the app against @math3d/mock-api instead of a real backend.
       VITE_USE_MSW: Schema.string.optional(),
     }),
