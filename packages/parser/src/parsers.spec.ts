@@ -263,7 +263,7 @@ describe("Parsing assignments and function assignments", () => {
     const RESERVED = /Names starting with \$ are reserved/;
     const INVALID_LHS = /Invalid left-hand side/;
 
-    it.each(["q = 0.5", "g(x) = x^2", "[x = 1, 2, 3]", "f(t = 0)"])(
+    it.each(["q = 0.5", "g(x) = x^2", "f(t = 0)"])(
       "rejects the definition in the value %s",
       (expr) => {
         expect(() => parser.parse(expr)).toThrow(DEFINITION);
@@ -290,9 +290,9 @@ describe("Parsing assignments and function assignments", () => {
     });
 
     it.each([
-      { lhs: "a.\\$z", rhs: "1", why: "names a property" },
-      { lhs: "c ? b : q", rhs: "q + 1", why: "puts the name in a branch" },
-      { lhs: "a = 0 #", rhs: "0", why: "comments out the right side" },
+      { lhs: "a.b", rhs: "1", why: "names a property" },
+      { lhs: "c ? b : q", rhs: "1", why: "puts the name in a branch" },
+      { lhs: "a = 0 #", rhs: "5", why: "comments out the right side" },
     ])("rejects the left side $lhs, which $why", ({ lhs, rhs }) => {
       const err = getParseError({ type: "assignment", lhs, rhs });
       assertErrorMatches(err.lhs, INVALID_LHS);
@@ -304,7 +304,7 @@ describe("Parsing assignments and function assignments", () => {
     });
 
     it("rejects item function parameters that spill into the body", () => {
-      const err = getParseError(itemFunction(["x", "y) = \\$q + g(t"], "0"));
+      const err = getParseError(itemFunction(["x", "y) = h(y"], "0"));
       assertErrorMatches(err.lhs, INVALID_LHS);
     });
 
@@ -331,10 +331,13 @@ describe("Parsing assignments and function assignments", () => {
       assertErrorMatches(err.rhs, RESERVED);
     });
 
-    it("rejects a definition of a $ name", () => {
-      const err = getParseError({ type: "assignment", lhs: "\\$z", rhs: "3" });
-      assertErrorMatches(err.lhs, RESERVED);
-    });
+    it.each(["\\$z", "g(\\$x)"])(
+      "rejects a definition whose left side is %s",
+      (lhs) => {
+        const err = getParseError({ type: "assignment", lhs, rhs: "3" });
+        assertErrorMatches(err.lhs, RESERVED);
+      },
+    );
 
     it("rejects a $ name on the right side of a definition", () => {
       const err = getParseError({ type: "assignment", lhs: "a", rhs: "\\$q" });

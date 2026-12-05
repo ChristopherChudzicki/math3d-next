@@ -22,28 +22,26 @@ import {
   UNNAMED_FUNCTION,
 } from "./interfaces";
 
-const toMathNode = (
-  mjsNode: mjs.MathNode,
-  evaluate: AnonMathNode["evaluate"],
-): AnonMathNode => {
-  const isDefinition =
-    math.isAssignmentNode(mjsNode) || math.isFunctionAssignmentNode(mjsNode);
-  const node = {
-    evaluate,
-    dependencies: getDependencies(mjsNode),
-    // Not part of mathscope's node: the rewritten expression. Specs assert on it.
-    toString: () => mjsNode.toString(),
-    ...(isDefinition && { name: mjsNode.name }),
-  };
-  return node;
-};
-
 type Definition = mjs.AssignmentNode | mjs.FunctionAssignmentNode;
 
 /** Whether `tree` defines a plain name: `a = …` or `f(x) = …`, not `a[1] = …`. */
 const isDefinition = (tree: mjs.MathNode): tree is Definition =>
   math.isFunctionAssignmentNode(tree) ||
   (math.isAssignmentNode(tree) && !tree.index);
+
+const toMathNode = (
+  mjsNode: mjs.MathNode,
+  evaluate: AnonMathNode["evaluate"],
+): AnonMathNode => {
+  const node = {
+    evaluate,
+    dependencies: getDependencies(mjsNode),
+    // Not part of mathscope's node: the rewritten expression. Specs assert on it.
+    toString: () => mjsNode.toString(),
+    ...(isDefinition(mjsNode) && { name: mjsNode.name }),
+  };
+  return node;
+};
 
 const bodyOf = (definition: Definition): mjs.MathNode =>
   math.isFunctionAssignmentNode(definition)
@@ -154,19 +152,15 @@ class MathJsParser implements IMathJsParser {
     let body: string | undefined;
     try {
       const head = this.toTree(`${lhs} = 0`);
-      // Exactly a name or `name(params)`: none of `lhs` is in the body, and
-      // no `#` comment hides the `= 0`.
-      if (
-        lhs.includes("#") ||
-        !isDefinition(head) ||
-        bodyOf(head).toString() !== "0"
-      ) {
+      // Exactly a name or `name(params)`: none of `lhs` is in the body.
+      if (!isDefinition(head) || bodyOf(head).toString() !== "0") {
         throw new Error();
       }
-      if (!appWritten && head.name.startsWith("$")) {
+      if (math.isFunctionAssignmentNode(head)) params = head.params;
+      const names = [head.name, ...params];
+      if (!appWritten && names.some((name) => name.startsWith("$"))) {
         throw new AssignmentError(RESERVED);
       }
-      if (math.isFunctionAssignmentNode(head)) params = head.params;
       this.build(head);
     } catch (err) {
       if (err instanceof AssignmentError) {
@@ -177,7 +171,7 @@ class MathJsParser implements IMathJsParser {
     }
     try {
       const value = this.toTree(`x = ${rhs}`);
-      // `1; 2` is a block, whose definition would end at the `;`.
+      // `x = 1; 2` parses as a block, not a definition.
       if (!math.isAssignmentNode(value)) {
         throw new Error("Invalid right-hand side.");
       }
@@ -194,8 +188,8 @@ class MathJsParser implements IMathJsParser {
     }
     if (!lhsError && !rhsError) {
       const tree = this.toTree(`${lhs}=${rhs}`);
-      // Each side passed alone. Joined, they must be that name with that
-      // body: text from the left side has not been checked as a body.
+      // Joined, they must be that name with that body: a `#` comment that
+      // ends `lhs` would hide `rhs`.
       if (isDefinition(tree) && bodyOf(tree).toString() === body) {
         return this.build(tree, validate);
       }

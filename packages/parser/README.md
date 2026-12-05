@@ -29,21 +29,21 @@ Each shape may also carry `validate`, a check on the evaluated value such as "mu
 
 1. **Text rules** rewrite the string into mathjs syntax: `\frac{a}{b}` becomes `divide(a, b)`.
 2. **mathjs parses** the string into a tree.
-3. **The rules for [text a user wrote](#text-a-user-wrote)** check the tree; for an `assignment`, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
+3. **Checks on [text a user wrote](#text-a-user-wrote)** read the tree; for an `assignment`, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
 4. **Tree rules** rewrite the tree: `\frac{\partial f}{\partial x}` becomes a call to `diff`.
 5. **Compiling** turns the tree into `evaluate(scope)`, which checks the value with the shape's `validate` and wraps a function value so that its errors name it.
 6. **Conversion** reads the tree for the node's `name`, if it is a definition, and the names it reads (`dependencies`).
 
-The rules are in `src/rules/`.
+The text and tree rules are in `src/rules/`; the checks are in `src/MathJsParser.ts`.
 
 ## Text a user wrote
 
 Every `expr`, every item of an `array`, and an item function's body is text a user typed. Two rules apply to it:
 
 - **It holds no definition.** `q = 0.5` as a value is an error, and so are `[x = 1, 2, 3]` and `f(t = 0)`. Only the `assignment` shape defines a name, so no other shape defines one as a side effect.
-- **It reads no name starting with `$`.** (A user types it as `\$`.) Those names are the app's own: an axis writes its bounds to scope as `$x_min` and `$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them. One exception: the body of a function may read that function's parameters. The app names a color function's coordinate `$x` when a surface parameter already takes `x`.
+- **It reads no name starting with `$`.** (A user types it as `\$`.) Those names are the app's own: an axis writes its bounds to scope as `$x_min` and `$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them. One exception: an item function's body may read its own parameters. The app names a color function's coordinate `$x` when a surface parameter already takes `x`.
 
-In an `assignment`, both sides are a user's text unless `appWritten` says otherwise. It is set when the app builds the shape and is never stored:
+In an `assignment`, both sides are a user's text unless `appWritten` says otherwise, so a user's definition has no `$` in its name or its parameters. `appWritten` is set when the app builds the shape and is never stored:
 
 ```ts
 // An axis's minimum: the app wrote the name, a user wrote the value.

@@ -4,7 +4,6 @@ import {
   colors,
   getColorConfig,
 } from "@math3d/mathitem-configs";
-import { DetailedAssignmentError } from "@math3d/parser";
 import type { ParseableObjs } from "@math3d/parser";
 import React, { useCallback, useState } from "react";
 import ColorPicker, { OnColorChange } from "@/ui/ColorPicker";
@@ -13,6 +12,7 @@ import { Tabs } from "@/ui/Tabs";
 // Not from FieldWidget's index: it renders ColorWidget, which renders this.
 import { useOnWidgetChange } from "@/features/editor/items/FieldWidget/hooks";
 import ErrorTooltip from "@/features/editor/items/FieldWidget/ErrorTooltip";
+import rhsError from "@/features/editor/items/FieldWidget/rhsError";
 import MathValue from "@/features/editor/items/FieldWidget/MathValue";
 import { OnWidgetChange } from "@/features/editor/items/FieldWidget/types";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -41,11 +41,7 @@ const ColorExprInput: React.FC<ColorExprProps> = (props) => {
   const { onChange, item } = props;
   const mathScope = useMathScope();
   const errors = useMathErrors(mathScope, item.id, COLOR_EXPR);
-  // The field edits the function's body, so show the body's error.
-  const colorExpr =
-    errors.colorExpr instanceof DetailedAssignmentError
-      ? errors.colorExpr.rhs ?? errors.colorExpr
-      : errors.colorExpr;
+  const colorExpr = rhsError(errors.colorExpr);
   const onWidgetChange: OnWidgetChange<string> = useCallback(
     (e) => {
       onChange({

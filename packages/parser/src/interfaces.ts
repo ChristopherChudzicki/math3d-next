@@ -47,12 +47,9 @@ type ParseableArray<I extends Parseable = Parseable> = Omit<
   items: I[];
 };
 
-// --- Parse-time shapes: the serializable shapes plus what is never stored,
-// the optional validator the parser reads and an assignment's `appWritten`. syncMathScope builds these by attaching a config validator
-// to the stored (validate-free) parseable; the parser consumes them. Array
-// `items` stay validate-free `Parseable` (only the top-level parseable for a
-// property carries a validator), and a validate-free `Parseable` is assignable
-// to `ValidatedParseable` since `validate` is optional. ---
+// --- Parse-time shapes: the stored shapes plus members that are never
+// stored. syncMathScope adds them. Only the top-level parseable of a
+// property carries `validate`; an array's `items` do not. ---
 type ValidatedParseableObjs = {
   expr: ParseableObjs["expr"] & { validate?: ParseValidate };
   assignment: ParseableObjs["assignment"] & {
