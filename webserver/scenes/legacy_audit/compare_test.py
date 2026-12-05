@@ -19,6 +19,7 @@ class Expectation:
     value: Any
     severity: str
     source: str
+    params: tuple[str, ...] = ()
 
 
 def _point(item, ctx):

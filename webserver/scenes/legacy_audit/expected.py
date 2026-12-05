@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, Literal
 
+from scenes.legacy_scene_utils.definitions import params_of
+
 Severity = Literal["render", "editor", "none"]
 
 
@@ -33,6 +35,10 @@ class Expectation:
     value: Any
     severity: Severity
     source: str
+    # The parameters of the function a math value is the body of: the
+    # translator keeps their definitions' values even where the text reads
+    # them elsewhere.
+    params: tuple[str, ...] = ()
 
 
 # Legacy properties math3d-react treats as text and never evaluates:
@@ -273,8 +279,15 @@ class _Out:
     def __init__(self) -> None:
         self.items: list[Expectation] = []
 
-    def add(self, path: str, value: Any, severity: Severity, source: str) -> None:
-        self.items.append(Expectation(path, value, severity, source))
+    def add(
+        self,
+        path: str,
+        value: Any,
+        severity: Severity,
+        source: str,
+        params: tuple[str, ...] = (),
+    ) -> None:
+        self.items.append(Expectation(path, value, severity, source, params))
 
     def func_assignment(
         self, path: str, text: Any, source: str, severity: Severity = "render"
@@ -292,7 +305,7 @@ class _Out:
         self.add(f"{path}.type", "function", severity, "constant")
         for i, param in enumerate(params):
             self.add(f"{path}.params.{i}", param, severity, source)
-        self.add(f"{path}.rhs", rhs, severity, source)
+        self.add(f"{path}.rhs", rhs, severity, source, tuple(params))
 
     def expr_domain(self, item: dict, props: tuple[str, ...]) -> None:
         # next evaluates `domain` as an array of plain [min, max] expressions
@@ -406,7 +419,9 @@ def _variable(item: dict, ctx: Context) -> list[Expectation]:
     out.add("description", _text(item.get("description")), "editor", "description")
     out.add("value.type", "assignment", "render", "constant")
     out.add("value.lhs", _text(item.get("name")), "render", "name")
-    out.add("value.rhs", _text(item.get("value")), "render", "value")
+    name = _text(item.get("name"))
+    params = tuple(params_of(name)) if isinstance(name, str) else ()
+    out.add("value.rhs", _text(item.get("value")), "render", "value", params)
     return out.items
 
 
@@ -736,7 +751,7 @@ def _range_function(
         param, rhs = default_param, text
     out.add(f"{path}.type", "function", "render", "constant")
     out.add(f"{path}.params.0", param, "render", source)
-    out.add(f"{path}.rhs", rhs, "render", source)
+    out.add(f"{path}.rhs", rhs, "render", source, (param,))
     return param, rhs
 
 
@@ -788,7 +803,7 @@ def _color_expr(out: _Out, item: dict, explicit: bool) -> None:
     # (react:constants/colors.js:19-34, setHSL); next's Rainbow does not.
     if item.get("color") == "rainbow" and not is_blank(rhs) and not _mod_one(rhs):
         rhs = rf"\operatorname{{mod}}\left({rhs}, 1\right)"
-    out.add("colorExpr.rhs", rhs, "render", "colorExpr")
+    out.add("colorExpr.rhs", rhs, "render", "colorExpr", tuple(params))
 
 
 def _mod_one(text: str) -> bool:

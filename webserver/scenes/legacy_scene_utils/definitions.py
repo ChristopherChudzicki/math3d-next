@@ -7,10 +7,11 @@ point. math3d-next rejects a definition in a value, so ``z = x^2`` becomes
 
 A definition is a name, or a name and a parenthesized group, then ``=``, at the
 start of the text, of a bracket's contents, or of a piece between ``,`` or
-``;``. A subscript's braces are not a bracket. A definition whose name the text
-reads again, as ``r`` in ``(r=\\sqrt{x})^2 r``, is left as written: removing it
-would leave that name undefined. A function's own parameters don't count.
-Text with unbalanced brackets is left as it is.
+``;``. A subscript's braces are not a bracket. If the text reads a definition's
+name elsewhere, as ``r`` in ``(r=\\sqrt{x})^2 r``, the whole text is left as
+written: removing the definition would leave that name undefined. A parameter of
+the function the text is the body of is removed anyway. Text with unbalanced
+brackets is left as it is.
 """
 
 import re
@@ -60,7 +61,7 @@ def _reads(latex: str, name: str) -> int:
     symbol."""
     symbols = symbol_text(latex)
     written = re.findall(r"[^\W\d]\w*", symbols).count(_symbol(name))
-    # `name =` or `name(…) =`, as symbol_text writes `\left(`: ` left(`.
+    # `name =` or `name(…) =`; symbol_text writes `\left(` as ` left(`.
     definition = (
         rf"(?<!\w){re.escape(_symbol(name))}\s*(?:(?:left)?\([^()]*\))?\s*=(?!=)"
     )
@@ -68,7 +69,7 @@ def _reads(latex: str, name: str) -> int:
     return written - len(defined)
 
 
-def _params(lhs: str) -> list[str]:
+def params_of(lhs: str) -> list[str]:
     """The parameters of a definition's left side, such as ``f(t)``."""
     match = re.search(r"\((.*)\)", lhs.replace("\\left(", "(").replace("\\right)", ")"))
     return match[1].split(",") if match else []
@@ -81,11 +82,16 @@ def _leading_spaces(nodes: list[Node]) -> int:
     return count
 
 
+class _Stays(Exception):
+    """A definition must stay, so the text is left as written."""
+
+
 def _drop_definitions(
     piece: list[Node], latex: str, params: Collection[str], removed: list[str]
 ) -> list[Node]:
-    """``piece`` without the definitions it starts with. The spaces before a
-    definition stay; those after its ``=`` go."""
+    """``piece`` without the definitions it starts with; raises ``_Stays`` at
+    one whose name ``latex`` reads elsewhere. The spaces before a definition
+    stay; those after its ``=`` go."""
     while True:
         equals = next((i for i in range(len(piece)) if is_lone_equals(piece, i)), None)
         if equals is None:
@@ -95,7 +101,7 @@ def _drop_definitions(
             return piece
         is_param = _symbol(name) in {_symbol(p) for p in params}
         if not is_param and _reads(latex, name) > 0:
-            return piece
+            raise _Stays
         removed.append(SPACE.sub("", text(piece[: equals + 1])))
         value = piece[equals + 1 :]
         piece = piece[: _leading_spaces(piece)] + value[_leading_spaces(value) :]
@@ -123,7 +129,10 @@ def rewrite(latex: str, params: Collection[str] = ()) -> tuple[str, list[str]]:
                 start = i + 1
         return "".join(out)
 
-    rewritten = fold(latex, render, subscripts=True)
+    try:
+        rewritten = fold(latex, render, subscripts=True)
+    except _Stays:
+        return latex, []
     return (latex, []) if rewritten is None else (rewritten, removed)
 
 
@@ -139,7 +148,7 @@ def _rewrite_value(value, removed: list[str]):
     if kind == "expr":
         return {**value, "expr": _rewrite_value(value["expr"], removed)}
     if kind in ("assignment", "function"):
-        params = value.get("params") or _params(value.get("lhs", ""))
+        params = value.get("params") or params_of(value.get("lhs", ""))
         rhs, found = rewrite(value["rhs"], params)
         removed += found
         return {**value, "rhs": rhs}

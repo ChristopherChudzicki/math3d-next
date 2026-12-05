@@ -17,8 +17,8 @@ TOKEN = re.compile(
     re.VERBOSE | re.DOTALL,
 )
 
-# A name in ASCII letters, or a LaTeX command such as `\theta`, then an
-# optional subscript.
+# An ASCII letter, then ASCII letters or digits, or a LaTeX command such as
+# `\theta`; then an optional subscript.
 NAME = re.compile(r"(?:[A-Za-z][A-Za-z0-9]*|\\[A-Za-z]+)(?:_\{\w+\}|_\w+)?")
 
 # Leading or trailing spaces.
@@ -64,8 +64,8 @@ def fold(
 ) -> str | None:
     """``latex`` with ``render`` applied to each bracket's contents as it
     closes, innermost first, then to the top level; None if its brackets are
-    unbalanced. With ``subscripts``, a subscript's braces are kept as written:
-    the parser removes them, so they are not a bracket."""
+    unbalanced. With ``subscripts``, a subscript's contents are left as
+    written: the parser removes its braces, so they are not a bracket."""
     levels: list[list[Node]] = [[]]
     opens: list[str] = []
     for match in TOKEN.finditer(latex):

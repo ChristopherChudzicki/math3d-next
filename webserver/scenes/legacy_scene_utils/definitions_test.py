@@ -35,12 +35,14 @@ def test_removes_a_definition_and_keeps_its_value(latex, expected, removed):
     "latex",
     [
         "a==b",
-        # Not a name, or a name and a parenthesized group.
+        # Neither a name nor a name and a parenthesized group.
         "2x=3",
         "f\\left[x\\right]=3",
         # Removing the definition would leave a later read undefined.
         "\\left[a=1,2a\\right]",
         "\\left[x_{1}=2,x_1\\right]",
+        # One definition stays, so the other does too.
+        "\\left[x=1,y=x\\right]",
         "\\sin\\left(15\\left(r=\\sqrt{x}\\right)\\right)r^8",
         # A subscript's braces are not a bracket.
         "a_{b=1}+2",
@@ -53,20 +55,16 @@ def test_keeps_text_without_a_definition(latex):
     assert rewrite(latex) == (latex, [])
 
 
-def test_an_item_functions_parameter_read_again_is_still_removed():
-    body = "\\left[\\cos t,e_x\\left(t=0\\right)\\right]"
-    assert rewrite(body, ["t"]) == (
-        "\\left[\\cos t,e_x\\left(0\\right)\\right]",
-        ["t="],
-    )
-
-
 def test_rewrites_math_properties_and_leaves_text_alone():
     properties = {
         "description": "z=1",
         "label": "z=1",
         "coords": "A=\\left[1,2,3\\right]",
-        "value": {"type": "assignment", "lhs": "a", "rhs": "b=2"},
+        "value": {
+            "type": "assignment",
+            "lhs": "f(s, t)",
+            "rhs": "e\\left(t=0\\right)+t",
+        },
         "expr": {"type": "function", "params": ["t"], "rhs": "e\\left(t=0\\right)+t"},
         "domain": {"type": "array", "items": [{"type": "expr", "expr": "t=[0,1]"}]},
     }
@@ -75,9 +73,13 @@ def test_rewrites_math_properties_and_leaves_text_alone():
             "description": "z=1",
             "label": "z=1",
             "coords": "\\left[1,2,3\\right]",
-            "value": {"type": "assignment", "lhs": "a", "rhs": "2"},
+            "value": {
+                "type": "assignment",
+                "lhs": "f(s, t)",
+                "rhs": "e\\left(0\\right)+t",
+            },
             "expr": {"type": "function", "params": ["t"], "rhs": "e\\left(0\\right)+t"},
             "domain": {"type": "array", "items": [{"type": "expr", "expr": "[0,1]"}]},
         },
-        [("coords", "A="), ("value", "b="), ("expr", "t="), ("domain", "t=")],
+        [("coords", "A="), ("value", "t="), ("expr", "t="), ("domain", "t=")],
     )

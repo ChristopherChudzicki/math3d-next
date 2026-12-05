@@ -60,6 +60,22 @@ def test_forwards_drops_item_function_names_and_definitions_in_values():
 
 
 @pytest.mark.django_db
+def test_forwards_saves_every_batch(monkeypatch):
+    monkeypatch.setattr(migration, "BATCH", 1)
+    scenes = [
+        _stored([_surface(_old("x^2"), {"type": "array", "items": []})])
+        for _ in range(2)
+    ]
+
+    migration.forwards(apps, None)
+
+    for scene in scenes:
+        assert Scene.objects.get(pk=scene.pk).items[0]["properties"]["expr"] == _new(
+            "x^2"
+        )
+
+
+@pytest.mark.django_db
 def test_backwards_stores_function_assignment_named_f():
     domain = {"type": "array", "items": [_new("[-5,5]", ["y"])]}
     scene = _stored([_surface(_new("x^2"), domain)])
