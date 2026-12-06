@@ -71,10 +71,10 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
   - Stored scenes are not rewritten. An author who wants the old result can narrow the domain or make the base complex, `(x + 0I)^(1/3)`.
   - Size on the 2026-11-04 export: at most 488 of 101,142 scenes change in a drawn function (view weight 1,931 of 1,400,421). 453 only gain drawn values, 25 change a value or lose one (formulas that used the complex result, such as `abs(x*((1/y)^(1/n) - 1))`), and 10 change in ways not classified further. _Upper bounds_: counted at sample points that may lie outside an item's drawn domain.
   - Pass 2 accepts these pairs through the `principal_pow` replay. In a field that draws only real values the replay gives `NaN` where math3d-react gives a complex number, a pair the allowlist accepts. A point or vector whose coordinate changes this way is not accepted and shows as a `differ` to review.
-- **A visibility condition with a comparison now evaluates** (owner decision 2026-12-06).
-  - MathQuill wrote ≤, ≥, ≠ and ¬ as `\le`, `\ge`, `\ne` and `\neg`. math3d-react read those as undefined names, so the condition failed and the item was drawn. math3d-next parses them (`packages/parser/src/rules/relationRule.ts`), so an item whose condition is false is hidden.
-  - An ordering comparison with a complex side, such as `\sqrt{s} < 1` with `s < 0`, fails in math3d-react, which draws the item. In math3d-next it is false rather than an error (`orderingOrFalse`, `packages/custom-mathjs/src/mathjs.ts`), so the item is hidden.
-  - Pass 3 will show these as items hidden in math3d-next and drawn in math3d-react. Accept them.
+- **MathQuill's comparison commands now evaluate** (owner decision 2026-12-06).
+  - MathQuill wrote ≤ and ≥ as `\le` and `\ge`. math3d-react read those as undefined names, an error; math3d-next parses them (`packages/parser/src/rules/relationRule.ts`), and a comparison gives true or false.
+  - In pass 2 (math3d-next before and after this change), no field goes from a value to an error. 54 Explicit Surfaces and 1 Parametric Curve use `\le` or `\ge`, such as `y\ge0` or `x^2+3y^2\le18`: they errored, and now draw a plateau of 0 and 1 rather than the region their authors likely meant. No calculated-visibility condition changes.
+  - Pass 3 will show these surfaces drawn in math3d-next and missing in math3d-react. Accept them.
 
 ## Manual checks
 
