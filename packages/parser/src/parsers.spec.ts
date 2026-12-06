@@ -941,6 +941,9 @@ describe("relation and logic commands", () => {
     ["x\\le\\frac{1}{2}", { x: 0.5 }, true],
     ["x>0\\land\\frac{x}{2}<1", { x: 1 }, true],
     ["x\\le\\operatorname{abs}(x)", { x: -1 }, true],
+    ["x^2==4", { x: 2 }, true],
+    ["(x+1)==2", { x: 1 }, true],
+    ["(x+1)!=2", { x: 1 }, false],
   ])("%s evaluates", (latex, scope, expected) => {
     expect(parser.parse(latex).evaluate(new Map(Object.entries(scope)))).toBe(
       expected,
