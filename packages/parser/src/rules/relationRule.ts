@@ -32,7 +32,8 @@ const relationRule = new RegexpParserRule(
 /**
  * The upright words `\operatorname{and}`, `\operatorname{or}` and
  * `\operatorname{not}` become mathjs's operators, spaced off from their
- * neighbours. A typed shortcut writes `\operatorname{\mathrm{or}}`.
+ * neighbours. MathLive writes either `\operatorname{or}` or
+ * `\operatorname{\mathrm{or}}`.
  */
 const logicWordRule = new RegexpParserRule(
   /\\operatorname\{(?:(and|or|not)|\\mathrm\{(and|or|not)\})\}/g,

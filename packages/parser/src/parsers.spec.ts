@@ -944,7 +944,7 @@ describe("relation and logic commands", () => {
     ["x^2==4", { x: 2 }, true],
     ["(x+1)==2", { x: 1 }, true],
     ["(x+1)!=2", { x: 1 }, false],
-    // Upright words: the keyboard inserts \operatorname{or}, a typed shortcut
+    // Upright words: MathLive writes \operatorname{or} or
     // \operatorname{\mathrm{or}}.
     ["x>y\\operatorname{or}y<1", { x: 0, y: 0 }, true],
     ["x>0\\operatorname{\\mathrm{and}}y<1", { x: 1, y: 0 }, true],
