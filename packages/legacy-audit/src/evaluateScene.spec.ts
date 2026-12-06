@@ -62,6 +62,7 @@ describe("evaluateScene", () => {
         }),
         make(MathItemType.Point, "q", { coords: "\\left[1,2" }),
         make(MathItemType.ExplicitSurface, "e"),
+        make(MathItemType.ExplicitSurface, "big", { samples1: "2000" }),
       ],
     });
 
@@ -73,6 +74,7 @@ describe("evaluateScene", () => {
     // realFunc calls the function while validating; an error from its body
     // (here diff(h)·t, a function times a number) is an evaluation error.
     expect(r.c.expr.status).toBe("eval");
+    expect(r.big.samples1.status).toBe("validate");
   });
 
   it("keeps deps on an assignment whose right-hand side fails to parse", () => {

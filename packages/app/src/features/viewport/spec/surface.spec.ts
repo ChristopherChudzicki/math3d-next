@@ -173,6 +173,14 @@ test("1 gridline along a parameter draws 2, its edges", () => {
   expect(spec.grid.lines[0]).toBe(2);
 });
 
+test("a sample count over its cap draws at the cap; another invalid one at the default", () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const scene = new SceneBuilder();
+  scene.folder().parametricSurface({ samples1: "2000", samples2: "-3" }, "s");
+  const spec = renderGraphicSpec(scene, "s") as SurfaceSpec;
+  expect(spec.samples).toEqual([1024, 64]);
+});
+
 test("a gradient surface clamps opacity to 1, like a flat color", () => {
   const scene = new SceneBuilder();
   scene.folder().explicitSurface({ color: "rainbow", opacity: "1.5" }, "s");

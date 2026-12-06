@@ -1,4 +1,5 @@
 import {
+  ClampedError,
   EvaluatedProperties,
   MathGraphic,
   MathItem,
@@ -25,6 +26,9 @@ const extractResults = <K extends string>(
     const id = ids[name];
     if (scope.results.has(id)) {
       newResult[name] = scope.results.get(id);
+    } else {
+      const error = scope.errors.get(id);
+      if (error instanceof ClampedError) newResult[name] = error.value;
     }
   });
   return newResult;
@@ -62,13 +66,21 @@ const useMathResults = <K extends string>(
   const onChange = useCallback<OnChangeListener<AppParseable>>(
     (event) => {
       const { mathScope } = event.detail;
-      const { results } = event.detail.changes;
-      if (names.some((name) => results.touched.has(ids[name]))) {
+      const { results, errors } = event.detail.changes;
+      const touched = (name: K) =>
+        results.touched.has(ids[name]) || errors.touched.has(ids[name]);
+      if (names.some(touched)) {
         const patch = pickBy(
           extractResults(mathScope, ids),
           (value) => value !== undefined,
         );
-        setResults((current) => ({ ...current, ...patch }));
+        setResults((current) =>
+          Object.entries(patch).every(([name, value]) =>
+            Object.is(current[name as K], value),
+          )
+            ? current
+            : { ...current, ...patch },
+        );
       }
     },
     [ids, names],
