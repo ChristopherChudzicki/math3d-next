@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect, act } from "react";
 import MathScope, { CyclicAssignmentError } from "@math3d/mathscope";
 import { assertNotNil } from "@/util/predicates";
 import { latexParser } from "@math3d/parser";
+import { ClampedError } from "@math3d/mathitem-configs";
 
 import { useMathErrors, useMathResults } from "./mathScope";
 
@@ -131,6 +132,43 @@ describe("useMathResults and useMathErrors", () => {
     });
 
     expect(results.current).toStrictEqual({ a: 3 });
+  });
+
+  const atMost5 = (x: unknown) => {
+    if (Number(x) > 5) throw new ClampedError("At most 5", 5);
+    return x;
+  };
+  const setAtMost5 = (
+    mathScope: ReturnType<typeof setup>["mathScope"],
+    expr: string,
+  ) =>
+    act(() => {
+      mathScope.setExpressions([
+        { id: "id1-a", parseable: { type: "expr", expr, validate: atMost5 } },
+      ]);
+    });
+
+  test("useMathResults gives a ClampedError's value, and keeps it through another error", async () => {
+    const { results, mathScope } = setup("id1", ["a"]);
+
+    await setAtMost5(mathScope, "y");
+    // An error replacing an error touches only errors, not results.
+    await setAtMost5(mathScope, "9");
+    expect(results.current).toStrictEqual({ a: 5 });
+
+    // The value last drawn, as for any other error.
+    await setAtMost5(mathScope, "9^");
+    expect(results.current).toStrictEqual({ a: 5 });
+  });
+
+  test("useMathResults does not re-render when a clamped value stays clamped", async () => {
+    const { rerenders, mathScope } = setup("id1", ["a"]);
+
+    await setAtMost5(mathScope, "9");
+    const before = rerenders.results;
+    await setAtMost5(mathScope, "10");
+
+    expect(rerenders.results).toBe(before);
   });
 
   test("useMathErrors triggers re-renders when eval errors change", async () => {

@@ -10,6 +10,7 @@ import type { IdentifiedParseable, MathNode } from "@math3d/mathscope";
 import { latexParser } from "@math3d/parser";
 import type { Parseable, ValidatedParseable } from "@math3d/parser";
 import {
+  ClampedError,
   MathItemType,
   WidgetType,
   mathItemConfigs,
@@ -218,9 +219,12 @@ const messages = (err: Error | undefined): string[] => {
 const message = (err: Error) => messages(err).join("; ") || err.message;
 
 // A validator that calls the user's function (realFunc samples it) rethrows
-// the function's own errors, which are EvaluationErrors.
+// the function's own errors, which are EvaluationErrors. A ClampedError is
+// the validator's own.
 const validatorStage = (err: Error): Status =>
-  err instanceof EvaluationError ? "eval" : "validate";
+  err instanceof EvaluationError && !(err instanceof ClampedError)
+    ? "eval"
+    : "validate";
 
 const stage = (err: Error, parseFailed: boolean): Status => {
   if (parseFailed) return "parse";

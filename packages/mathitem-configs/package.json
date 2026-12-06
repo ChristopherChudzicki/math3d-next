@@ -22,6 +22,7 @@
     "lint": "eslint --max-warnings 0 \"**/*.ts?(x)\""
   },
   "dependencies": {
+    "@math3d/mathscope": "workspace:^",
     "@math3d/parser": "workspace:^",
     "@math3d/utils": "workspace:^",
     "@math3d/validators": "workspace:^",

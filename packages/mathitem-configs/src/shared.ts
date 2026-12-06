@@ -1,5 +1,6 @@
 import { validators, domainFuncs } from "@math3d/validators";
 import { WidgetType } from "./constants";
+import { ClampedError } from "./errors";
 import type { PropertyConfig } from "./interfaces";
 
 const color: PropertyConfig<"color"> = {
@@ -176,7 +177,9 @@ const MAX_SAMPLES = {
 
 const sampleCount = (max: number) => (value: unknown) => {
   const count = validators.positive(value);
-  if (count > max) throw new Error(`Samples must be at most ${max}`);
+  if (count > max) {
+    throw new ClampedError(`Samples must be at most ${max}`, max);
+  }
   return count;
 };
 

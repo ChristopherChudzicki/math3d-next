@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { mathItemConfigs as configs, MathItemType as MIT } from "./index";
+import {
+  ClampedError,
+  mathItemConfigs as configs,
+  MathItemType as MIT,
+} from "./index";
 import type { PropertyConfig } from "./index";
 
 test.each([
@@ -18,7 +22,7 @@ test.each([
     cap: 128,
   },
 ])(
-  "$type accepts positive sample counts up to $cap",
+  "$type accepts positive sample counts up to $cap; a larger one's error carries the cap",
   ({ type, fields, cap }) => {
     const { properties } = configs[type] as unknown as {
       properties: Record<string, PropertyConfig<string, unknown>>;
@@ -26,8 +30,13 @@ test.each([
     fields.forEach((field) => {
       const { validate } = properties[field];
       expect(validate?.(cap, {} as never)).toBe(cap);
-      expect(() => validate?.(cap + 1, {} as never)).toThrow(
-        `Samples must be at most ${cap}`,
+      const overCap = () => validate?.(cap + 1, {} as never);
+      expect(overCap).toThrow(ClampedError);
+      expect(overCap).toThrow(
+        expect.objectContaining({
+          message: `Samples must be at most ${cap}`,
+          value: cap,
+        }),
       );
       expect(() => validate?.(0, {} as never)).toThrow(
         "must be a positive number",
