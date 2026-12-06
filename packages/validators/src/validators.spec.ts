@@ -88,11 +88,6 @@ describe("NaN where a vector is expected", () => {
     expect(f(0.9)).toEqual([0.9, 0, 0]);
   });
 
-  test("a function that is NaN everywhere validates", () => {
-    const allNaN = Object.defineProperty(() => NaN, "length", { value: 1 });
-    expect(validators.realFunc[1][3](allNaN)(0)).toEqual([NaN, NaN, NaN]);
-  });
-
   test("a single vector value can't be NaN", () => {
     expect(() => validators.realVec[3](NaN)).toThrow();
   });

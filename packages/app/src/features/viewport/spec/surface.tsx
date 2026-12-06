@@ -104,18 +104,23 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     zIndex,
   } = results;
   const { color } = item.properties;
-  // Apart from the spec memo so a color- or style-only change keeps
-  // `position`; renderers resample on a new one.
+  // What a renderer samples positions from, apart from the spec memo: a
+  // color- or style-only change keeps `position`, and it is new exactly when
+  // a renderer samples positions again.
   const parametric = useMemo(() => {
     const func = toParametric(item.type, expr);
     if (!func || !domain) return null;
     const uv = domainMap(domain);
     const position: XYZ = (U, V) => func(...uv(U, V));
-    return { uv, position, positions: POSITIONS[item.type](expr, uv) };
-  }, [item.type, expr, domain]);
+    const samples: [number, number] = [
+      sampleCount(samples1, 64),
+      sampleCount(samples2, 64),
+    ];
+    return { uv, samples, position, positions: POSITIONS[item.type](expr, uv) };
+  }, [item.type, expr, domain, samples1, samples2]);
   const spec = useMemo<GraphicSpec | null>(() => {
     if (!visible || !parametric) return null;
-    const { uv, position, positions } = parametric;
+    const { uv, samples, position, positions } = parametric;
 
     const gradient = isGradientName(color) ? gradients[color] : null;
     const base = baseStyle({ opacity, zBias, zIndex }, color);
@@ -151,7 +156,7 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     };
     return {
       kind: "surface",
-      samples: [sampleCount(samples1, 64), sampleCount(samples2, 64)],
+      samples,
       position,
       positions,
       colorAt,
@@ -170,8 +175,6 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     visible,
     parametric,
     colorExpr,
-    samples1,
-    samples2,
     grid1,
     grid2,
     gridWidth,
@@ -182,10 +185,13 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     zIndex,
     color,
   ]);
-  // A fault is one among a renderer's current samples: it samples positions
-  // again on a new `position`, and colors on any new spec. Before the
-  // report, which is what hands the renderer the spec.
-  useLayoutEffect(() => resetSampleFault(expr), [expr, parametric]);
+  // Forget faults from samples a renderer no longer holds: it samples
+  // positions again on a new `position` and colors on any new spec, and holds
+  // none while hidden. Before the report hands it the spec.
+  useLayoutEffect(() => {
+    resetSampleFault(expr);
+    domain?.value.forEach(resetSampleFault);
+  }, [expr, domain, parametric, visible]);
   useLayoutEffect(() => resetSampleFault(colorExpr), [colorExpr, spec]);
   useReportSpec(item.id, spec);
   return null;

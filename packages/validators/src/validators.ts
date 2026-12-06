@@ -3,7 +3,7 @@ import { aggregate } from "@math3d/utils";
 import type { TupleOf } from "@math3d/utils";
 import { isComplex } from "@math3d/mathjs-utils";
 import type { Validator } from "./interfaces";
-import { hasSampleFault, recordSampleFault } from "./sampleFaults";
+import { recordSampleFault } from "./sampleFaults";
 
 const firstArg = <A, B, C>(f: (a: A, b?: B) => C) => {
   return (x: A) => f(x);
@@ -131,17 +131,19 @@ const toSafeFunction = (
 ): ((...args: unknown[]) => unknown) => {
   const ff = (...args: unknown[]) => {
     let raw: unknown;
+    let out: unknown;
     try {
       raw = f(...args);
+      out = coerceOutput(raw);
     } catch (error) {
-      if (!hasSampleFault(ff) && error instanceof Error) {
-        recordSampleFault(ff, { args, error });
-      }
+      recordSampleFault(ff, args, () =>
+        error instanceof Error ? error : new Error(String(error)),
+      );
       return undefinedOutput(toDim);
     }
-    const out = coerceOutput(raw);
     if (toDim === 1) {
-      // A complex number's NaN is "undefined here"; a function's is a fault.
+      // NaN from a complex output means "undefined here"; NaN from coercing
+      // anything else that isn't a number, such as a function, is a fault.
       if (typeof out === "number" && (isScalar(raw) || !Number.isNaN(out))) {
         return out;
       }
@@ -150,9 +152,7 @@ const toSafeFunction = (
     } else if (isUndefinedNumber(raw)) {
       return undefinedOutput(toDim);
     }
-    if (!hasSampleFault(ff)) {
-      recordSampleFault(ff, { args, error: shapeError(raw, toDim) });
-    }
+    recordSampleFault(ff, args, () => shapeError(raw, toDim));
     return undefinedOutput(toDim);
   };
   return Object.defineProperty(ff, "length", { value: f.length });

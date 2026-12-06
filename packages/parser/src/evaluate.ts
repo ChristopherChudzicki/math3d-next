@@ -21,10 +21,12 @@ import { isModOne } from "./outerMod";
  */
 class FunctionEvaluationError extends EvaluationError {
   constructor(name: string, error: Error) {
-    const named =
+    const keepMessage =
       error instanceof FunctionEvaluationError || name === UNNAMED_FUNCTION;
     super(
-      named ? error.message : `Error evaluating ${name}: ${error.message}.`,
+      keepMessage
+        ? error.message
+        : `Error evaluating ${name}: ${error.message}.`,
     );
   }
 }

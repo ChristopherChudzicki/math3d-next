@@ -3,10 +3,33 @@ import type { MathItem } from "@math3d/mathitem-configs";
 import type { Parseable, ParseableArray } from "@math3d/parser";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathResults } from "@/store/scene/evaluation/mathScope";
-import {
-  sampleFaultError,
-  useSampleFaults,
-} from "@/store/scene/evaluation/sampleFaults";
+import type { SampleFault } from "@math3d/validators";
+import { useSampleFaults } from "@/store/scene/evaluation/sampleFaults";
+
+const formatArg = (arg: unknown) =>
+  typeof arg === "number" ? String(Number(arg.toPrecision(3))) : String(arg);
+
+/**
+ * The error to show for `fault` on the field of a function with these
+ * `params`: "At t = 0.31: …". A `$` parameter is a stand-in the user can't
+ * read, so it is left out.
+ */
+export const sampleFaultError = (
+  fault: SampleFault,
+  params: readonly string[],
+): Error => {
+  const inputs = params
+    .map((param, i) => ({
+      name: param.replaceAll("\\", ""),
+      value: formatArg(fault.args[i]),
+    }))
+    .filter(({ name }) => !name.startsWith("$"));
+  const names = inputs.map(({ name }) => name).join(", ");
+  const values = inputs.map(({ value }) => value).join(", ");
+  const at =
+    inputs.length === 1 ? `${names} = ${values}` : `(${names}) = (${values})`;
+  return new Error(`At ${at}: ${fault.error.message}`);
+};
 
 /** The parameter names of a stored item function; none for any other value. */
 const paramsOf = (stored: unknown): string[] | undefined =>

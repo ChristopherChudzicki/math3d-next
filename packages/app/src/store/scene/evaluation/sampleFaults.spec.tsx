@@ -1,18 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { resetSampleFault, validators } from "@math3d/validators";
-import { sampleFaultError, useSampleFaults } from "./sampleFaults";
-
-test.each([
-  { args: [0.31234], params: ["t"], message: "At t = 0.312: no value" },
-  {
-    args: [-1, 2],
-    params: ["r", "\\theta"],
-    message: "At (r, theta) = (-1, 2): no value",
-  },
-])("names the sample as $message", ({ args, params, message }) => {
-  const fault = { args, error: new Error("no value") };
-  expect(sampleFaultError(fault, params)).toEqual(new Error(message));
-});
+import { useSampleFaults } from "./sampleFaults";
 
 test("gives a function's fault once one is recorded, and none once it is reset", async () => {
   const f = validators.realFunc[1][1]((t: number) => {

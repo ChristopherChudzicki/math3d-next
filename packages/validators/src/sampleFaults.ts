@@ -35,11 +35,16 @@ export const onSampleFaultChange = (listener: () => void): (() => void) => {
   };
 };
 
-/** Whether `f` has a fault already, so that another needn't be described. */
-export const hasSampleFault = (f: object): boolean => faults.has(f);
-
-/** Records `fault` as `f`'s. `f` must have none. */
-export const recordSampleFault = (f: object, fault: SampleFault): void => {
-  faults.set(f, fault);
+/**
+ * Records a fault of `f` at `args`, unless `f` has one. `describe` gives its
+ * error, and is called only then.
+ */
+export const recordSampleFault = (
+  f: object,
+  args: unknown[],
+  describe: () => Error,
+): void => {
+  if (faults.has(f)) return;
+  faults.set(f, { args, error: describe() });
   notify();
 };

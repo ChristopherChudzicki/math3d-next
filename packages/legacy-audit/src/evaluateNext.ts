@@ -217,7 +217,8 @@ const messages = (err: Error | undefined): string[] => {
 
 const message = (err: Error) => messages(err).join("; ") || err.message;
 
-// No validator calls a user's function, so an error from one is its own.
+// Validators don't call the user's function, so a ValidateError is the
+// validator's own.
 const stage = (err: Error, parseFailed: boolean): Status => {
   if (parseFailed) return "parse";
   return err instanceof ValidateError ? "validate" : "eval";

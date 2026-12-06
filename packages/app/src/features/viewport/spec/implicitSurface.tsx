@@ -29,38 +29,35 @@ const ImplicitSurface: SpecComponent<MIT.ImplicitSurface> = ({ item }) => {
   const { lhs, rhs, domain, samples, opacity, shaded, zBias, zIndex } =
     useMathItemResults(scope, item, IMPLICIT_PROPS);
   const { color } = item.properties;
-  // Memoized apart from the spec: while lhs and rhs evaluate to the same
-  // functions, a renderer gets the function it has already sampled.
-  const field = useMemo(
-    () =>
-      lhs && rhs
-        ? {
-            value: (x: number, y: number, z: number) =>
-              lhs(x, y, z) - rhs(x, y, z),
-            values: implicitValues(lhs, rhs),
-          }
-        : null,
-    [lhs, rhs],
-  );
-  const spec = useMemo<GraphicSpec | null>(() => {
-    if (!visible || !field || !domain) return null;
+  // What a renderer samples, memoized apart from the spec: through a
+  // style-only change it gets the `value` it has already sampled, and a new
+  // one exactly when it samples again.
+  const field = useMemo(() => {
+    if (!lhs || !rhs || !domain) return null;
+    const values = implicitValues(lhs, rhs);
     return {
-      kind: "implicit",
       domain,
       samples: sampleCount(samples, 20),
-      value: field.value,
-      ...(field.values && { values: field.values }),
+      value: (x: number, y: number, z: number) => lhs(x, y, z) - rhs(x, y, z),
+      ...(values && { values }),
+    };
+  }, [lhs, rhs, domain, samples]);
+  const spec = useMemo<GraphicSpec | null>(() => {
+    if (!visible || !field) return null;
+    return {
+      kind: "implicit",
+      ...field,
       ...baseStyle({ opacity, zBias, zIndex }, color),
       shaded: shaded ?? true,
     };
-  }, [visible, field, domain, samples, color, opacity, shaded, zBias, zIndex]);
-  // A fault is one among a renderer's current samples: it samples again on
-  // a new `value` or domain. Before the report, which is what hands the
-  // renderer the spec.
+  }, [visible, field, color, opacity, shaded, zBias, zIndex]);
+  // Forget faults from samples a renderer no longer holds: it samples again
+  // on a new `field`, and holds none while hidden. Before the report hands
+  // it the spec.
   useLayoutEffect(() => {
     resetSampleFault(lhs);
     resetSampleFault(rhs);
-  }, [lhs, rhs, domain]);
+  }, [lhs, rhs, field, visible]);
   useReportSpec(item.id, spec);
   return null;
 };

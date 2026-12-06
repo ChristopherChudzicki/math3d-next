@@ -89,9 +89,10 @@ export const ParametricCurve: SpecComponent<MIT.ParametricCurve> = ({
   );
   const style = useLineStyle(scope, item);
   const spec = useMemo<GraphicSpec | null>(() => {
-    if (!visible || !expr || !domain) return null;
-    // A fault is one among the samples below.
+    // Forget an earlier fault: one recorded below is among these samples,
+    // and a hidden graphic has none.
     resetSampleFault(expr);
+    if (!visible || !expr || !domain) return null;
     const [t1, t2] = domain[0];
     const n = sampleCount(samples1, 128);
     const path: Coords[] = [];
