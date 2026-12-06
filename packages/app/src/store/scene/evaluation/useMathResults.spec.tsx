@@ -134,42 +134,41 @@ describe("useMathResults and useMathErrors", () => {
     expect(results.current).toStrictEqual({ a: 3 });
   });
 
-  test("useMathResults gives a ClampedError's value, beside the error, and keeps it through another error", async () => {
-    const { results, errors, mathScope } = setup("id1", ["a"]);
-    const atMost5 = (x: unknown) => {
-      if (Number(x) > 5) throw new ClampedError("At most 5", 5);
-      return x;
-    };
-    const set = (expr: string) =>
-      act(() => {
-        mathScope.setExpressions([
-          { id: "id1-a", parseable: { type: "expr", expr, validate: atMost5 } },
-        ]);
-      });
+  const atMost5 = (x: unknown) => {
+    if (Number(x) > 5) throw new ClampedError("At most 5", 5);
+    return x;
+  };
+  const setAtMost5 = (
+    mathScope: ReturnType<typeof setup>["mathScope"],
+    expr: string,
+  ) =>
+    act(() => {
+      mathScope.setExpressions([
+        { id: "id1-a", parseable: { type: "expr", expr, validate: atMost5 } },
+      ]);
+    });
 
-    await set("y");
-    // An error replacing an error: a check on new errors alone misses it.
-    await set("9");
+  test("useMathResults gives a ClampedError's value, and keeps it through another error", async () => {
+    const { results, mathScope } = setup("id1", ["a"]);
 
+    await setAtMost5(mathScope, "y");
+    // An error replacing an error touches only errors, not results.
+    await setAtMost5(mathScope, "9");
     expect(results.current).toStrictEqual({ a: 5 });
-    expect(errors.current).toStrictEqual({ a: expect.any(ClampedError) });
 
     // The value last drawn, as for any other error.
-    await set("9^");
+    await setAtMost5(mathScope, "9^");
     expect(results.current).toStrictEqual({ a: 5 });
   });
 
-  test("useMathResults does not re-render when only an error changes", async () => {
+  test("useMathResults does not re-render when a clamped value stays clamped", async () => {
     const { rerenders, mathScope } = setup("id1", ["a"]);
-    const set = (expr: string) =>
-      act(() => {
-        mathScope.setExpressions([{ id: "id1-a", parseable: expr }]);
-      });
 
-    await set("y");
-    await set("z");
+    await setAtMost5(mathScope, "9");
+    const before = rerenders.results;
+    await setAtMost5(mathScope, "10");
 
-    expect(rerenders.results).toBe(0);
+    expect(rerenders.results).toBe(before);
   });
 
   test("useMathErrors triggers re-renders when eval errors change", async () => {

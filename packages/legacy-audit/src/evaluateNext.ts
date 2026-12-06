@@ -219,7 +219,8 @@ const messages = (err: Error | undefined): string[] => {
 const message = (err: Error) => messages(err).join("; ") || err.message;
 
 // A validator that calls the user's function (realFunc samples it) rethrows
-// the function's own errors, which are EvaluationErrors.
+// the function's own errors, which are EvaluationErrors. A ClampedError is
+// the validator's own.
 const validatorStage = (err: Error): Status =>
   err instanceof EvaluationError && !(err instanceof ClampedError)
     ? "eval"

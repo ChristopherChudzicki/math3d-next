@@ -67,6 +67,7 @@ const useMathResults = <K extends string>(
     (event) => {
       const { mathScope } = event.detail;
       const { results, errors } = event.detail.changes;
+      // A ClampedError's value changes with only its error touched.
       const touched = (name: K) =>
         results.touched.has(ids[name]) || errors.touched.has(ids[name]);
       if (names.some(touched)) {
@@ -74,6 +75,9 @@ const useMathResults = <K extends string>(
           extractResults(mathScope, ids),
           (value) => value !== undefined,
         );
+        // Errors are new objects at each evaluation: keep current when nothing
+        // changed, or a field erroring under an animating slider re-renders
+        // every frame.
         setResults((current) =>
           Object.entries(patch).every(([name, value]) =>
             Object.is(current[name as K], value),

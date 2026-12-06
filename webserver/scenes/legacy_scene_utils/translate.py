@@ -139,9 +139,9 @@ _LITERAL_COUNT = re.compile(r"(?:\s|\\ )*(\d+(?:\.\d*)?)(?:\s|\\ )*")
 
 
 def capped_samples(count: str, cap: int) -> str:
-    """A literal count above ``cap`` becomes ``cap``, so the field shows no
-    error; an expression is kept, and math3d-next draws an over-cap value at
-    the cap beside its error (owner decision, 2026-11-21)."""
+    """A literal count above ``cap`` becomes ``cap`` (owner decision,
+    2026-11-21), so the field shows no error; an expression is kept, and
+    math3d-next draws an over-cap value at the cap beside its error."""
     match = _LITERAL_COUNT.fullmatch(count)
     # float, as JS parses it; Fraction refuses strings over 4300 digits.
     if match and float(match[1]) > cap:
