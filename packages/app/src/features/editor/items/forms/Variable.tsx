@@ -29,15 +29,6 @@ const configProps = config.properties;
 const errorNames = ["value"] as const;
 const valueNames = ["value"] as const;
 
-/**
- * The value as LaTeX. NaN is "undefined": `0/0`, say, or a `cases` that
- * matches no piece.
- */
-const valueLatex = (value: unknown): string | null =>
-  typeof value === "number" && Number.isNaN(value)
-    ? String.raw`\text{undefined}`
-    : toLaTeX(value);
-
 type ValueDisplayProps = {
   item: MathItem<MIT.Variable>;
   className?: string;
@@ -51,7 +42,7 @@ type ValueDisplayProps = {
 const ValueDisplay: React.FC<ValueDisplayProps> = ({ item, className }) => {
   const mathScope = useMathScope();
   const { value } = useMathItemResults(mathScope, item, valueNames);
-  const latex = valueLatex(value);
+  const latex = toLaTeX(value);
   if (!latex) return null;
   return <ReadonlyMathField className={className} value={latex} />;
 };
