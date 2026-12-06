@@ -1,30 +1,107 @@
 import type { MathfieldElement } from "mathlive";
 
-type Atom = { type: string; value?: string };
-type ArrayAtom = Atom & {
-  environmentName: string;
-  rows: Atom[][][];
-  /** The atom before it; every branch starts with a "first" atom. */
-  leftSibling: Atom;
-};
-type Model = {
-  parentEnvironment?: ArrayAtom;
-  parentCell?: [number, number];
-  /** The caret offset just after `atom`. */
-  offsetOf: (atom: Atom) => number;
+/*
+ * MathLive's API can't say which environment or cell holds the caret, so this
+ * module reads it from `getElementInfo`, which gives each offset's depth and
+ * LaTeX. It relies on two things MathLive (0.111) doesn't document: an atom's
+ * offset follows its children's, and each cell of an environment starts with
+ * an atom whose LaTeX is empty. The E2E tests in mathfield.test.ts catch a
+ * change to either.
+ */
+
+const ENVIRONMENT = /^\\begin\{([a-zA-Z*]+)\}/;
+const CASES_ENVIRONMENTS = ["cases", "dcases", "rcases"];
+
+type Environment = {
+  name: string;
+  /** The offset of its first atom; the offset before it is just before the environment. */
+  start: number;
+  /** Its own offset, just after it. */
+  end: number;
+  /** The offset that starts each cell, in reading order. */
+  cellStarts: number[];
+  rows: number;
 };
 
 /**
- * MathLive's editing model. Its public API can't say which environment or
- * cell holds the caret, so this module reads the private model (as of
- * MathLive 0.111): `parentEnvironment` is the innermost array atom around the
- * caret and `parentCell` its `[row, column]`; `offsetOf(atom)` is the offset
- * just after an atom, and an atom's `leftSibling` the atom before it.
+ * The rows in an environment's LaTeX: its `\\` outside braces and nested
+ * environments, plus one.
  */
-const getModel = (mf: MathfieldElement): Model | undefined =>
-  (mf as unknown as { _mathfield?: { model: Model } })._mathfield?.model;
+const countRows = (latex: string): number => {
+  let depth = 0;
+  let rows = 1;
+  const tokens = latex.matchAll(
+    /\\begin\{[^}]*\}|\\end\{[^}]*\}|\\\\|\\[^]|[{}]/g,
+  );
+  Array.from(tokens, ([token]) => token).forEach((token) => {
+    if (token === "{" || token.startsWith("\\begin{")) depth += 1;
+    else if (token === "}" || token.startsWith("\\end{")) depth -= 1;
+    else if (token === "\\\\" && depth === 1) rows += 1;
+  });
+  return rows;
+};
 
-const CASES_ENVIRONMENTS = ["cases", "dcases", "rcases"];
+/** The innermost environment around the caret, or null if there is none. */
+const environmentAtCaret = (mf: MathfieldElement): Environment | null => {
+  const info = (offset: number) => mf.getElementInfo(offset) ?? {};
+  // The caret's ancestors are the next offsets at each shallower depth.
+  let depth = info(mf.position).depth ?? 0;
+  let end = -1;
+  for (let o = mf.position + 1; o <= mf.lastOffset && depth > 0; o += 1) {
+    const atom = info(o);
+    if ((atom.depth ?? 0) < depth) {
+      depth = atom.depth ?? 0;
+      if (ENVIRONMENT.test(atom.latex ?? "")) {
+        end = o;
+        break;
+      }
+    }
+  }
+  if (end < 0) return null;
+  const latex = info(end).latex ?? "";
+  let start = end;
+  while (start > 0 && (info(start - 1).depth ?? 0) > depth) start -= 1;
+  const cellStarts: number[] = [];
+  for (let o = start; o < end; o += 1) {
+    const atom = info(o);
+    if (atom.depth === depth + 1 && !atom.latex) cellStarts.push(o);
+  }
+  return {
+    name: latex.match(ENVIRONMENT)?.[1] ?? "",
+    start,
+    end,
+    cellStarts,
+    rows: countRows(latex),
+  };
+};
+
+/** The innermost environment around the caret, if it is a `cases`. */
+const casesAtCaret = (mf: MathfieldElement) => {
+  const env = environmentAtCaret(mf);
+  return env && CASES_ENVIRONMENTS.includes(env.name) ? env : null;
+};
+
+/** The offset of a cell's last atom, or of its start when it is empty. */
+const cellEnd = (env: Environment, cell: number) =>
+  (env.cellStarts[cell + 1] ?? env.end) - 1;
+
+const cellLatex = (mf: MathfieldElement, env: Environment, cell: number) => {
+  const start = env.cellStarts[cell];
+  const end = cellEnd(env, cell);
+  return start === undefined || end <= start ? "" : mf.getValue(start, end);
+};
+
+/** The caret's cell: the last that starts at or before it. */
+const caretCell = (mf: MathfieldElement, env: Environment) =>
+  env.cellStarts.findLastIndex((start) => start <= mf.position);
+
+/** "otherwise" or "else"; an empty condition on the last row means it too. */
+const isOtherwise = (latex: string) =>
+  /^(?:\\text\{\s*(?:otherwise|else)\s*\})?$/.test(latex.trim());
+
+/** A cell holding nothing but placeholders. */
+const isEmptyCell = (latex: string) =>
+  latex.replace(/\\placeholder\{[^}]*\}/g, "").trim() === "";
 
 type CasesPosition = {
   row: number;
@@ -34,33 +111,19 @@ type CasesPosition = {
   otherwise: boolean;
 };
 
-const isOtherwise = (cell: Atom[] | undefined) => {
-  const atoms = (cell ?? []).filter((atom) => atom.type !== "first");
-  // An empty condition on the last row means "otherwise" too.
-  if (atoms.length === 0) return true;
-  if (!atoms.every((atom) => atom.type === "text")) return false;
-  const text = atoms
-    .map((atom) => atom.value)
-    .join("")
-    .trim();
-  return text === "otherwise" || text === "else";
-};
-
 /** Where the caret is in the innermost `cases`, or null if it isn't in one. */
 const casesPosition = (mf: MathfieldElement): CasesPosition | null => {
-  const model = getModel(mf);
-  const env = model?.parentEnvironment;
-  const cell = model?.parentCell;
-  if (!env || !cell || !CASES_ENVIRONMENTS.includes(env.environmentName)) {
-    return null;
-  }
-  const [row, column] = cell;
-  const rows = env.rows.length;
+  const env = casesAtCaret(mf);
+  if (!env) return null;
+  const columns = Math.ceil(env.cellStarts.length / env.rows);
+  const cell = caretCell(mf, env);
+  const row = Math.floor(cell / columns);
+  const condition = columns > 1 ? cellLatex(mf, env, row * columns + 1) : "";
   return {
     row,
-    column,
-    rows,
-    otherwise: row === rows - 1 && isOtherwise(env.rows[row][1]),
+    column: cell % columns,
+    rows: env.rows,
+    otherwise: row === env.rows - 1 && isOtherwise(condition),
   };
 };
 
@@ -71,28 +134,13 @@ const casesPosition = (mf: MathfieldElement): CasesPosition | null => {
  * the caret unmoved, when there is no such cell.
  */
 const moveToCell = (mf: MathfieldElement, direction: 1 | -1): boolean => {
-  const model = getModel(mf);
-  const env = model?.parentEnvironment;
-  const start = model?.parentCell;
-  if (!casesPosition(mf) || !env || !start) return false;
-  const startOffset = mf.position;
-  const command = direction === 1 ? "moveToNextChar" : "moveToPreviousChar";
-  for (;;) {
-    const before = mf.position;
-    mf.executeCommand(command);
-    if (mf.position === before) break;
-    const cell = model.parentCell;
-    // A nested environment is another array; only a different cell of this
-    // one counts.
-    if (model.parentEnvironment === env && cell) {
-      if (cell[0] !== start[0] || cell[1] !== start[1]) return true;
-    } else if (!model.parentEnvironment) {
-      break;
-    }
-  }
+  const env = casesAtCaret(mf);
+  if (!env) return false;
+  const target = caretCell(mf, env) + direction;
+  if (target < 0 || target >= env.cellStarts.length) return false;
   // eslint-disable-next-line no-param-reassign
-  mf.position = startOffset;
-  return false;
+  mf.position = direction === 1 ? env.cellStarts[target] : cellEnd(env, target);
+  return true;
 };
 
 /**
@@ -100,11 +148,10 @@ const moveToCell = (mf: MathfieldElement, direction: 1 | -1): boolean => {
  * from its last cell continues past it rather than into text or a toolbar.
  */
 const leaveCases = (mf: MathfieldElement, direction: 1 | -1) => {
-  const model = getModel(mf);
-  const env = model?.parentEnvironment;
-  if (!model || !env) return;
+  const env = casesAtCaret(mf);
+  if (!env) return;
   // eslint-disable-next-line no-param-reassign
-  mf.position = model.offsetOf(direction === 1 ? env : env.leftSibling);
+  mf.position = direction === 1 ? env.end : env.start - 1;
 };
 
 /** Adds a piece above or below the caret's; below "otherwise" goes above it. */
@@ -115,19 +162,15 @@ const addPiece = (mf: MathfieldElement, where: "above" | "below") => {
   mf.executeCommand(above ? "addRowBefore" : "addRowAfter");
 };
 
-/** A cell holding nothing but placeholders. */
-const isEmptyCell = (cell: Atom[] | undefined) =>
-  (cell ?? []).every(
-    (atom) => atom.type === "first" || atom.type === "placeholder",
-  );
-
 /** The caret's piece has an empty value and an empty condition. */
 const pieceIsEmpty = (mf: MathfieldElement) => {
-  const model = getModel(mf);
-  const env = model?.parentEnvironment;
-  const cell = model?.parentCell;
-  if (!env || !cell) return false;
-  return env.rows[cell[0]].every(isEmptyCell);
+  const env = casesAtCaret(mf);
+  if (!env) return false;
+  const columns = Math.ceil(env.cellStarts.length / env.rows);
+  const first = Math.floor(caretCell(mf, env) / columns) * columns;
+  return Array.from({ length: columns }, (_, i) =>
+    cellLatex(mf, env, first + i),
+  ).every(isEmptyCell);
 };
 
 /** Removes the caret's piece, unless it is the only one. */
@@ -178,12 +221,5 @@ const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
   }
 };
 
-export {
-  casesPosition,
-  moveToCell,
-  addPiece,
-  removePiece,
-  handleCasesKeydown,
-  CASES_ENVIRONMENTS,
-};
+export { casesPosition, addPiece, removePiece, handleCasesKeydown };
 export type { CasesPosition };
