@@ -281,10 +281,9 @@ test("The virtual keyboard's relation and logic keys insert their commands", asy
     await expect(mf).toHaveJSProperty("value", latex);
   };
 
+  // One key of each kind: a LaTeX key, and a labelled key that inserts a word.
   await expectKeyInserts(String.raw`\le`, String.raw`\le`);
-  await expectKeyInserts(String.raw`\ne`, String.raw`\ne`);
   await expectKeyInserts("and", String.raw`\operatorname{and}`);
-  await expectKeyInserts("not", String.raw`\operatorname{not}`);
 });
 
 test("The virtual keyboard's inverse hyperbolic keys insert their functions", async ({

@@ -275,8 +275,8 @@ const { nthRoot, mod: mathjsMod } = mathjs;
 /**
  * In expressions, an ordering comparison that is false when either side is
  * complex, where mathjs throws "No ordering relation". A condition like
- * `sqrt(x) < 2` then doesn't match at x < 0 instead of blanking the graph,
- * as a comparison with NaN doesn't match. It is a transform, so `max`, `min`
+ * `sqrt(x) < 2` is then false at x < 0, as a comparison with NaN is,
+ * instead of throwing. It is a transform, so `max`, `min`
  * and others built on `smaller`/`larger` keep mathjs's throw.
  */
 const orderingOrFalse = (
