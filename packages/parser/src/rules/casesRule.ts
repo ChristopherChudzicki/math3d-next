@@ -113,6 +113,20 @@ const normalizeCases = (text: string): string =>
 
 const ENVIRONMENT_END = /\\end\{(cases|dcases|rcases)\}/;
 
+/** The first environment that contains no other, and where it sits. */
+const innermost = (text: string) => {
+  const end = text.match(ENVIRONMENT_END);
+  if (!end || end.index === undefined) return null;
+  const begin = `\\begin{${end[1]}}`;
+  const start = text.lastIndexOf(begin, end.index);
+  if (start < 0) return null;
+  return {
+    body: text.slice(start + begin.length, end.index),
+    replace: (lowered: string) =>
+      text.slice(0, start) + lowered + text.slice(end.index! + end[0].length),
+  };
+};
+
 /**
  * Each `cases`, `dcases` or `rcases` environment as a nested conditional,
  * innermost first, so an inner environment's `&` and `\\` are gone before
@@ -120,18 +134,52 @@ const ENVIRONMENT_END = /\\end\{(cases|dcases|rcases)\}/;
  */
 const lowerCases = (text: string): string => {
   let result = normalizeCases(text);
-  for (;;) {
-    const end = result.match(ENVIRONMENT_END);
-    if (!end || end.index === undefined) return result;
-    const begin = `\\begin{${end[1]}}`;
-    const start = result.lastIndexOf(begin, end.index);
-    if (start < 0) return result;
-    const body = result.slice(start + begin.length, end.index);
-    result =
-      result.slice(0, start) +
-      lowerRows(splitRows(body)) +
-      result.slice(end.index + end[0].length);
+  for (let env = innermost(result); env; env = innermost(result)) {
+    result = env.replace(lowerRows(splitRows(env.body)));
   }
+  return result;
+};
+
+/**
+ * The first cell, innermost environment first, that `parseCell` rejects,
+ * as a PieceError with its message. For text whose lowered form doesn't
+ * parse; `null` when every cell parses alone.
+ */
+const findFailingCell = (
+  text: string,
+  parseCell: (cell: string) => void,
+): PieceError | null => {
+  let result = normalizeCases(text);
+  for (let env = innermost(result); env; env = innermost(result)) {
+    const rows = splitRows(env.body);
+    const cells = rows.flatMap((row, i) => {
+      const condition = row.condition.replace(LEADING_WORD, "").trim();
+      return [
+        { piece: i + 1, kind: "value" as const, cell: row.value },
+        {
+          piece: i + 1,
+          kind: "condition" as const,
+          cell: OTHERWISE.test(condition)
+            ? ""
+            : condition.replace(LONE_EQUALS, "=="),
+        },
+      ];
+    });
+    let failure: PieceError | null = null;
+    cells.some(({ piece, kind, cell }) => {
+      if (!cell) return false;
+      try {
+        parseCell(cleanCell(cell, piece, kind));
+        return false;
+      } catch (err) {
+        failure = new PieceError(piece, kind, (err as Error).message);
+        return true;
+      }
+    });
+    if (failure) return failure;
+    result = env.replace(lowerRows(rows));
+  }
+  return null;
 };
 
 const casesRule: TextParserRule = {
@@ -140,5 +188,5 @@ const casesRule: TextParserRule = {
 };
 
 export default casesRule;
-export { splitRows, lowerCases, PieceError };
+export { splitRows, lowerCases, findFailingCell, PieceError };
 export type { CasesRow };

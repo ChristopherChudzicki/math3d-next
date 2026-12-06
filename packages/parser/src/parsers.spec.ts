@@ -1075,4 +1075,33 @@ describe("cases", () => {
   ])("%s is an error", (latex, message) => {
     expect(() => parser.parse(latex)).toThrow(message);
   });
+
+  test.each([
+    [
+      String.raw`\begin{cases}1+ & x<0\\ 2 & \text{otherwise}\end{cases}`,
+      /^Piece 1, value: Unexpected end of expression/,
+    ],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & x<\end{cases}`,
+      /^Piece 2, condition: /,
+    ],
+  ])("a syntax error in %s names its piece", (latex, message) => {
+    expect(() => parser.parse(latex)).toThrow(message);
+  });
+
+  test("a definition's piece error is on its right side", () => {
+    let error: unknown;
+    try {
+      parser.parse(
+        definition(
+          String.raw`f(x)=\begin{cases}1+ & x<0\\ 2 & \text{otherwise}\end{cases}`,
+        ),
+      );
+    } catch (err) {
+      error = err;
+    }
+    invariant(error instanceof DetailedAssignmentError);
+    expect(error.lhs).toBeUndefined();
+    expect(error.rhs?.message).toMatch(/^Piece 1, value: /);
+  });
 });
