@@ -1,7 +1,6 @@
 ---
 name: piecewise
 latex: 'f(x) = \begin{cases} x^2 & x < 0 \\ x & \text{otherwise} \end{cases}'
-keyboard: cases
 summary: A value for each condition; the first true condition wins
 tags:
   - logic
