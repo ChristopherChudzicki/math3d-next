@@ -61,6 +61,8 @@ import {
   orDependencies,
   andDependencies,
   notDependencies,
+  xorDependencies,
+  unequalDependencies,
   // constants
   piDependencies,
   eDependencies,
@@ -95,6 +97,8 @@ import {
   maxTransformDependencies,
   sumTransformDependencies,
   meanTransformDependencies,
+  andTransformDependencies,
+  orTransformDependencies,
 } from "mathjs";
 import type { Complex, MathType } from "mathjs";
 
@@ -187,6 +191,8 @@ const operators = {
   orDependencies,
   andDependencies,
   notDependencies,
+  xorDependencies,
+  unequalDependencies,
 };
 
 const constants = {
@@ -244,6 +250,10 @@ const mathjs = create({
   maxTransformDependencies,
   sumTransformDependencies,
   meanTransformDependencies,
+  // `and` and `or` evaluate their second side only when the first doesn't
+  // decide the result, so `x > 0 and log(x) < 1` is safe for x < 0.
+  andTransformDependencies,
+  orTransformDependencies,
 });
 
 mathjs.import({
@@ -261,6 +271,22 @@ mathjs.import({
 /** mathjs's own pow. */
 const principalPow = mathjs.pow;
 const { nthRoot, mod: mathjsMod } = mathjs;
+
+/**
+ * An ordering comparison that is false when either side is complex, where
+ * mathjs throws "No ordering relation". A condition like `\sqrt{x} < 2` then
+ * doesn't match at x < 0 instead of blanking the graph, as a comparison with
+ * NaN doesn't match.
+ */
+const orderingOrFalse = (name: string, compare: unknown) =>
+  mathjs.typed(name, {
+    // One signature: separate Complex signatures would also catch numbers,
+    // which typed-function converts to Complex.
+    "any, any": (x: unknown, y: unknown) =>
+      mathjs.isComplex(x) || mathjs.isComplex(y)
+        ? false
+        : (compare as (a: unknown, b: unknown) => unknown)(x, y),
+  });
 
 mathjs.import(
   {
@@ -299,6 +325,10 @@ mathjs.import(
       // A matrix's entries go through mathjs's number mod, not the one above.
       "any, any": mathjsMod,
     }),
+    smaller: orderingOrFalse("smaller", mathjs.smaller),
+    larger: orderingOrFalse("larger", mathjs.larger),
+    smallerEq: orderingOrFalse("smallerEq", mathjs.smallerEq),
+    largerEq: orderingOrFalse("largerEq", mathjs.largerEq),
   },
   { override: true },
 );

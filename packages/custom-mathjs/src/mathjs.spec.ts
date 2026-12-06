@@ -179,3 +179,40 @@ describe("mathjs instance", () => {
     expect(math.I.im).toBe(1);
   });
 });
+
+describe("comparisons and logic", () => {
+  test("!= compares", () => {
+    expect(math.evaluate("1 != 2")).toBe(true);
+    expect(math.evaluate("1 != 1")).toBe(false);
+  });
+
+  test("xor", () => {
+    expect(math.evaluate("true xor false")).toBe(true);
+  });
+
+  test("and/or skip their second side when the first decides", () => {
+    // log(-1) is complex; `<` on it would throw "No ordering relation".
+    expect(math.evaluate("x > 0 and log(x) < 1", { x: -1 })).toBe(false);
+    expect(math.evaluate("x < 0 or log(x) < 1", { x: -1 })).toBe(true);
+  });
+
+  test("an ordering comparison with a complex operand is false", () => {
+    expect(math.evaluate("sqrt(-1) < 2")).toBe(false);
+    expect(math.evaluate("2 >= sqrt(-1)")).toBe(false);
+    expect(math.evaluate("sqrt(x) < 2 ? 1 : 2", { x: -1 })).toBe(2);
+  });
+
+  test("a comparison with NaN is false", () => {
+    expect(math.evaluate("NaN < 1")).toBe(false);
+  });
+
+  test("comparisons keep mathjs's tolerance", () => {
+    expect(math.evaluate("1 == 1 + 1e-13")).toBe(true);
+    expect(math.evaluate("1 < 1 + 1e-13")).toBe(false);
+  });
+
+  test("chained relations", () => {
+    expect(math.evaluate("0 < x < 1", { x: 0.5 })).toBe(true);
+    expect(math.evaluate("0 < x < 1", { x: 2 })).toBe(false);
+  });
+});
