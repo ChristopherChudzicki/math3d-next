@@ -82,11 +82,7 @@ describe("realVec", () => {
 });
 
 describe("NaN where a vector is expected", () => {
-  const halfNaN = Object.defineProperty(
-    (t: number) => (t < 0.5 ? NaN : [t, 0, 0]),
-    "length",
-    { value: 1 },
-  );
+  const halfNaN = (t: number) => (t < 0.5 ? NaN : [t, 0, 0]);
 
   test("the validated function returns a NaN vector", () => {
     const f = validators.realFunc[1][3](halfNaN);
@@ -99,17 +95,59 @@ describe("NaN where a vector is expected", () => {
     expect(validators.realFunc[1][3](allNaN)(0)).toEqual([NaN, NaN, NaN]);
   });
 
-  test("a finite or infinite number is still not a vector", () => {
-    const one = Object.defineProperty(() => 1, "length", { value: 1 });
+  test("an infinite number is still not a vector", () => {
     const infinite = Object.defineProperty(() => Infinity, "length", {
       value: 1,
     });
-    expect(() => validators.realFunc[1][3](one)).toThrow();
     expect(() => validators.realFunc[1][3](infinite)).toThrow();
   });
 
   test("realVec turns NaN, but not Infinity, into a NaN vector", () => {
     expect(validators.realVec[3](NaN)).toEqual([NaN, NaN, NaN]);
     expect(() => validators.realVec[3](Infinity)).toThrow();
+  });
+});
+
+describe("checking a function's outputs", () => {
+  // Each is right on [0, 1) and wrong past it: the check must look beyond
+  // one point in [0, 1).
+  test("rejects a function that is NaN in places and a number elsewhere", () => {
+    const f = (t: number) => (t < 1 ? NaN : 1);
+    expect(() => validators.realFunc[1][3](f)).toThrow();
+  });
+
+  test("rejects a function that is a vector in places and a number elsewhere", () => {
+    const f = (t: number) => (t < 1 ? [t, 0, 0] : 1);
+    expect(() => validators.realFunc[1][3](f)).toThrow();
+  });
+
+  test("reports the error when every input throws", () => {
+    const f = (t: number): number[] => {
+      throw new Error(`no value at ${t}`);
+    };
+    expect(() => validators.realFunc[1][3](f)).toThrow("no value at");
+  });
+});
+
+describe("a validated function at a bad sample", () => {
+  test("gives a NaN vector where the function throws", () => {
+    const f = (t: number) => {
+      if (t > 20) throw new Error("out of range");
+      return [t, 0, 0];
+    };
+    expect(validators.realFunc[1][3](f)(30)).toEqual([NaN, NaN, NaN]);
+  });
+
+  test("gives a NaN vector where the output has the wrong shape", () => {
+    const f = (t: number) => (t === 20 ? 1 : [t, 0, 0]);
+    expect(validators.realFunc[1][3](f)(20)).toEqual([NaN, NaN, NaN]);
+  });
+
+  test("gives NaN where a real-valued function throws", () => {
+    const f = (x: number, y: number) => {
+      if (x > 20) throw new Error("out of range");
+      return x + y;
+    };
+    expect(validators.realFunc[2][1](f)(30, 0)).toBeNaN();
   });
 });

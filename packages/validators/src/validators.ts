@@ -106,6 +106,50 @@ type RealFuncs = {
 const isUndefinedNumber = (value: unknown) =>
   typeof value === "number" && Number.isNaN(value);
 
+const undefinedOutput = (toDim: Dim) =>
+  toDim === 1 ? NaN : Array(toDim).fill(NaN);
+
+/**
+ * Inputs the output check tries: spread over about ±9, avoiding 0 and the
+ * integers, where functions like 1/x and log(x) have no value. Coordinate j
+ * of input i is PROBES[(i + j) % 8].
+ */
+const PROBES = [0.31, -0.73, 1.7, -2.9, 4.3, -6.1, 8.9, -8.3];
+
+const probeInputs = (fromDim: number) =>
+  PROBES.map((_, i) =>
+    Array.from(
+      { length: fromDim },
+      (_unused, j) => PROBES[(i + j) % PROBES.length],
+    ),
+  );
+
+/**
+ * `f`, safe to sample: where it throws or gives the wrong shape, it gives NaN
+ * (or a vector of NaNs), which a graph leaves out. A throw would otherwise
+ * reach the viewport's error boundary and blank every graphic. The output
+ * check below catches most wrong shapes up front, but a piecewise function
+ * can be wrong only between the inputs it tries.
+ */
+const toSafeFunction = (
+  f: (...args: unknown[]) => unknown,
+  toDim: Dim,
+): ((...args: unknown[]) => unknown) => {
+  const ff = (...args: unknown[]) => {
+    let out: unknown;
+    try {
+      out = f(...args);
+    } catch {
+      return undefinedOutput(toDim);
+    }
+    if (toDim === 1) return typeof out === "number" ? out : +Number(out);
+    return Array.isArray(out) && out.length === toDim
+      ? out.map(Number)
+      : undefinedOutput(toDim);
+  };
+  return Object.defineProperty(ff, "length", { value: f.length });
+};
+
 const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
   const message = (detail: string) =>
     `Expected a function from R^${fromDim} -> R^${toDim} (or C^${toDim}). ${detail}`;
@@ -122,50 +166,52 @@ const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
     .test({
       name: "output dimension",
       test: (f, ctx) => {
-        const sample = Array(fromDim)
-          .fill(0)
-          .map(() => Math.random());
         /**
-         * ASSUMPTION: outputs of f are always have same length and are always
-         * or (never) numbers.
-         *
-         * A terrible assumption for software functions, but good for math
-         * functions.
+         * ASSUMPTION: wherever f has a value, its outputs have one shape.
+         * Inputs where it throws or gives NaN say nothing about the shape;
+         * if it throws at every input, that error is the result.
          */
-        // @ts-expect-error TS can't tell that sample has correct number of params
-        const out = f?.(...sample);
+        const outputs: unknown[] = [];
+        let firstError: unknown;
+        probeInputs(fromDim).forEach((input) => {
+          try {
+            // @ts-expect-error TS can't tell that input has the right length
+            outputs.push(f?.(...input));
+          } catch (err) {
+            firstError ??= err;
+          }
+        });
+        if (outputs.length === 0) throw firstError;
         if (toDim === 1) {
-          return maybeComplex.isValidSync(out)
+          return outputs.every((out) => maybeComplex.isValidSync(out))
             ? true
             : ctx.createError({
                 message: message("Outputs are not real (or complex)."),
               });
         }
-        if (Array.isArray(out) && out.length !== toDim) {
+        const wrongLength = outputs.find(
+          (out) => Array.isArray(out) && out.length !== toDim,
+        );
+        if (Array.isArray(wrongLength)) {
           return ctx.createError({
             message: message(
-              `Output has wrong number of components (${out.length})`,
+              `Output has wrong number of components (${wrongLength.length})`,
             ),
           });
         }
-        maybeComplexVectors[toDim].validateSync(out);
+        outputs
+          .filter((out) => !isUndefinedNumber(out))
+          .forEach((out) => maybeComplexVectors[toDim].validateSync(out));
         return true;
       },
-    })
-    .transform((f) => {
-      const ff = (...args: unknown[]) => {
-        const out = f(...args);
-        if (typeof out === "number") {
-          return toDim > 1 && isUndefinedNumber(out)
-            ? Array(toDim).fill(NaN)
-            : out;
-        }
-        return Array.isArray(out) ? out.map(Number) : +Number(out);
-      };
-
-      return Object.defineProperty(ff, "length", { value: f.length });
     });
-  return schema;
+  return {
+    validateSync: (f: unknown) =>
+      toSafeFunction(
+        schema.validateSync(f) as (...args: unknown[]) => unknown,
+        toDim,
+      ) as RealFuncs[M][N],
+  };
 };
 
 const realFuncSchemas = {

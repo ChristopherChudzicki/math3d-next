@@ -173,9 +173,10 @@ const getValidatedEvaluate = (
       );
       // Registered now: a batched form reads the scope once, as a function
       // fastCompile built does. It is keyed on the validated function, which
-      // gives what the body gives except that `realFunc` makes a NaN into a
-      // NaN vector where a vector is expected. A body that gives a plain
-      // number has only a number form, and no vector-valued graph asks for one.
+      // gives what the body gives except where `realFunc` turns a throw or a
+      // wrong-shaped output (such as a NaN where a vector is expected) into
+      // NaN or a NaN vector. A body that gives a plain number has only a
+      // number form, and no vector-valued graph asks for one.
       if (typeof result === "function" && isFastCompiled(rawResult)) {
         registerBatch(result, mjsNode, scope ?? new Map());
       }
