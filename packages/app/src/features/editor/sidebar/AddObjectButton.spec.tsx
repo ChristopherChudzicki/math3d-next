@@ -38,6 +38,7 @@ test("Piecewise Function adds a Variable holding a two-piece cases", async () =>
   expect(items[activeItemId!]).toMatchObject({
     type: MIT.Variable,
     properties: {
+      description: "Piecewise Function",
       value: {
         type: "assignment",
         lhs: "f(x)",

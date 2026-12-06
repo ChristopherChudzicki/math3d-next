@@ -18,12 +18,15 @@ type Entry = {
   payload: Parameters<typeof actions.addNewItem>[0];
 };
 
+const PIECEWISE = "Piecewise Function";
+
 /** A Variable preset: `f(x)` defined by a two-piece `cases`. */
 const piecewise: Entry = {
-  label: "Piecewise Function",
+  label: PIECEWISE,
   payload: {
     type: MathItemType.Variable,
     properties: {
+      description: PIECEWISE,
       value: {
         type: "assignment",
         lhs: "f(x)",

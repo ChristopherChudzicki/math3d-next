@@ -16,7 +16,7 @@ test("create, extend and trim a piecewise function from Add Object", async ({
   await page.getByRole("button", { name: "Add Object" }).click();
   await page.getByRole("menuitem", { name: "Piecewise Function" }).click();
   const item = await new AppPage(page).getUniqueItemSettings({
-    description: "Variable or Function Assignment",
+    description: "Piecewise Function",
   });
   const rhs = item.field("Value (right-hand side)");
 
