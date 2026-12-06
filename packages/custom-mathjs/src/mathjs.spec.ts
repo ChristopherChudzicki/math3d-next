@@ -191,15 +191,26 @@ describe("comparisons and logic", () => {
   });
 
   test("and/or skip their second side when the first decides", () => {
-    // log(-1) is complex; `<` on it would throw "No ordering relation".
-    expect(math.evaluate("x > 0 and log(x) < 1", { x: -1 })).toBe(false);
-    expect(math.evaluate("x < 0 or log(x) < 1", { x: -1 })).toBe(true);
+    // Evaluating `undefinedName` would throw "Undefined symbol".
+    expect(math.evaluate("false and undefinedName")).toBe(false);
+    expect(math.evaluate("true or undefinedName")).toBe(true);
   });
 
-  test("an ordering comparison with a complex operand is false", () => {
-    expect(math.evaluate("sqrt(-1) < 2")).toBe(false);
-    expect(math.evaluate("2 >= sqrt(-1)")).toBe(false);
-    expect(math.evaluate("sqrt(x) < 2 ? 1 : 2", { x: -1 })).toBe(2);
+  test.each(["<", "<=", ">", ">="])(
+    "%s with a complex operand is false",
+    (op) => {
+      expect(math.evaluate(`sqrt(-1) ${op} 2`)).toBe(false);
+      expect(math.evaluate(`2 ${op} sqrt(-1)`)).toBe(false);
+    },
+  );
+
+  test.each(["max", "min"])("%s still refuses a complex argument", (fn) => {
+    expect(() => math.evaluate(`${fn}(sqrt(-1), 2)`)).toThrow(
+      /no ordering relation/i,
+    );
+    expect(() => math.evaluate(`${fn}(2, sqrt(-1))`)).toThrow(
+      /no ordering relation/i,
+    );
   });
 
   test("a comparison with NaN is false", () => {

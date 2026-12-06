@@ -1,5 +1,6 @@
 import {
   create,
+  factory,
   // normal trig
   sinDependencies,
   cosDependencies,
@@ -273,20 +274,36 @@ const principalPow = mathjs.pow;
 const { nthRoot, mod: mathjsMod } = mathjs;
 
 /**
- * An ordering comparison that is false when either side is complex, where
- * mathjs throws "No ordering relation". A condition like `\sqrt{x} < 2` then
- * doesn't match at x < 0 instead of blanking the graph, as a comparison with
- * NaN doesn't match.
+ * In expressions, an ordering comparison that is false when either side is
+ * complex, where mathjs throws "No ordering relation". A condition like
+ * `\sqrt{x} < 2` then doesn't match at x < 0 instead of blanking the graph,
+ * as a comparison with NaN doesn't match. It is a transform, so `max`, `min`
+ * and others built on `smaller`/`larger` keep mathjs's throw.
  */
-const orderingOrFalse = (name: string, compare: unknown) =>
-  mathjs.typed(name, {
-    // One signature: separate Complex signatures would also catch numbers,
-    // which typed-function converts to Complex.
-    "any, any": (x: unknown, y: unknown) =>
-      mathjs.isComplex(x) || mathjs.isComplex(y)
-        ? false
-        : (compare as (a: unknown, b: unknown) => unknown)(x, y),
-  });
+const orderingOrFalse = (
+  name: "smaller" | "larger" | "smallerEq" | "largerEq",
+) =>
+  factory(
+    name,
+    ["typed", name],
+    (deps: Record<string, unknown>) =>
+      mathjs.typed(name, {
+        // One signature: separate Complex signatures would also catch numbers,
+        // which typed-function converts to Complex.
+        "any, any": (x: unknown, y: unknown) =>
+          mathjs.isComplex(x) || mathjs.isComplex(y)
+            ? false
+            : (deps[name] as (a: unknown, b: unknown) => unknown)(x, y),
+      }),
+    { isTransformFunction: true },
+  );
+
+mathjs.import([
+  orderingOrFalse("smaller"),
+  orderingOrFalse("larger"),
+  orderingOrFalse("smallerEq"),
+  orderingOrFalse("largerEq"),
+]);
 
 mathjs.import(
   {
@@ -325,10 +342,6 @@ mathjs.import(
       // A matrix's entries go through mathjs's number mod, not the one above.
       "any, any": mathjsMod,
     }),
-    smaller: orderingOrFalse("smaller", mathjs.smaller),
-    larger: orderingOrFalse("larger", mathjs.larger),
-    smallerEq: orderingOrFalse("smallerEq", mathjs.smallerEq),
-    largerEq: orderingOrFalse("largerEq", mathjs.largerEq),
   },
   { override: true },
 );
