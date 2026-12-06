@@ -26,7 +26,7 @@ const HELP_GROUP_LABELS: Record<HelpGroup, string> = {
   constants: "Constants",
   explog: "Logs & Exponents",
   lists: "Lists",
-  logic: "Logic & Piecewise",
+  logic: "Logic & Conditions",
   misc: "Miscellaneous",
   trig: "Trigonometry",
   "trig-hyperbolic": "Trigonometry (Hyperbolic)",
