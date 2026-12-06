@@ -65,7 +65,7 @@ const cleanCell = (
   kind: "value" | "condition",
 ) => {
   if (cell.includes("\\placeholder{")) {
-    throw new PieceError(piece, kind, `fill in the ${kind}.`);
+    throw new PieceError(piece, kind, "Fill this in.");
   }
   // Pasted LaTeX spaces a cell with \quad and ends it with punctuation.
   return cell
@@ -75,32 +75,38 @@ const cleanCell = (
     .trim();
 };
 
-/** `rows` as one nested conditional, first match winning, NaN when none does. */
+/**
+ * `rows` as one nested conditional, first match winning, NaN when none does.
+ * Rows are checked top to bottom, so an error names the first bad piece.
+ */
 const lowerRows = (rows: CasesRow[]): string => {
   const last = rows.length - 1;
-  let tail = "NaN";
-  for (let i = last; i >= 0; i -= 1) {
+  const pieces = rows.map((row, i) => {
     const piece = i + 1;
-    const value = cleanCell(rows[i].value, piece, "value");
-    const condition = cleanCell(rows[i].condition, piece, "condition")
+    const value = cleanCell(row.value, piece, "value");
+    const condition = cleanCell(row.condition, piece, "condition")
       .replace(LEADING_WORD, "")
       .trim();
-    if (value === "") throw new PieceError(piece, "value", "needs a value.");
-    if (OTHERWISE.test(condition) || condition === "") {
-      if (i !== last) {
-        throw new PieceError(
-          piece,
-          "condition",
-          condition === ""
-            ? "needs a condition."
-            : 'only the last piece can be "otherwise".',
-        );
-      }
-      tail = `(${value})`;
-    } else {
-      tail = `((${condition.replace(LONE_EQUALS, "==")}) ? (${value}) : ${tail})`;
+    if (value === "") throw new PieceError(piece, "value", "Add a value.");
+    const otherwise = OTHERWISE.test(condition) || condition === "";
+    if (otherwise && i !== last) {
+      throw new PieceError(
+        piece,
+        "condition",
+        condition === ""
+          ? "Add a condition; only the last piece can leave it empty."
+          : 'Only the last piece can be "otherwise".',
+      );
     }
-  }
+    return { value, condition: otherwise ? null : condition };
+  });
+  const tail = pieces.reduceRight(
+    (rest, { value, condition }) =>
+      condition === null
+        ? `(${value})`
+        : `((${condition.replace(LONE_EQUALS, "==")}) ? (${value}) : ${rest})`,
+    "NaN",
+  );
   return `(${tail})`;
 };
 
@@ -113,6 +119,17 @@ const normalizeCases = (text: string): string =>
 
 const ENVIRONMENT_END = /\\end\{(cases|dcases|rcases)\}/;
 
+const GREEK =
+  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega";
+/**
+ * Text ending in a name: a letter that doesn't end a command, a subscript,
+ * or a Greek letter. The lowered conditional starts with `(`, so a name
+ * right before it would read as a call, `x(…)`.
+ */
+const ENDS_IN_NAME = new RegExp(
+  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_\{[^{}]*\}|_[a-zA-Z0-9]|\\(?:${GREEK}))\s*$`,
+);
+
 /** The first environment that contains no other, and where it sits. */
 const innermost = (text: string) => {
   const end = text.match(ENVIRONMENT_END);
@@ -122,8 +139,11 @@ const innermost = (text: string) => {
   if (start < 0) return null;
   return {
     body: text.slice(start + begin.length, end.index),
-    replace: (lowered: string) =>
-      text.slice(0, start) + lowered + text.slice(end.index! + end[0].length),
+    replace: (lowered: string) => {
+      const before = text.slice(0, start);
+      const times = ENDS_IN_NAME.test(before) ? " \\cdot " : "";
+      return before + times + lowered + text.slice(end.index! + end[0].length);
+    },
   };
 };
 
