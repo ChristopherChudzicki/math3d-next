@@ -1004,6 +1004,19 @@ describe("cases", () => {
     expect(evaluate(latex, scope)).toBe(expected);
   });
 
+  test.each([
+    String.raw`\left\{\begin{array}{ll}1, & x<0 \\[4pt] 2, & \text{otherwise}.\end{array}\right.`,
+    String.raw`\begin{cases}1, & \quad x<0\\ 2. & \text{otherwise}\end{cases}`,
+  ])("pasted %s reads as cases", (latex) => {
+    expect(evaluate(latex, { x: -1 })).toBe(1);
+    expect(evaluate(latex, { x: 1 })).toBe(2);
+  });
+
+  test("a row can start with a bracketed vector", () => {
+    const latex = String.raw`\begin{cases}1 & x<0\\ [2,3] & \text{otherwise}\end{cases}`;
+    expect(evaluate(latex, { x: 1 })).toEqual([2, 3]);
+  });
+
   test("pieces can be vectors", () => {
     const latex = String.raw`\begin{cases}\left[x,0,0\right] & x<0\\ \left[0,x,0\right] & \text{otherwise}\end{cases}`;
     expect(evaluate(latex, { x: -1 })).toEqual([-1, 0, 0]);

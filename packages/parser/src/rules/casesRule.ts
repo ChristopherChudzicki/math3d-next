@@ -34,6 +34,9 @@ const splitRows = (body: string): CasesRow[] => {
       endCell();
       rows.push([]);
       i += 1;
+      // A row gap: `\\[4pt]`.
+      const gap = body.slice(i + 1).match(/^\s*\[\s*-?[\d.]+\s*[a-z]{2}\s*\]/);
+      if (gap) i += gap[0].length;
     } else if (char === "\\") {
       // An escaped character, or a command's first letter: never a separator.
       cell += char + (body[i + 1] ?? "");
@@ -64,7 +67,12 @@ const cleanCell = (
   if (cell.includes("\\placeholder{")) {
     throw new PieceError(piece, kind, `fill in the ${kind}.`);
   }
-  return cell.trim();
+  // Pasted LaTeX spaces a cell with \quad and ends it with punctuation.
+  return cell
+    .replace(/\\q?quad(?![a-zA-Z])/g, " ")
+    .trim()
+    .replace(/[,.]$/, "")
+    .trim();
 };
 
 /** `rows` as one nested conditional, first match winning, NaN when none does. */
@@ -96,6 +104,13 @@ const lowerRows = (rows: CasesRow[]): string => {
   return `(${tail})`;
 };
 
+// `\left\{\begin{array}{ll} … \end{array}\right.`, as pasted from papers.
+const BRACED_ARRAY =
+  /\\left\\\{\s*\\begin\{array\}\{[^}]*\}([\s\S]*?)\\end\{array\}\s*\\right\./g;
+
+const normalizeCases = (text: string): string =>
+  text.replace(BRACED_ARRAY, "\\begin{cases}$1\\end{cases}");
+
 const ENVIRONMENT_END = /\\end\{(cases|dcases|rcases)\}/;
 
 /**
@@ -104,7 +119,7 @@ const ENVIRONMENT_END = /\\end\{(cases|dcases|rcases)\}/;
  * its outer one is split.
  */
 const lowerCases = (text: string): string => {
-  let result = text;
+  let result = normalizeCases(text);
   for (;;) {
     const end = result.match(ENVIRONMENT_END);
     if (!end || end.index === undefined) return result;
