@@ -10,7 +10,7 @@ const BLUE = "#0000ff";
 const GREEN = "#00ff00";
 
 const plane = (
-  height: number,
+  height: number | string,
   color: string,
   opacity: string,
   more: object = {},
@@ -134,7 +134,7 @@ const BLUE_RGB: Rgb = [0, 0, 255];
 /**
  * Where `frontOverBack`'s planes overlap, over the white background. The back
  * plane is the more opaque, so a front layer that takes both planes (a lost
- * depth record or a mirrored read, say) misses this by 40 levels or more, and
+ * depth record or a mirrored read, say) misses this by about 40 levels, and
  * the one-pass blend by about 90.
  */
 export const FRONT_OVER_BACK_COLOR = over(
@@ -178,10 +178,13 @@ export const frontOverBackBehindOrthographic = () =>
 
 /**
  * Half the gap between the near layers, in z: drawn at half the scale of x
- * and y, they lie 0.002 scene radii apart. That is more than the zone between
- * two items (0.001 radii) and less than the zone within one (0.004).
+ * and y, they lie 0.0002 scene radii apart, a fifth of the zone between two
+ * items (0.001 radii) and a twentieth of the zone within one (0.004). Behind
+ * a front layer at opacity 0.5 or 0.6, as the cases use, two items that far
+ * apart composite exactly (up to about 0.8) and one item's two sheets don't
+ * (from about 0.33): `FRONT_SHARPNESS` in `OitFrame`.
  */
-const NEAR = 0.015;
+const NEAR = 0.0015;
 
 /** Straight above the near layers, so their gap lies along the view axis. */
 const aboveNear = { position: "[0, -0.01, 3]", target: "[0, 0, 0]" };
@@ -198,13 +201,26 @@ const fn = (params: string[], rhs: string) => ({
   rhs,
 });
 
+/** The slope of `crossing`'s planes in z per unit of y. */
+const CROSSING_SLOPE = 0.06;
+
+/**
+ * Blue at 0.3 rising with y and red at 0.9 falling, seen from above: they
+ * cross along the x axis, a line across the middle of the viewport.
+ */
+export const crossing = () =>
+  planesOnly(
+    plane(`${CROSSING_SLOPE}y`, BLUE, "0.3"),
+    plane(`-${CROSSING_SLOPE}y`, RED, "0.9"),
+  ).camera(aboveNear);
+
 /** Colors from the Blue to Red map, blue at 0.05 and red at 0.95. */
 const BLUE_TO_RED = "bluered";
 
-/** Two items at opacity 0.5: a blue plane `NEAR` over z = 0, a red one under. */
+/** Two items at opacity 0.6: a blue plane `NEAR` over z = 0, a red one under. */
 export const nearLayersOfTwoItems = () => {
   const layer = (height: number, value: string) =>
-    plane(height, BLUE_TO_RED, "0.5", {
+    plane(height, BLUE_TO_RED, "0.6", {
       colorExpr: fn(["x", "y", "z"], value),
     });
   return planesOnly(layer(NEAR, "0.05"), layer(-NEAR, "0.95")).camera(
@@ -220,7 +236,7 @@ export const nearLayersOfOneItem = () => {
   const scene = planesOnly().camera(aboveNear);
   scene.folder().parametricSurface({
     color: BLUE_TO_RED,
-    opacity: "0.5",
+    opacity: "0.6",
     shaded: "false",
     gridOpacity: "0",
     expr: fn(["u", "v"], `[u, 5\\cos(v), ${NEAR}\\sin(v)]`),
@@ -232,6 +248,13 @@ export const nearLayersOfOneItem = () => {
   });
   return scene;
 };
+
+/** Where `nearLayersOfTwoItems`' layers overlap, the blue one over the red. */
+export const NEAR_LAYERS_COLOR = over(
+  [0.05 * 255, 0, 0.95 * 255],
+  0.6,
+  over([0.95 * 255, 0, 0.05 * 255], 0.6, WHITE_RGB),
+);
 
 /**
  * A blue plane over a red one, both at `opacity`. Close together, so the
@@ -306,6 +329,29 @@ export const expectSameColor = (actual: Rgb, expected: Rgb) => {
   actual.forEach((channel, i) => {
     expect(Math.abs(channel - expected[i])).toBeLessThan(3);
   });
+};
+
+/**
+ * How far from the middle `expectExactCrossing` looks, as a share of the
+ * viewport's height: 30 pixels in the tests' viewport, so its square spans
+ * 20 to 40 pixels from the line. The zone between items ends about 47 pixels
+ * out; past that both layers composite exactly without the weight's floor.
+ */
+const CROSSING_SIDE = 0.045;
+
+/**
+ * For `crossing`: on both sides of the line, where the planes lie within the
+ * zone between items, the nearer one composites over the other exactly.
+ */
+export const expectExactCrossing = async (page: Page) => {
+  expectSameColor(
+    await overlapColor(page, -CROSSING_SIDE),
+    over(BLUE_RGB, 0.3, over(RED_RGB, 0.9, WHITE_RGB)),
+  );
+  expectSameColor(
+    await overlapColor(page, CROSSING_SIDE),
+    over(RED_RGB, 0.9, over(BLUE_RGB, 0.3, WHITE_RGB)),
+  );
 };
 
 /** Some channel of `actual` is more than 10 levels from `other`'s. */

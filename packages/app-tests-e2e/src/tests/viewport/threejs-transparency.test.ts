@@ -9,9 +9,12 @@ import ItemSettings from "@/utils/pages/ItemSettings";
 import {
   FRONT_OVER_BACK_COLOR,
   LONE_PLANE_COLOR,
+  NEAR_LAYERS_COLOR,
   PAIR_OVER_RED_COLOR,
   blueFirstOverRed,
   blueOverRedAt,
+  crossing,
+  expectExactCrossing,
   hiddenPairOverRed,
   expectRedToHideBlue,
   expectDifferentColor,
@@ -200,6 +203,16 @@ test("three.js order-independent transparency on WebGL2 composites two items exa
   expect(errors).toEqual([]);
 });
 
+test("three.js order-independent transparency on WebGL2 composites two crossing layers exactly close to where they cross", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, crossing(), "oit");
+  await expectExactCrossing(page);
+  expect(errors).toEqual([]);
+});
+
 test("three.js order-independent transparency on WebGL2 blends two sheets of one item that close together, unlike two items", async ({
   page,
   prepareScene,
@@ -209,9 +222,10 @@ test("three.js order-independent transparency on WebGL2 blends two sheets of one
   const errors = collectPageErrors(page);
   await openOnWebGL2(page, prepareScene, nearLayersOfTwoItems(), "oit");
   const twoItems = await overlapColor(page);
+  expectSameColor(twoItems, NEAR_LAYERS_COLOR);
   await openOnWebGL2(page, prepareScene, nearLayersOfOneItem(), "oit");
-  // An item's own triangles disagree by more than the zone between items,
-  // so its sheets keep the deeper one.
+  // An item's own triangles disagree by more than the zone between items, so
+  // its sheets share the front layer and don't composite exactly.
   expectDifferentColor(await overlapColor(page), twoItems);
   expect(errors).toEqual([]);
 });

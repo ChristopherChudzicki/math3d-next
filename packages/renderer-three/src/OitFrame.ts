@@ -23,6 +23,7 @@ import {
   cameraViewMatrix,
   clamp,
   abs,
+  diffuseColor,
   exp,
   float,
   ivec2,
@@ -34,6 +35,7 @@ import {
   smoothstep,
   texture,
   uniform,
+  vec2,
   vec4,
 } from "three/tsl";
 import { accumulatingLast } from "./drawOrder";
@@ -73,8 +75,9 @@ const OTHER_MARK_FLOOR = 0.001;
 const ZONE_FROM = 0.25;
 
 /**
- * Within the front layer, a fragment's weight falls by e^FRONT_SHARPNESS
- * across its zone, so where two surfaces meet the nearer one's color wins.
+ * A front-layer fragment's color weight falls by e^FRONT_SHARPNESS per zone
+ * behind the nearest depth, so the nearer surface wins, but never below 1 -
+ * the nearest alpha, where two layers composite exactly.
  */
 const FRONT_SHARPNESS = 8;
 
@@ -109,17 +112,22 @@ covered.blendDst = OneMinusSrcColorFactor;
  * Splits a fragment's alpha between the front layer and the blend, by how far
  * it lies `behind` the pixel's nearest translucent depth, in its zones:
  * wholly front at that depth, wholly blend a zone or more behind it, and
- * (1 - front)(1 - blend) = 1 - alpha throughout.
+ * (1 - front)(1 - blend) = 1 - alpha throughout. `weight` is the front
+ * part's color weight (`FRONT_SHARPNESS`).
  */
-const splitAlpha = (behind: Node<"float">, alpha: Node<"float">) => {
+const splitAlpha = (
+  behind: Node<"float">,
+  alpha: Node<"float">,
+  nearestAlpha: Node<"float">,
+) => {
   const frontShare = float(1).sub(smoothstep(ZONE_FROM, 1, behind));
   const clear = float(1).sub(alpha).max(1e-6);
   return {
     front: float(1).sub(pow(clear, frontShare)),
     blend: float(1).sub(pow(clear, float(1).sub(frontShare))),
-    // At a silhouette `behind` can be far below zero, where the weight would
-    // overflow a half float (e^20 > 65504); from -ZONE_FROM it is at most e^2.
-    nearness: exp(behind.max(-ZONE_FROM).mul(-FRONT_SHARPNESS)),
+    weight: exp(behind.max(0).mul(-FRONT_SHARPNESS)).max(
+      float(1).sub(nearestAlpha),
+    ),
   };
 };
 
@@ -146,7 +154,7 @@ const markAccumulating = (scene: Scene): boolean => {
 /**
  * The first draw: the marks that accumulate, alone, into a depth buffer of
  * their own, one sample per pixel, which keeps the nearest `record` at each
- * pixel's center, and the id of the mark it belongs to. The buffer clears to
+ * pixel's center, and that fragment's mark id and alpha. The buffer clears to
  * 1, which no record in front of the far plane reaches.
  */
 class NearestDepth {
@@ -158,18 +166,22 @@ class NearestDepth {
 
   /**
    * `record`: the value a fragment writes as its depth, in [0, 1]; `mark`:
-   * its mark's id.
+   * its mark's id; `alpha`: its alpha.
    */
-  constructor(record: Node<"float">, mark: Node<"float">) {
+  constructor(
+    record: Node<"float">,
+    mark: Node<"float">,
+    alpha: Node<"float">,
+  ) {
     this.target.depthTexture = this.depth;
-    const [marks] = this.target.textures;
-    marks.name = "mark";
-    marks.format = RedFormat;
-    marks.type = HalfFloatType;
-    // The depth test keeps the nearest fragment's id, unblended.
-    this.outputs = mrt({ mark, depth: record })
-      .setBlendMode("mark", new BlendMode(NoBlending))
-      .setClearColor("mark", 0x000000, 0);
+    const [markAndAlpha] = this.target.textures;
+    markAndAlpha.name = "markAndAlpha";
+    markAndAlpha.format = RGFormat;
+    markAndAlpha.type = HalfFloatType;
+    // The depth test keeps the nearest fragment's id and alpha, unblended.
+    this.outputs = mrt({ markAndAlpha: vec2(mark, alpha), depth: record })
+      .setBlendMode("markAndAlpha", new BlendMode(NoBlending))
+      .setClearColor("markAndAlpha", 0x000000, 0);
   }
 
   /** After a `draw`: the nearest record at each pixel, or 1 for none. */
@@ -177,8 +189,11 @@ class NearestDepth {
     return this.depth;
   }
 
-  /** After a `draw`: the nearest fragment's mark id at each pixel, or 0. */
-  get markTexture(): RenderTarget["texture"] {
+  /**
+   * After a `draw`: the nearest fragment's mark id and alpha at each pixel,
+   * or 0 and 0.
+   */
+  get markAndAlphaTexture(): RenderTarget["texture"] {
     return this.target.texture;
   }
 
@@ -357,7 +372,9 @@ export class OitFrame {
     const relativeDepth = unbiasedViewZ.sub(origin).div(this.radius);
     const nearness = clamp(relativeDepth, -1.5, 1.5);
     const gain = exp(nearness.mul(NEARNESS_GAIN));
-    const alpha = output.a;
+    // `output.a` reads 1 in the first draw, whose `output` takes the type of
+    // its two-channel first attachment.
+    const alpha = diffuseColor.a;
 
     let split: ReturnType<typeof splitAlpha> | null = null;
     if (front) {
@@ -369,12 +386,15 @@ export class OitFrame {
       const mark = uniform(0).onObjectUpdate(({ object }) =>
         object ? markId(object) : 0,
       );
-      this.nearestDepth = new NearestDepth(record, mark);
+      this.nearestDepth = new NearestDepth(record, mark, alpha);
       // On WebGL2 three flips y twice here, in `screenCoordinate` and in
       // `load` from a render target, and the two cancel.
       const here = ivec2(screenCoordinate);
       const nearest = texture(this.nearestDepth.depthTexture).load(here).x;
-      const nearestMark = texture(this.nearestDepth.markTexture).load(here).x;
+      const nearestMarkAndAlpha = texture(
+        this.nearestDepth.markAndAlphaTexture,
+      ).load(here);
+      const nearestMark = nearestMarkAndAlpha.x;
       // A pixel's width at the nearest depth, in the record's units.
       const pixel = mix(this.recordScale, nearest, this.perspective).mul(
         this.pixelWidth,
@@ -391,7 +411,7 @@ export class OitFrame {
       const behind = nearest
         .lessThan(1)
         .select(record.sub(nearest).div(zone.max(1e-30)), float(0));
-      split = splitAlpha(behind, alpha);
+      split = splitAlpha(behind, alpha, nearestMarkAndAlpha.y);
     }
 
     // A mark writes zeros to the attachments that aren't its own. Blended,
@@ -419,9 +439,7 @@ export class OitFrame {
       ? outputs.merge(
           mrt({
             front: byMaterial(
-              vec4(output.rgb.mul(split.front), split.front).mul(
-                split.front.mul(split.nearness),
-              ),
+              vec4(output.rgb.mul(split.front), split.front).mul(split.weight),
               vec4(0),
             ),
           })

@@ -266,8 +266,15 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     McGuire and Bavoil's weighted blend as the tail.
   - So two layers more than a zone apart composite exactly, whatever their
     alphas, and a layer whose opacity nears 1 hides what is behind it as an
-    opaque one does. Where two surfaces meet, both are in the front layer,
-    weighted so the nearer one's color wins (`FRONT_SHARPNESS`).
+    opaque one does. Where two surfaces meet, both are in the front layer.
+    There a fragment's color weight falls by e⁸ per zone behind the nearest
+    depth (`FRONT_SHARPNESS`), so the nearer one's color wins, but never below
+    1 minus the nearest fragment's alpha, which the first draw also records.
+    That is the weight an over-composite gives the layer behind, so two layers
+    composite exactly except in the inner part of the zone, where the weight
+    is still above it: a tenth of the zone behind a 0.5 layer, more behind a
+    more opaque one. Behind a nearly opaque layer the floor is near 0 and the
+    nearer color wins across the zone.
   - The zone depends on whose fragment it is. The first draw also records
     which mark (an item's group of meshes) is nearest at each pixel. A
     fragment of that mark gets 0.004 scene radii (`SAME_MARK_ZONE`): its own
@@ -281,14 +288,15 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     as math3d's washer and shell examples draw a slice on a solid, disagree
     by a fixed distance in the scene, so a pixel zone alone stripes them when
     zoomed in. In a default view the floor decides: at 2000×1400 two items
-    crossing at about 3° as drawn show a line about 8 pixels wide (31 with
-    the same-mark zone), and zoomed in the line widens with the zoom.
+    crossing at about 3° as drawn, or touching along a line, show a line
+    about 2 pixels wide (with the same-mark zone, 6 for the crossing and 28
+    for the touch), and zoomed in the line widens with the zoom.
   - Sizing the zone between marks by each mesh's largest chord sag would keep
     such slices whole and crossings thin, but widens it wherever a mesh
     curves strongly anywhere, as deep as `SAME_MARK_ZONE` where three items
     meet.
-  - Flooring a front-layer fragment's color weight at its own 1 - alpha would
-    composite two layers inside a zone as an over-composite does, but only
+  - Flooring a front-layer fragment's color weight at its own 1 - alpha,
+    rather than the nearest fragment's, composites two layers exactly only
     when their opacities match: a 0.75 layer shows through a nearly opaque
     one in front of it.
   - The depths are the ones before `zBias` and `zIndex`, which move occlusion
@@ -305,10 +313,10 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   depth in front of the eye as its depth (three's `mrt` output `depth`),
   turning on depth writes for its marks alone, so each pixel's depth buffer
   keeps the record of the nearest translucent fragment at its center, and a
-  half-float color attachment keeps that fragment's mark id. The main draw
-  computes the same value from the same nodes and compares, so the nearest
-  fragment finds itself exactly. A float is precise to about 10⁻⁷ of its
-  value, so the precision doesn't depend on where layers sit: what is in
+  half-float color attachment keeps that fragment's mark id and alpha. The
+  main draw computes the same value from the same nodes and compares, so the
+  nearest fragment finds itself exactly. A float is precise to about 10⁻⁷ of
+  its value, so the precision doesn't depend on where layers sit: what is in
   view composites exactly however near or far. An orthographic view draws
   behind the camera too, so its eye sits 128 visible half-heights behind
   the camera, or farther if the scene reaches farther back; only a layer

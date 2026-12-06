@@ -4,6 +4,8 @@ import { collectPageErrors } from "@/utils/collectPageErrors";
 import { expectThreeViewport } from "@/utils/threeViewport";
 import {
   FRONT_OVER_BACK_COLOR,
+  crossing,
+  expectExactCrossing,
   expectRedToHideBlue,
   expectSameColor,
   frontOverBack,
@@ -94,6 +96,22 @@ test("three.js order-independent transparency on WebGPU composites two items exa
     "webgpu",
   );
   expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGPU composites two crossing layers exactly close to where they cross", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  const key = await prepareScene(crossing().json());
+  await page.goto(`/${key}?renderer=threejs&controls=0`);
+  await expectThreeViewport(page);
+  await expect(page.getByTestId("scene").locator("canvas")).toHaveAttribute(
+    "data-backend",
+    "webgpu",
+  );
+  await expectExactCrossing(page);
   expect(errors).toEqual([]);
 });
 
