@@ -134,7 +134,7 @@ const BLUE_RGB: Rgb = [0, 0, 255];
 /**
  * Where `frontOverBack`'s planes overlap, over the white background. The back
  * plane is the more opaque, so a front layer that takes both planes (a lost
- * max blend or a mirrored read, say) misses this by 40 levels or more, and
+ * depth record or a mirrored read, say) misses this by 40 levels or more, and
  * the one-pass blend by about 90.
  */
 export const FRONT_OVER_BACK_COLOR = over(
@@ -155,10 +155,88 @@ export const frontOverBack = () =>
   planesOnly(plane(1, BLUE, "0.5"), plane(-1, RED, "0.8"));
 
 /**
+ * `frontOverBack`'s planes far outside the axes' box, at z = 200 and 160,
+ * seen from far above: they lie tens of the box's sizes from its center.
+ */
+export const frontOverBackFarAway = () =>
+  planesOnly(
+    plane(200, BLUE, "0.5", { domain: square(400) }),
+    plane(160, RED, "0.8", { domain: square(400) }),
+  ).camera({ position: "[0, -40, 600]", target: "[0, 0, 180]" });
+
+/**
+ * `frontOverBack` seen orthographically from under both planes, looking down
+ * and zoomed far in: they lie behind the camera, where an orthographic view
+ * still draws, and farther back than 128 of its visible half-heights.
+ */
+export const frontOverBackBehindOrthographic = () =>
+  frontOverBack().camera({
+    isOrthographic: "true",
+    position: "[0, -0.00001, -3]",
+    target: "[0, 0, -3.001]",
+  });
+
+/**
+ * Half the gap between the near layers, in z: drawn at half the scale of x
+ * and y, they lie 0.002 scene radii apart. That is more than the zone between
+ * two items (0.001 radii) and less than the zone within one (0.004).
+ */
+const NEAR = 0.015;
+
+/** Straight above the near layers, so their gap lies along the view axis. */
+const aboveNear = { position: "[0, -0.01, 3]", target: "[0, 0, 0]" };
+
+/** `frontOverBack`'s planes, `NEAR` above and below z = 0. */
+export const frontOverBackNear = () =>
+  planesOnly(plane(NEAR, BLUE, "0.5"), plane(-NEAR, RED, "0.8")).camera(
+    aboveNear,
+  );
+
+const fn = (params: string[], rhs: string) => ({
+  type: "function" as const,
+  params,
+  rhs,
+});
+
+/** Colors from the Blue to Red map, blue at 0.05 and red at 0.95. */
+const BLUE_TO_RED = "bluered";
+
+/** Two items at opacity 0.5: a blue plane `NEAR` over z = 0, a red one under. */
+export const nearLayersOfTwoItems = () => {
+  const layer = (height: number, value: string) =>
+    plane(height, BLUE_TO_RED, "0.5", {
+      colorExpr: fn(["x", "y", "z"], value),
+    });
+  return planesOnly(layer(NEAR, "0.05"), layer(-NEAR, "0.95")).camera(
+    aboveNear,
+  );
+};
+
+/**
+ * `nearLayersOfTwoItems`' layers as the top and bottom of one item: a tube
+ * flattened to `NEAR` above and below z = 0, blue on top and red below.
+ */
+export const nearLayersOfOneItem = () => {
+  const scene = planesOnly().camera(aboveNear);
+  scene.folder().parametricSurface({
+    color: BLUE_TO_RED,
+    opacity: "0.5",
+    shaded: "false",
+    gridOpacity: "0",
+    expr: fn(["u", "v"], `[u, 5\\cos(v), ${NEAR}\\sin(v)]`),
+    domain: {
+      type: "array" as const,
+      items: [fn(["v"], "[-5, 5]"), fn(["u"], "[-\\pi, \\pi]")],
+    },
+    colorExpr: fn(["x", "y", "z", "u", "v"], "0.5 - 0.45\\sin(v)"),
+  });
+  return scene;
+};
+
+/**
  * A blue plane over a red one, both at `opacity`. Close together, so the
  * one-pass blend, which weighs them by depth alone, misses opacity 1's color
- * by about 80 levels at 0.99999; still far more than `FRONT_TO`
- * apart.
+ * by about 80 levels at 0.99999; still far more than a zone apart.
  */
 export const blueOverRedAt = (opacity: string) =>
   planesOnly(plane(0.2, BLUE, opacity), plane(-0.2, RED, opacity));
@@ -228,6 +306,14 @@ export const expectSameColor = (actual: Rgb, expected: Rgb) => {
   actual.forEach((channel, i) => {
     expect(Math.abs(channel - expected[i])).toBeLessThan(3);
   });
+};
+
+/** Some channel of `actual` is more than 10 levels from `other`'s. */
+export const expectDifferentColor = (actual: Rgb, other: Rgb) => {
+  const gap = Math.max(
+    ...actual.map((channel, i) => Math.abs(channel - other[i])),
+  );
+  expect(gap).toBeGreaterThan(10);
 };
 
 /**
