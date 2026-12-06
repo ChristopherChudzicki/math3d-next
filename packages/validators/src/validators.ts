@@ -98,7 +98,10 @@ type RealFuncs = {
   };
 };
 
-/** In a function's output, NaN stands for "undefined here", even where a vector is expected. */
+/**
+ * In a function's output, NaN stands for "undefined here", even where a
+ * vector is expected.
+ */
 const isUndefinedNumber = (value: unknown) =>
   typeof value === "number" && Number.isNaN(value);
 
@@ -106,26 +109,29 @@ const undefinedOutput = (toDim: Dim) =>
   toDim === 1 ? NaN : Array(toDim).fill(NaN);
 
 /**
- * An output as graphs read it: true and false are 1 and 0, and each entry of
- * a vector is a number, which also flattens a column vector
- * (`Number([2])` is 2). A complex number becomes NaN.
+ * An output as graphs read it: `Number` of it, or of each entry of a vector.
+ * So true is 1, a column's `[2]` is 2, a complex number is its real part when
+ * its imaginary part is 0, and `[1, 2]` or any other complex number is NaN.
  */
 const coerceOutput = (out: unknown): unknown =>
   Array.isArray(out) ? out.map(Number) : Number(out);
 
 /**
  * Inputs the output check tries: spread over about ±9, off 0 and the
- * integers. An input's coordinates differ, so `x - y` isn't always 0.
+ * integers, each also with every coordinate positive, for a function defined
+ * only there. An input's coordinates differ, so `x - y` isn't always 0.
  */
 const PROBES = [0.31, -0.73, 1.7, -2.9, 4.3, -6.1, 8.9, -8.3];
 
-const probeInputs = (fromDim: number) =>
-  PROBES.map((_, i) =>
+const probeInputs = (fromDim: number) => {
+  const inputs = PROBES.map((_, i) =>
     Array.from(
       { length: fromDim },
       (_unused, j) => PROBES[(i + j) % PROBES.length],
     ),
   );
+  return [...inputs, ...inputs.map((input) => input.map(Math.abs))];
+};
 
 /**
  * `f`, safe to sample: NaN (or a NaN vector) wherever `f` throws or gives the
@@ -182,14 +188,20 @@ const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
           }
         });
         if (outputs.length === 0) throw firstError;
-        const coerced = outputs.map(coerceOutput);
         if (toDim === 1) {
-          return coerced.every((out) => maybeComplex.isValidSync(out))
+          return outputs
+            .map(coerceOutput)
+            .every((out) => maybeComplex.isValidSync(out))
             ? true
             : ctx.createError({
                 message: message("Outputs are not real (or complex)."),
               });
         }
+        // A NaN the body returned is undefined here; one that coercion
+        // makes, from a complex number or a function, is the wrong shape.
+        const coerced = outputs
+          .filter((out) => !isUndefinedNumber(out))
+          .map(coerceOutput);
         const wrongLength = coerced.find(
           (out) => Array.isArray(out) && out.length !== toDim,
         );
@@ -200,9 +212,7 @@ const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
             ),
           });
         }
-        coerced
-          .filter((out) => !isUndefinedNumber(out))
-          .forEach((out) => maybeComplexVectors[toDim].validateSync(out));
+        coerced.forEach((out) => maybeComplexVectors[toDim].validateSync(out));
         return true;
       },
     });

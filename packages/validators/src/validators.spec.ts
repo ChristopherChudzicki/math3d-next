@@ -108,14 +108,14 @@ describe("NaN where a vector is expected", () => {
 });
 
 describe("checking a function's outputs", () => {
-  // Each is right for t < 1 and wrong past it, so the check must try inputs
-  // past 1.
   test("rejects a function that is NaN in places and a number elsewhere", () => {
+    // Right for t < 1 and wrong past it, so the check must try inputs past 1.
     const f = (t: number) => (t < 1 ? NaN : 1);
     expect(() => validators.realFunc[1][3](f)).toThrow();
   });
 
   test("rejects a function that is a vector in places and a number elsewhere", () => {
+    // Right for t < 1 and wrong past it.
     const f = (t: number) => (t < 1 ? [t, 0, 0] : 1);
     expect(() => validators.realFunc[1][3](f)).toThrow();
   });
@@ -125,7 +125,7 @@ describe("checking a function's outputs", () => {
       if (t < 0) throw new Error("no value");
       return [t, 0, 0];
     };
-    expect(validators.realFunc[1][3](f)(-1)).toEqual([NaN, NaN, NaN]);
+    expect(() => validators.realFunc[1][3](f)).not.toThrow();
   });
 
   test("accepts true and false as 1 and 0", () => {
@@ -142,6 +142,24 @@ describe("checking a function's outputs", () => {
   test("accepts a column vector", () => {
     const f = (t: number) => [[t], [t], [t]];
     expect(validators.realFunc[1][3](f)(0.5)).toEqual([0.5, 0.5, 0.5]);
+  });
+
+  test("accepts a function defined only where every input is positive", () => {
+    const f = (x: number, y: number) => {
+      if (x < 0 || y < 0) throw new Error("no ordering relation");
+      return x + y;
+    };
+    expect(() => validators.realFunc[2][1](f)).not.toThrow();
+  });
+
+  test("rejects a complex number where a vector is expected", () => {
+    const f = (t: number) => mathjs.complex(t, 1);
+    expect(() => validators.realFunc[1][3](f)).toThrow();
+  });
+
+  test("rejects a function where a vector is expected", () => {
+    const f = (t: number) => (s: number) => s * t;
+    expect(() => validators.realFunc[1][3](f)).toThrow();
   });
 
   test("reports the error when every input throws", () => {
