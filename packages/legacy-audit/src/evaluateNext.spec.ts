@@ -45,7 +45,6 @@ if (convention && !Object.hasOwn(CONVENTIONS, convention)) {
 const replay = convention ? CONVENTIONS[convention] : undefined;
 
 describe.skipIf(!configured)("legacy evaluation, math3d-next", () => {
-  const { random } = Math;
   let undo = () => {};
   beforeAll(() => {
     // parser/src/evaluate.ts warns on every mathjs error.
@@ -54,7 +53,6 @@ describe.skipIf(!configured)("legacy evaluation, math3d-next", () => {
   });
   afterAll(() => {
     undo();
-    Math.random = random;
     vi.restoreAllMocks();
   });
 
