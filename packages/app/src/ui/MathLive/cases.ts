@@ -180,13 +180,11 @@ const isModEnter = (event: KeyboardEvent) =>
   event.key === "Enter" && (event.ctrlKey || event.metaKey || event.altKey);
 
 /**
- * Tab and shift+Tab move between a `cases`'s cells, and from its last (or
- * first) cell to just past (or before) it. Enter and Ctrl/Cmd/Alt+Enter add a
- * piece (shift+Alt+Enter above). Enter in an empty piece below a filled one,
- * as the first Enter leaves it, instead removes it and puts the caret just
- * past the `cases`, as Enter twice ends a list. While a `\command` is being
- * typed, every key is MathLive's. Register it in the capture phase on the
- * math-field, so it runs before MathLive's own keyboard handling.
+ * Tab and shift+Tab move between a `cases`'s cells, and out of it from the
+ * last or first. Enter and Ctrl/Cmd/Alt+Enter add a piece (shift+Alt+Enter
+ * above); Enter in an empty piece below a filled one removes it and leaves the
+ * `cases`. While a `\command` is typed, keys are MathLive's. Register it in
+ * the capture phase, so it runs before MathLive's keyboard handling.
  */
 const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
   if (mf.mode === "latex") return;

@@ -52,9 +52,7 @@ const useCasesPosition = (mf: MathfieldElement) => {
     };
     // Close synchronously on Escape, and on a Tab that leaves the field: the
     // open popup is next in tab order and would take the Tab, and an
-    // enclosing popover ignores Escape while this one is open. A Tab that
-    // stays in the field (between cells, or taking a `\command` suggestion)
-    // keeps it open.
+    // enclosing popover ignores Escape while this one is open.
     const onKeydown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" && event.key !== "Tab") return;
       const staysInField =

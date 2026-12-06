@@ -4,8 +4,9 @@ import composeRefs from "@/util/composeRefs";
 import { MathfieldProps } from "@/ui/MathLive";
 
 /**
- * The piece commands ask a field where its caret is through
- * `getElementInfo`; on this mock, which holds no `cases`, it answers nothing.
+ * The piece toolbar's focus and selection sync, and the Tab/Enter handler,
+ * ask a field where its caret is through `getElementInfo`; on this mock,
+ * which holds no `cases`, it answers nothing.
  */
 const addElementInfo = (el: HTMLTextAreaElement | null) => {
   if (el) Object.assign(el, { getElementInfo: () => undefined });

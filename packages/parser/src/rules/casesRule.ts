@@ -99,8 +99,8 @@ const isOtherwiseCondition = (condition: string): boolean => {
 };
 
 /**
- * `cell` with its environments lowered, and the `\quad` spacing and trailing
- * punctuation of pasted LaTeX gone. Throws on a `\placeholder{}`.
+ * `cell` with its environments lowered, then tidied. Throws on a
+ * `\placeholder{}`.
  */
 const cleanCell = (cell: string, check: CheckCell | undefined): string => {
   // eslint-disable-next-line @typescript-eslint/no-use-before-define

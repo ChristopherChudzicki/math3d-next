@@ -13,4 +13,4 @@ Each piece is a value, then its condition. Pieces are checked top to bottom, and
 
 With one piece and no \(\text{otherwise}\), a graph is drawn only where the condition holds; a surface's edge comes out jagged, so restrict the domain for a smooth one. For a one-line form, see \(c\ ?\ a : b\).
 
-To edit the pieces: Tab moves to the next cell. Enter adds a piece below; pressed again in that still-empty piece, it removes it and moves past the pieces. The buttons above the field, or a right-click on a piece, add a piece above or below or remove one.
+To edit the pieces: Tab moves to the next cell. Enter adds a piece; in an empty piece below a filled one, it removes that piece and moves past the pieces. The buttons above the field, or a right-click on a piece, add a piece above or below or remove one.

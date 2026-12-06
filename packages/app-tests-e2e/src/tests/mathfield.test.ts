@@ -716,7 +716,7 @@ test.describe("The piece toolbar", () => {
     // Any spelling the parser reads as "otherwise".
     await setLatexWithCaret(
       mf,
-      String.raw`\begin{cases}a & b\\ c & \text{Otherwise}\end{cases}`,
+      String.raw`\begin{cases}a & b\\ c & \text{Otherwise}.\end{cases}`,
       "c",
     );
     await expect(button(page, "Add piece below")).toBeDisabled();
