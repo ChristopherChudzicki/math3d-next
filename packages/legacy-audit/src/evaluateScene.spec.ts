@@ -69,9 +69,14 @@ describe("evaluateScene", () => {
     expect(r.a.value).toMatchObject({ status: "ok", value: 1 });
     expect(r.p.coords).toMatchObject({ status: "eval", deps: ["a-value"] });
     expect(r.q.coords.status).toBe("parse");
-    // realFunc calls the function while validating; an error from its body
-    // (here diff(h)·t, a function times a number) is an evaluation error.
-    expect(r.c.expr.status).toBe("eval");
+    // Validation doesn't call a function, so one that throws wherever it is
+    // sampled (here diff(h)·t, a function times a number) has a value.
+    expect(r.c.expr).toMatchObject({
+      status: "ok",
+      value: {
+        at: expect.arrayContaining([Array(3).fill({ nonfinite: "NaN" })]),
+      },
+    });
     expect(r.big.samples1.status).toBe("validate");
   });
 

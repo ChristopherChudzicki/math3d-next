@@ -10,7 +10,6 @@ import type { IdentifiedParseable, MathNode } from "@math3d/mathscope";
 import { latexParser } from "@math3d/parser";
 import type { Parseable, ValidatedParseable } from "@math3d/parser";
 import {
-  ClampedError,
   MathItemType,
   WidgetType,
   mathItemConfigs,
@@ -218,25 +217,10 @@ const messages = (err: Error | undefined): string[] => {
 
 const message = (err: Error) => messages(err).join("; ") || err.message;
 
-// A validator that calls the user's function (realFunc samples it) rethrows
-// the function's own errors, which are EvaluationErrors. A ClampedError is
-// the validator's own.
-const validatorStage = (err: Error): Status =>
-  err instanceof EvaluationError && !(err instanceof ClampedError)
-    ? "eval"
-    : "validate";
-
+// No validator calls a user's function, so an error from one is its own.
 const stage = (err: Error, parseFailed: boolean): Status => {
   if (parseFailed) return "parse";
-  if (!(err instanceof ValidateError)) return "eval";
-  const { inner } = err;
-  if (inner instanceof AggregateError) {
-    const failed: Error[] = inner.errors.filter(Boolean);
-    return failed.every((e) => validatorStage(e) === "eval")
-      ? "eval"
-      : "validate";
-  }
-  return validatorStage(inner);
+  return err instanceof ValidateError ? "validate" : "eval";
 };
 
 const elementResults = (
@@ -252,13 +236,7 @@ const elementResults = (
     }
     const e = inner.errors[i] as Error | undefined;
     if (!e) return { status: "ok" as const };
-    return {
-      status:
-        status === "parse" || !(err instanceof ValidateError)
-          ? status
-          : validatorStage(e),
-      message: message(e),
-    };
+    return { status, message: message(e) };
   });
 
 // A surface domain validates to {value: [f1, f2], order}; pass 1 checked

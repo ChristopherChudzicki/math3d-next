@@ -3,6 +3,7 @@ import { aggregate } from "@math3d/utils";
 import type { TupleOf } from "@math3d/utils";
 import { isComplex } from "@math3d/mathjs-utils";
 import type { Validator } from "./interfaces";
+import { hasSampleFault, recordSampleFault } from "./sampleFaults";
 
 const firstArg = <A, B, C>(f: (a: A, b?: B) => C) => {
   return (x: A) => f(x);
@@ -31,11 +32,6 @@ export const complex = yup.mixed().test({
   test: isComplex,
   message: "Expected a complex number",
 });
-export const maybeComplex = yup.mixed().test({
-  test: (val) => typeof val === "number" || isComplex(val),
-  message: "Expected a real or complex number",
-});
-
 const positive = real.positive();
 const nonnegative = real.test({
   test: (x) => x >= 0,
@@ -53,16 +49,6 @@ const realVectors = {
   2: yup.tuple([num, num]).strict().required(),
   3: yup.tuple([num, num, num]).strict().required(),
   4: yup.tuple([num, num, num, num]).strict().required(),
-};
-
-const maybeComplexVectors = {
-  1: yup.tuple([maybeComplex]).strict().required(),
-  2: yup.tuple([maybeComplex, maybeComplex]).strict().required(),
-  3: yup.tuple([maybeComplex, maybeComplex, maybeComplex]).strict().required(),
-  4: yup
-    .tuple([maybeComplex, maybeComplex, maybeComplex, maybeComplex])
-    .strict()
-    .required(),
 };
 
 type RealFuncs = {
@@ -116,112 +102,79 @@ const undefinedOutput = (toDim: Dim) =>
 const coerceOutput = (out: unknown): unknown =>
   Array.isArray(out) ? out.map(Number) : Number(out);
 
-/**
- * Inputs the output check tries: spread over about ±9, off 0 and the
- * integers, each also with every coordinate positive, for a function defined
- * only there. An input's coordinates differ, so `x - y` isn't always 0.
- */
-const PROBES = [0.31, -0.73, 1.7, -2.9, 4.3, -6.1, 8.9, -8.3];
+const isScalar = (value: unknown) =>
+  typeof value === "number" || typeof value === "boolean" || isComplex(value);
 
-const probeInputs = (fromDim: number) => {
-  const inputs = PROBES.map((_, i) =>
-    Array.from(
-      { length: fromDim },
-      (_unused, j) => PROBES[(i + j) % PROBES.length],
-    ),
-  );
-  return [...inputs, ...inputs.map((input) => input.map(Math.abs))];
+const describeOutput = (out: unknown): string => {
+  if (Array.isArray(out)) {
+    return `a vector with ${out.length} component${out.length === 1 ? "" : "s"}`;
+  }
+  if (isScalar(out)) return "a number";
+  return typeof out === "function" ? "a function" : String(out);
 };
+
+const shapeError = (out: unknown, toDim: Dim) =>
+  new Error(
+    `Expected ${
+      toDim === 1 ? "a number" : `a vector with ${toDim} components`
+    }, got ${describeOutput(out)}`,
+  );
 
 /**
  * `f`, safe to sample: NaN (or a NaN vector) wherever `f` throws or gives the
- * wrong shape, so a bad sample is a gap, not a scene that fails to draw.
+ * wrong shape, so a bad sample is a gap, not a scene that fails to draw. The
+ * first bad sample is recorded as the function's fault.
  */
 const toSafeFunction = (
   f: (...args: unknown[]) => unknown,
   toDim: Dim,
 ): ((...args: unknown[]) => unknown) => {
   const ff = (...args: unknown[]) => {
-    let out: unknown;
+    let raw: unknown;
     try {
-      out = coerceOutput(f(...args));
-    } catch {
+      raw = f(...args);
+    } catch (error) {
+      if (!hasSampleFault(ff) && error instanceof Error) {
+        recordSampleFault(ff, { args, error });
+      }
       return undefinedOutput(toDim);
     }
-    if (toDim === 1) return typeof out === "number" ? out : NaN;
-    return Array.isArray(out) && out.length === toDim
-      ? out
-      : undefinedOutput(toDim);
+    const out = coerceOutput(raw);
+    if (toDim === 1) {
+      // A complex number's NaN is "undefined here"; a function's is a fault.
+      if (typeof out === "number" && (isScalar(raw) || !Number.isNaN(out))) {
+        return out;
+      }
+    } else if (Array.isArray(out) && out.length === toDim) {
+      return out;
+    } else if (isUndefinedNumber(raw)) {
+      return undefinedOutput(toDim);
+    }
+    if (!hasSampleFault(ff)) {
+      recordSampleFault(ff, { args, error: shapeError(raw, toDim) });
+    }
+    return undefinedOutput(toDim);
   };
   return Object.defineProperty(ff, "length", { value: f.length });
 };
 
-const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
-  const message = (detail: string) =>
-    `Expected a function from R^${fromDim} -> R^${toDim} (or C^${toDim}). ${detail}`;
-  const schema = yup
-    .mixed<RealFuncs[M][N]>()
-    .required()
-    .test({
-      name: "Input dimension",
-      message: message(`This is not a function from R^${fromDim}.`),
-      test: (f) => {
-        return f?.length === fromDim;
-      },
-    })
-    .test({
-      name: "output dimension",
-      test: (f, ctx) => {
-        /**
-         * ASSUMPTION: wherever f has a value, its outputs have one shape.
-         * Inputs where it throws or gives NaN say nothing about the shape;
-         * if it throws at every input, that error is the result.
-         */
-        const outputs: unknown[] = [];
-        let firstError: unknown;
-        probeInputs(fromDim).forEach((input) => {
-          try {
-            // @ts-expect-error TS can't tell that input has the right length
-            outputs.push(f?.(...input));
-          } catch (err) {
-            firstError ??= err;
-          }
-        });
-        if (outputs.length === 0) throw firstError;
-        if (toDim === 1) {
-          return outputs
-            .map(coerceOutput)
-            .every((out) => maybeComplex.isValidSync(out))
-            ? true
-            : ctx.createError({
-                message: message("Outputs are not real (or complex)."),
-              });
-        }
-        // A NaN the body returned is undefined here; one that coercion
-        // makes, from a complex number or a function, is the wrong shape.
-        const coerced = outputs
-          .filter((out) => !isUndefinedNumber(out))
-          .map(coerceOutput);
-        const wrongLength = coerced.find(
-          (out) => Array.isArray(out) && out.length !== toDim,
-        );
-        if (Array.isArray(wrongLength)) {
-          return ctx.createError({
-            message: message(
-              `Output has wrong number of components (${wrongLength.length})`,
-            ),
-          });
-        }
-        coerced.forEach((out) => maybeComplexVectors[toDim].validateSync(out));
-        return true;
-      },
-    });
-  return (f: unknown) =>
-    toSafeFunction(
-      schema.validateSync(f) as (...args: unknown[]) => unknown,
+/**
+ * Checks that a value is a function of `fromDim` inputs. What it returns is
+ * known only where it is sampled: see `toSafeFunction`.
+ */
+const realFunc =
+  <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) =>
+  (f: unknown) => {
+    if (typeof f !== "function" || f.length !== fromDim) {
+      throw new Error(
+        `Expected a function from R^${fromDim} -> R^${toDim} (or C^${toDim}). This is not a function from R^${fromDim}.`,
+      );
+    }
+    return toSafeFunction(
+      f as (...args: unknown[]) => unknown,
       toDim,
     ) as RealFuncs[M][N];
-};
+  };
 
 const realFuncValidators = {
   1: {
