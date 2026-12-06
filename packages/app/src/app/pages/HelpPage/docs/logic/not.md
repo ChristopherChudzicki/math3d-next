@@ -1,7 +1,7 @@
 ---
 name: not
 latex: \neg p
-keyboard: not
+keyboard: not p
 summary: True when its argument is false
 tags:
   - logic

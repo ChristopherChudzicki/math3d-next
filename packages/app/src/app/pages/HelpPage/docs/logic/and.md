@@ -1,10 +1,10 @@
 ---
 name: and
 latex: p \land q
-keyboard: and
+keyboard: p and q
 summary: True when both sides are true
 tags:
   - logic
 ---
 
-The right side is skipped when the left side is false, so \(x > 0 \land \ln(x) < 1\) is safe for negative \(x\).
+The right side is skipped when the left side is false, so \(i \le 3 \land v[i] > 0\) is false, not an error, for \(i = 4\) when \(v\) has three entries.

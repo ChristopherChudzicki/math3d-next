@@ -1,7 +1,7 @@
 ---
 name: comparisons
 latex: x \le y
-keyboard: <, <=, >, >=, ==, !=
+keyboard: x <= y
 summary: Compare two numbers; the result is true or false
 tags:
   - logic
@@ -11,6 +11,6 @@ tags:
 
 Comparisons chain: \(0 < x < 1\) is true when \(x\) is between 0 and 1.
 
-Two numbers within about \(10^{-12}\) of each other count as equal, so \(0.1 + 0.2 == 0.3\) is true.
+Numbers that agree to about 12 significant digits count as equal, so \(0.1 + 0.2 == 0.3\) is true.
 
-A comparison with an undefined value (NaN) or a complex number is false: \(\sqrt{x} < 2\) is false for negative \(x\).
+\(<\), \(\le\), \(>\) and \(\ge\) with an undefined value (NaN) or a complex number are false: \(\sqrt{x} < 2\) is false for negative \(x\).
