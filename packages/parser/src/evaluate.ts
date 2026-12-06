@@ -15,34 +15,17 @@ import { UNNAMED_FUNCTION } from "./interfaces";
 import { fastCompile, isFastCompiled, numbersOf } from "./fastCompile";
 import { isModOne } from "./outerMod";
 
+/**
+ * An error from calling a user's function. Its message names the innermost
+ * function with a name that failed; an item function has none.
+ */
 class FunctionEvaluationError extends EvaluationError {
-  innerError: Error;
-
-  funcName: string;
-
-  static getErrors(
-    name: string,
-    error: Error,
-  ): { name: string; error: Error }[] {
-    const namedErrors: { error: Error; name: string }[] = [{ name, error }];
-    let e = error;
-    while (e instanceof FunctionEvaluationError) {
-      namedErrors.push({ name: e.funcName, error: e.innerError });
-      e = e.innerError;
-    }
-    namedErrors.reverse();
-    return namedErrors;
-  }
-
   constructor(name: string, error: Error) {
-    const namedErrors = FunctionEvaluationError.getErrors(name, error);
-    const message =
-      name === UNNAMED_FUNCTION
-        ? namedErrors[0].error.message
-        : `Error evaluating ${namedErrors[0].name}: ${namedErrors[0].error.message}.`;
-    super(message);
-    this.innerError = error;
-    this.funcName = name;
+    const named =
+      error instanceof FunctionEvaluationError || name === UNNAMED_FUNCTION;
+    super(
+      named ? error.message : `Error evaluating ${name}: ${error.message}.`,
+    );
   }
 }
 

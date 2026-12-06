@@ -635,6 +635,23 @@ describe("returned node's MathNode.evaluate", () => {
       /Error evaluating f: Unexpected type of argument in function pow/,
     );
   });
+
+  it("An item function's error names the function that failed, if it has a name", () => {
+    const f = parse(definition("f(x) = 2^[1,2,3]")).evaluate();
+    const calls = parse(itemFunction(["t"], "f(t)")).evaluate(
+      new Map([["f", f]]),
+    ) as (t: number) => unknown;
+    expect(() => calls(1)).toThrow(
+      /^Error evaluating f: Unexpected type of argument in function pow/,
+    );
+
+    const own = parse(itemFunction(["t"], "2^[1,2,t]")).evaluate() as (
+      t: number,
+    ) => unknown;
+    expect(() => own(1)).toThrow(
+      /^Unexpected type of argument in function pow/,
+    );
+  });
 });
 
 describe("parsing derivatives", () => {
@@ -754,15 +771,6 @@ describe("calling a user function with a point", () => {
     ["g(1, 2, 3)", "Error evaluating g: g(P) needs 1 input, but got 3."],
   ])("%s says what the function needs", (expr, message) => {
     expect(() => evaluate(expr)).toThrow(message);
-  });
-
-  it("shows T's message bare inside a graphic", () => {
-    const curve = parse(itemFunction(["t"], "T([t, t])")).evaluate(scope) as (
-      t: number,
-    ) => unknown;
-    expect(() => curve(1)).toThrow(
-      /^T\(x, y, z\) needs 3 inputs, but got a vector with 2 components$/,
-    );
   });
 
   it.each([
