@@ -265,6 +265,26 @@ test("The virtual keyboard's ĵ and k̂ keys insert their unit vectors", async (
   );
 });
 
+test("The virtual keyboard's relation and logic keys insert their commands", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  const layer = await showVirtualKeyboard(page, "f(x)");
+  const expectKeyInserts = async (label: string, latex: string) => {
+    await mf.evaluate((e) =>
+      (e as MathfieldElement).executeCommand("deleteAll"),
+    );
+    await layer.getByLabel(label, { exact: true }).click();
+    await expect(mf).toHaveJSProperty("value", latex);
+  };
+
+  await expectKeyInserts(String.raw`\le`, String.raw`\le`);
+  await expectKeyInserts(String.raw`\ne`, String.raw`\ne`);
+  await expectKeyInserts("and", String.raw`\operatorname{and}`);
+  await expectKeyInserts("not", String.raw`\operatorname{not}`);
+});
+
 test("The virtual keyboard's inverse hyperbolic keys insert their functions", async ({
   page,
   prepareScene,

@@ -311,7 +311,7 @@ export const functionCases: FunctionCase[] = [
   },
   {
     title: "a chained relation",
-    expr: "f(x) = (0 < x < 1) ? 1 : 0",
+    expr: "f(x) = 0 < x < 1",
     point: [0.5],
     fast: false,
     batches: false,
@@ -334,7 +334,7 @@ export const functionCases: FunctionCase[] = [
   },
   {
     title: "and with a second side that throws",
-    expr: "f(x) = (x > 0 and g(x) > 0) ? 1 : 0",
+    expr: "f(x) = x > 0 and g(x) > 0",
     point: [-1],
     scope: { g: throwsWhenCalled },
     fast: false,
@@ -342,7 +342,7 @@ export const functionCases: FunctionCase[] = [
   },
   {
     title: "or with a second side that throws",
-    expr: "f(x) = (x < 0 or g(x) > 0) ? 1 : 0",
+    expr: "f(x) = x < 0 or g(x) > 0",
     point: [-1],
     scope: { g: throwsWhenCalled },
     fast: false,
