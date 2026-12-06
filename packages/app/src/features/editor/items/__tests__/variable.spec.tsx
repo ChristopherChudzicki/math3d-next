@@ -41,30 +41,15 @@ const valueDisplays = () =>
     .map((el) => (el as HTMLTextAreaElement).value)
     .filter((value) => value !== "=");
 
-test("a cases that matches no piece says so", async () => {
-  const variable = makeItem(MIT.Variable, {
-    value: {
-      lhs: "a",
-      rhs: String.raw`\begin{cases}1 & 0>1\end{cases}`,
-      type: "assignment",
-    },
-  });
-  const scene = await seedDb.withSceneFromItems([variable]);
-  await renderTestApp(`/${scene.key}`);
-  await screen.findByLabelText("left-hand side", { exact: false });
-  await waitFor(() =>
-    expect(valueDisplays()).toEqual([
-      String.raw`\text{undefined: no piece matches}`,
-    ]),
-  );
-});
-
-test("a NaN without cases still shows NaN", async () => {
+// A cases that matches no piece is NaN too.
+test("a NaN value shows as undefined", async () => {
   const variable = makeItem(MIT.Variable, {
     value: { lhs: "b", rhs: String.raw`\frac{0}{0}`, type: "assignment" },
   });
   const scene = await seedDb.withSceneFromItems([variable]);
   await renderTestApp(`/${scene.key}`);
   await screen.findByLabelText("left-hand side", { exact: false });
-  await waitFor(() => expect(valueDisplays()).toEqual(["NaN"]));
+  await waitFor(() =>
+    expect(valueDisplays()).toEqual([String.raw`\text{undefined}`]),
+  );
 });

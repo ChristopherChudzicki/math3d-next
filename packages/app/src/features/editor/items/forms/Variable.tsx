@@ -29,16 +29,13 @@ const configProps = config.properties;
 const errorNames = ["value"] as const;
 const valueNames = ["value"] as const;
 
-const CASES = /\\begin\{[dr]?cases\}|\\left\\\{\s*\\begin\{array\}/;
-
 /**
- * The value as LaTeX. A NaN from a `cases` is named as "no piece matches":
- * a NaN carries no tag, so this reads the right side's text, and a chosen
- * piece that is itself NaN reads the same.
+ * The value as LaTeX. NaN is "undefined": `0/0`, say, or a `cases` that
+ * matches no piece.
  */
-const valueLatex = (value: unknown, rhs: string): string | null =>
-  typeof value === "number" && Number.isNaN(value) && CASES.test(rhs)
-    ? String.raw`\text{undefined: no piece matches}`
+const valueLatex = (value: unknown): string | null =>
+  typeof value === "number" && Number.isNaN(value)
+    ? String.raw`\text{undefined}`
     : toLaTeX(value);
 
 type ValueDisplayProps = {
@@ -54,7 +51,7 @@ type ValueDisplayProps = {
 const ValueDisplay: React.FC<ValueDisplayProps> = ({ item, className }) => {
   const mathScope = useMathScope();
   const { value } = useMathItemResults(mathScope, item, valueNames);
-  const latex = valueLatex(value, item.properties.value.rhs);
+  const latex = valueLatex(value);
   if (!latex) return null;
   return <ReadonlyMathField className={className} value={latex} />;
 };
