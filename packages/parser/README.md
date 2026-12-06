@@ -27,8 +27,8 @@ Each shape may also carry `validate`, a validator for the result such as "must b
 
 ## From text to a node
 
-1. **Text rules** rewrite the string into mathjs syntax: `\frac{a}{b}` becomes `divide(a, b)`, and `x \le 1 \operatorname{and} y \ne 0` becomes `x <= 1 and y != 0`. The first, `casesRule`, lowers each `cases`, `dcases` or `rcases` environment (and a pasted `\left\{\begin{array}…\right.`) to a nested `c ? v : …`, `NaN` where no piece matches; a syntax error inside one names its piece (`Piece 2, condition: …`).
-2. **mathjs parses** the string into a tree.
+1. **Text rules** rewrite the string into mathjs syntax: `\frac{a}{b}` becomes `divide(a, b)`, and `x \le 1 \operatorname{and} y \ne 0` becomes `x <= 1 and y != 0`. The first, `casesRule`, lowers each `cases`, `dcases` or `rcases` environment (and a pasted `\left\{\begin{array}…\right.`) to a nested `c ? v : …`, `NaN` where no piece matches, and names a piece left empty (`Piece 2, condition: Fill this in.`).
+2. **mathjs parses** the string into a tree. If a lowered `cases` doesn't parse, each piece is parsed alone, so that the error names the one at fault.
 3. **Checks**: the rules for [text a user wrote](#text-a-user-wrote), and the shape of an `assignment`'s sides, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
 4. **Tree rules** rewrite the tree: `\frac{\partial f}{\partial x}` becomes a call to `diff`.
 5. **Compiling** turns the tree into `evaluate(scope)`, which runs the shape's `validate` on the result and wraps a function result so that its errors name it.

@@ -11,4 +11,4 @@ Each piece is a value, then its condition. Pieces are checked top to bottom, and
 
 \(\text{otherwise}\) (or \(\text{else}\)) catches everything left and must be the last piece. Without it, a point that matches no piece is undefined and leaves a gap in a graph.
 
-A single piece restricts a graph, but a surface's edge comes out jagged; restricting the domain gives a smooth one. For a one-line form, see \(c\ ?\ a : b\).
+With one piece and no \(\text{otherwise}\), a graph is drawn only where the condition holds; a surface's edge comes out jagged, so restrict the domain for a smooth one. For a one-line form, see \(c\ ?\ a : b\).

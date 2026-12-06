@@ -1,26 +1,39 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
 
-type CasesRow = { value: string; condition: string };
-
 /** A problem with one cell of a `cases` environment, counted from 1. */
 class PieceError extends Error {
-  piece: number;
-
-  cell: "value" | "condition";
-
   constructor(piece: number, cell: "value" | "condition", detail: string) {
     super(`Piece ${piece}, ${cell}: ${detail}`);
-    this.piece = piece;
-    this.cell = cell;
   }
 }
 
 /**
- * The rows of a `cases` body: rows end at `\\`, cells at `&`. Separators
- * inside braces, and an escaped `\&`, don't count. A row with no `&` has an
- * empty condition; the empty row after a trailing `\\` is dropped.
+ * `read()`, with an error it throws naming the cell. An error from a nested
+ * environment keeps its own piece: `Piece 2, value: piece 1, condition: …`.
  */
-const splitRows = (body: string): CasesRow[] => {
+const inPiece = <T>(
+  piece: number,
+  cell: "value" | "condition",
+  read: () => T,
+): T => {
+  try {
+    return read();
+  } catch (err) {
+    const { message } = err as Error;
+    throw new PieceError(
+      piece,
+      cell,
+      err instanceof PieceError ? `p${message.slice(1)}` : message,
+    );
+  }
+};
+
+/**
+ * The cells of each row of a `cases` body: rows end at `\\`, cells at `&`.
+ * Separators inside braces or a nested environment, and an escaped `\&`,
+ * don't count. The empty row after a trailing `\\` is dropped.
+ */
+const splitRows = (body: string): string[][] => {
   const rows: string[][] = [[]];
   let cell = "";
   let depth = 0;
@@ -38,6 +51,8 @@ const splitRows = (body: string): CasesRow[] => {
       const gap = body.slice(i + 1).match(/^\s*\[\s*-?[\d.]+\s*[a-z]{2}\s*\]/);
       if (gap) i += gap[0].length;
     } else if (char === "\\") {
+      if (body.startsWith("begin{", i + 1)) depth += 1;
+      if (body.startsWith("end{", i + 1)) depth -= 1;
       // An escaped character, or a command's first letter: never a separator.
       cell += char + (body[i + 1] ?? "");
       i += 1;
@@ -51,24 +66,26 @@ const splitRows = (body: string): CasesRow[] => {
   endCell();
   const last = rows[rows.length - 1];
   if (rows.length > 1 && last.length === 1 && last[0] === "") rows.pop();
-  return rows.map(([value = "", condition = ""]) => ({ value, condition }));
+  return rows;
 };
 
-const OTHERWISE = /^\\text\{\s*(?:otherwise|else)\s*\}$/;
-const LEADING_WORD = /^\\text\{\s*(?:if|for)\s*\}/;
+// Pasted LaTeX writes these words in any of the three text commands, and may
+// capitalize them or end them with punctuation.
+const OTHERWISE =
+  /^\\(?:text|textrm|mbox)\{\s*(?:otherwise|else)\s*[,.;]?\s*\}$/i;
+const LEADING_WORD = /^\\(?:text|textrm|mbox)\{\s*(?:if|for)\s*\}/i;
 // A lone `=`, not part of `<=`, `>=`, `!=` or `==`.
 const LONE_EQUALS = /(?<![<>!=])=(?!=)/g;
 
-const cleanCell = (
-  cell: string,
-  piece: number,
-  kind: "value" | "condition",
-) => {
-  if (cell.includes("\\placeholder{")) {
-    throw new PieceError(piece, kind, "Fill this in.");
-  }
+type CheckCell = (cell: string) => void;
+
+/** `cell` with its environments lowered, and pasted spacing and punctuation gone. */
+const cleanCell = (cell: string, check: CheckCell | undefined): string => {
+  // eslint-disable-next-line @typescript-eslint/no-use-before-define
+  const lowered = lowerCases(cell, check);
+  if (lowered.includes("\\placeholder{")) throw new Error("Fill this in.");
   // Pasted LaTeX spaces a cell with \quad and ends it with punctuation.
-  return cell
+  return lowered
     .replace(/\\q?quad(?![a-zA-Z])/g, " ")
     .trim()
     .replace(/[,.]$/, "")
@@ -77,47 +94,72 @@ const cleanCell = (
 
 /**
  * `rows` as one nested conditional, first match winning, NaN when none does.
- * Rows are checked top to bottom, so an error names the first bad piece.
+ * Cells are read in order, so an error names the first bad one; `check`, if
+ * given, runs on each cell that holds an expression.
  */
-const lowerRows = (rows: CasesRow[]): string => {
+const lowerRows = (rows: string[][], check: CheckCell | undefined): string => {
   const last = rows.length - 1;
-  const pieces = rows.map((row, i) => {
+  const pieces = rows.map(([rawValue = "", rawCondition = "", ...extra], i) => {
     const piece = i + 1;
-    const value = cleanCell(row.value, piece, "value");
-    const condition = cleanCell(row.condition, piece, "condition")
-      .replace(LEADING_WORD, "")
-      .trim();
-    if (value === "") throw new PieceError(piece, "value", "Add a value.");
-    const otherwise = OTHERWISE.test(condition) || condition === "";
-    if (otherwise && i !== last) {
-      throw new PieceError(
-        piece,
-        "condition",
-        condition === ""
-          ? "Add a condition; only the last piece can leave it empty."
-          : 'Only the last piece can be "otherwise".',
-      );
-    }
-    return { value, condition: otherwise ? null : condition };
+    const value = inPiece(piece, "value", () => {
+      const text = cleanCell(rawValue, check);
+      if (text === "") throw new Error("Add a value.");
+      check?.(text);
+      return text;
+    });
+    const condition = inPiece(piece, "condition", () => {
+      if (extra.length > 0) {
+        throw new Error(
+          "A piece has a value and a condition; remove the extra &.",
+        );
+      }
+      const text = cleanCell(rawCondition, check)
+        .replace(LEADING_WORD, "")
+        .trim();
+      if (text === "" || OTHERWISE.test(text)) {
+        if (i !== last) {
+          throw new Error(
+            text === ""
+              ? "Add a condition; only the last piece can leave it empty."
+              : 'Only the last piece can be "otherwise".',
+          );
+        }
+        return null;
+      }
+      const comparison = text.replace(LONE_EQUALS, "==");
+      check?.(comparison);
+      return comparison;
+    });
+    return { value, condition };
   });
   const tail = pieces.reduceRight(
     (rest, { value, condition }) =>
       condition === null
         ? `(${value})`
-        : `((${condition.replace(LONE_EQUALS, "==")}) ? (${value}) : ${rest})`,
+        : `((${condition}) ? (${value}) : ${rest})`,
     "NaN",
   );
   return `(${tail})`;
 };
 
-// `\left\{\begin{array}{ll} … \end{array}\right.`, as pasted from papers.
-const BRACED_ARRAY =
-  /\\left\\\{\s*\\begin\{array\}\{[^}]*\}([\s\S]*?)\\end\{array\}\s*\\right\./g;
+// A piecewise environment, or `\left\{\begin{array}{ll} … \end{array}\right.`
+// as pasted from papers.
+const BEGIN =
+  /\\begin\{(?:cases|dcases|rcases)\}|\\left(?:\\\{|\\lbrace)\s*\\begin\{array\}\{[^}]*\}/;
+const RIGHT_DOT = /^\s*\\right\./;
+const ENVIRONMENT_EDGE = /\\(begin|end)\{[a-zA-Z*]+\}/g;
 
-const normalizeCases = (text: string): string =>
-  text.replace(BRACED_ARRAY, "\\begin{cases}$1\\end{cases}");
-
-const ENVIRONMENT_END = /\\end\{(cases|dcases|rcases)\}/;
+/** Where the environment that begins at `start` has its `\end{…}`. */
+const findEnd = (text: string, start: number) => {
+  let depth = 0;
+  const edge = new RegExp(ENVIRONMENT_EDGE);
+  edge.lastIndex = start;
+  for (let m = edge.exec(text); m; m = edge.exec(text)) {
+    depth += m[1] === "begin" ? 1 : -1;
+    if (depth === 0) return { body: m.index, after: m.index + m[0].length };
+  }
+  return null;
+};
 
 // Commands that stand for a name: Greek letters, and the unit vectors the
 // on-screen keyboard inserts.
@@ -125,91 +167,44 @@ const NAME_COMMANDS =
   "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|uniti|unitj|unitk|unitx|unity|unitz";
 
 /**
- * Text ending in a name: a letter that doesn't end a command, a subscript,
- * or one of NAME_COMMANDS. The lowered conditional starts with `(`, so a
- * name right before it would read as a call, `x(…)`.
+ * Text ending in a name: a letter that doesn't end a command, a subscript
+ * (MathLive braces a multi-letter one as `_{\operatorname{max}}`), or one of
+ * NAME_COMMANDS. The lowered conditional starts with `(`, so a name right
+ * before it would read as a call, `x(…)`.
  */
 const ENDS_IN_NAME = new RegExp(
-  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_\{[^{}]*\}|_[a-zA-Z0-9]|\\(?:${NAME_COMMANDS}))\s*$`,
+  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_\{(?:[^{}]|\{[^{}]*\})*\}|_[a-zA-Z0-9]|\\(?:${NAME_COMMANDS}))\s*$`,
 );
 
-/** The first environment that contains no other, and where it sits. */
-const innermost = (text: string) => {
-  const end = text.match(ENVIRONMENT_END);
-  if (!end || end.index === undefined) return null;
-  const begin = `\\begin{${end[1]}}`;
-  const start = text.lastIndexOf(begin, end.index);
-  if (start < 0) return null;
-  return {
-    body: text.slice(start + begin.length, end.index),
-    replace: (lowered: string) => {
-      const before = text.slice(0, start);
-      const times = ENDS_IN_NAME.test(before) ? " \\cdot " : "";
-      return before + times + lowered + text.slice(end.index! + end[0].length);
-    },
-  };
-};
-
 /**
- * Each `cases`, `dcases` or `rcases` environment as a nested conditional,
- * innermost first, so an inner environment's `&` and `\\` are gone before
- * its outer one is split.
+ * `text` with each environment BEGIN finds lowered to a nested conditional,
+ * outermost first, so that an error in a nested piece names the pieces
+ * around it too. `check`, if given, runs on each cell, and its error is
+ * thrown naming the piece.
  */
-const lowerCases = (text: string): string => {
-  let result = normalizeCases(text);
-  for (let env = innermost(result); env; env = innermost(result)) {
-    result = env.replace(lowerRows(splitRows(env.body)));
+const lowerCases = (text: string, check?: CheckCell): string => {
+  let lowered = "";
+  let rest = text;
+  for (let begin = rest.match(BEGIN); begin; begin = rest.match(BEGIN)) {
+    const start = begin.index ?? 0;
+    const end = findEnd(rest, rest.indexOf("\\begin", start));
+    if (!end) break;
+    const before = lowered + rest.slice(0, start);
+    // The longest name is far shorter than 64 characters, and testing all of
+    // a long text against ENDS_IN_NAME's `$` takes time quadratic in it.
+    const times = ENDS_IN_NAME.test(before.slice(-64)) ? " \\cdot " : "";
+    const body = rest.slice(start + begin[0].length, end.body);
+    lowered = before + times + lowerRows(splitRows(body), check);
+    rest = rest.slice(end.after);
+    if (begin[0].startsWith("\\left")) rest = rest.replace(RIGHT_DOT, "");
   }
-  return result;
-};
-
-/**
- * The first cell, innermost environment first, that `parseCell` rejects,
- * as a PieceError with its message. For text whose lowered form doesn't
- * parse; `null` when every cell parses alone.
- */
-const findFailingCell = (
-  text: string,
-  parseCell: (cell: string) => void,
-): PieceError | null => {
-  let result = normalizeCases(text);
-  for (let env = innermost(result); env; env = innermost(result)) {
-    const rows = splitRows(env.body);
-    const cells = rows.flatMap((row, i) => {
-      const condition = row.condition.replace(LEADING_WORD, "").trim();
-      return [
-        { piece: i + 1, kind: "value" as const, cell: row.value },
-        {
-          piece: i + 1,
-          kind: "condition" as const,
-          cell: OTHERWISE.test(condition)
-            ? ""
-            : condition.replace(LONE_EQUALS, "=="),
-        },
-      ];
-    });
-    let failure: PieceError | null = null;
-    cells.some(({ piece, kind, cell }) => {
-      if (!cell) return false;
-      try {
-        parseCell(cleanCell(cell, piece, kind));
-        return false;
-      } catch (err) {
-        failure = new PieceError(piece, kind, (err as Error).message);
-        return true;
-      }
-    });
-    if (failure) return failure;
-    result = env.replace(lowerRows(rows));
-  }
-  return null;
+  return lowered + rest;
 };
 
 const casesRule: TextParserRule = {
   type: ParserRuleType.Text,
-  transform: lowerCases,
+  transform: (text) => lowerCases(text),
 };
 
 export default casesRule;
-export { splitRows, lowerCases, findFailingCell, PieceError };
-export type { CasesRow };
+export { lowerCases };

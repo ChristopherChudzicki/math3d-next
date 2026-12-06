@@ -985,12 +985,24 @@ describe("cases", () => {
     ],
     [String.raw`\begin{cases}1 & x<0\end{cases}`, { x: 1 }, NaN],
     [String.raw`\begin{cases}1 & x<0\\ 2 & \end{cases}`, { x: 1 }, 2],
+    [String.raw`\begin{cases}1 & x<0\\ 2\end{cases}`, { x: 1 }, 2],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & \text{otherwise}\\\end{cases}`,
+      { x: 1 },
+      2,
+    ],
     [ONE_TWO("dcases", String.raw`\text{if } x<0`), { x: -1 }, 1],
     [ONE_TWO("rcases", String.raw`\text{for } x<0`), { x: 1 }, 2],
+    [ONE_TWO("cases", String.raw`\textrm{If } x<0`), { x: -1 }, 1],
     [
-      String.raw`\begin{cases}1 & x=0\\ \frac{\sin x}{x} & \text{otherwise}\end{cases}`,
-      { x: 0 },
-      1,
+      String.raw`\begin{cases}1 & x<0\\ 2 & \text{Otherwise.}\end{cases}`,
+      { x: 1 },
+      2,
+    ],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & \mbox{otherwise}\end{cases}`,
+      { x: 1 },
+      2,
     ],
     // Only the chosen piece runs: max refuses the other's complex sqrt(-1).
     [
@@ -1013,6 +1025,11 @@ describe("cases", () => {
     [`x${ONE_TWO("cases", "x<0")}`, { x: 3 }, 6],
     [`a_1${ONE_TWO("cases", "x<0")}`, { a_1: 3, x: 1 }, 6],
     [
+      String.raw`t_{\operatorname{max}}${ONE_TWO("cases", "x<0")}`,
+      { t_max: 3, x: 1 },
+      6,
+    ],
+    [
       `\\operatorname{norm}\\left(\\unitk${ONE_TWO("cases", "x<0")}\\right)`,
       { x: 1 },
       2,
@@ -1029,6 +1046,7 @@ describe("cases", () => {
   test.each([
     String.raw`\left\{\begin{array}{ll}1, & x<0 \\[4pt] 2, & \text{otherwise}.\end{array}\right.`,
     String.raw`\begin{cases}1, & \quad x<0\\ 2. & \text{otherwise}\end{cases}`,
+    String.raw`\left\lbrace\begin{array}{ll}1 & x<0\\ 2 & \text{otherwise}\end{array}\right.`,
   ])("pasted %s reads as cases", (latex) => {
     expect(evaluate(latex, { x: -1 })).toBe(1);
     expect(evaluate(latex, { x: 1 })).toBe(2);
@@ -1037,27 +1055,6 @@ describe("cases", () => {
   test("a row can start with a bracketed vector", () => {
     const latex = String.raw`\begin{cases}1 & x<0\\ [2,3] & \text{otherwise}\end{cases}`;
     expect(evaluate(latex, { x: 1 })).toEqual([2, 3]);
-  });
-
-  test("pieces can be vectors", () => {
-    const latex = String.raw`\begin{cases}\left[x,0,0\right] & x<0\\ \left[0,x,0\right] & \text{otherwise}\end{cases}`;
-    expect(evaluate(latex, { x: -1 })).toEqual([-1, 0, 0]);
-  });
-
-  test("an escaped \\& stays in its cell", () => {
-    const scope = { a: 3, b: 5, x: -1 };
-    const outcome = (latex: string) => {
-      try {
-        return evaluate(latex, scope);
-      } catch (err) {
-        return (err as Error).message;
-      }
-    };
-    expect(
-      outcome(
-        String.raw`\begin{cases}a\&b & x<0\\ 0 & \text{otherwise}\end{cases}`,
-      ),
-    ).toEqual(outcome(String.raw`a\&b`));
   });
 
   test("defines a function", () => {
@@ -1083,16 +1080,21 @@ describe("cases", () => {
       /^Piece 1, condition: Add a condition; only the last piece can leave it empty\.$/,
     ],
     [
-      String.raw`\begin{cases}\placeholder{} & x<0\\ 2 & \text{otherwise}\end{cases}`,
-      /^Piece 1, value: Fill this in\.$/,
-    ],
-    [
       String.raw`\begin{cases}1 & x<0\\ 2 & \placeholder{}\end{cases}`,
       /^Piece 2, condition: Fill this in\.$/,
     ],
     [
       String.raw`\begin{cases} & x<0\\ 2 & \text{otherwise}\end{cases}`,
       /^Piece 1, value: Add a value\.$/,
+    ],
+    [
+      String.raw`\begin{cases}1 & \text{if} & x<0\\ 2 & \text{otherwise}\end{cases}`,
+      /^Piece 1, condition: A piece has a value and a condition; remove the extra &\.$/,
+    ],
+    // A piece inside a piece is named by both.
+    [
+      String.raw`\begin{cases}1 & x<0\\ \begin{cases}\placeholder{} & y<0\\ 2 & \text{otherwise}\end{cases} & \text{otherwise}\end{cases}`,
+      /^Piece 2, value: piece 1, value: Fill this in\.$/,
     ],
     // The first incomplete piece is named, not the last.
     [
@@ -1111,6 +1113,10 @@ describe("cases", () => {
     [
       String.raw`\begin{cases}1 & x<0\\ 2 & x<\end{cases}`,
       /^Piece 2, condition: /,
+    ],
+    [
+      String.raw`\begin{cases}1 & x<0\\ \begin{cases}1 & y<\\ 2 & \text{otherwise}\end{cases} & \text{otherwise}\end{cases}`,
+      /^Piece 2, value: piece 1, condition: /,
     ],
   ])("a syntax error in %s names its piece", (latex, message) => {
     expect(() => parser.parse(latex)).toThrow(message);

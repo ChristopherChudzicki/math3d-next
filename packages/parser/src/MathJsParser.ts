@@ -10,7 +10,7 @@ import {
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
-import { findFailingCell } from "./rules/casesRule";
+import { lowerCases } from "./rules/casesRule";
 import {
   IMathJsParser,
   MathJsRule,
@@ -122,10 +122,8 @@ class MathJsParser implements IMathJsParser {
     } catch (err) {
       // The lowered conditional's syntax error points into text the user
       // never wrote; name the piece instead.
-      const pieceError = findFailingCell(text, (cell) =>
-        math.parse(this.preprocess(cell)),
-      );
-      throw pieceError ?? err;
+      lowerCases(text, (cell) => math.parse(this.preprocess(cell)));
+      throw err;
     }
   };
 
