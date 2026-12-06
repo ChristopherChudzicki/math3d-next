@@ -20,7 +20,7 @@ test("Has expected headers and links", async ({ page }) => {
     "Constants",
     "Logs & Exponents",
     "Lists",
-    "Logic & Conditions",
+    "Logic & Piecewise",
     "Miscellaneous",
     "Trigonometry",
     "Trigonometry (Hyperbolic)",
@@ -33,6 +33,9 @@ test("Has expected headers and links", async ({ page }) => {
     return els.map((el) => el.id);
   });
   expect(hrefs).toEqual(headers.map((id) => `/app/help/reference#${id}`));
+  await expect(
+    page.getByText("A value for each condition; the first true condition wins"),
+  ).toBeVisible();
 });
 
 test("Contents links scroll to their sections, and Back scrolls back", async ({
