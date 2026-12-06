@@ -306,3 +306,52 @@ test("The virtual keyboard's inverse hyperbolic keys insert their functions", as
   await expectKeyInserts("arccosh");
   await expectKeyInserts("arctanh");
 });
+
+const TEMPLATE = String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`;
+
+test.describe("Entering a piecewise function", () => {
+  test('typing "cases" inserts the template, caret in the first value', async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("cases");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(TEMPLATE);
+    await mf.pressSequentially("x");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}x & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test('typing "pw" inserts the same template', async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("pw");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(TEMPLATE);
+  });
+
+  test('typing "otherwise" gives upright text', async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("otherwise");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\text{otherwise}`);
+  });
+
+  test("the f(x) keyboard's cases key inserts the template", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const layer = await showVirtualKeyboard(page, "f(x)");
+    await layer.getByLabel("cases", { exact: true }).click();
+    await expect(mf).toHaveJSProperty("value", TEMPLATE);
+  });
+});

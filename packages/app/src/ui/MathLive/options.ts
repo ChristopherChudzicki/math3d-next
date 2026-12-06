@@ -1,3 +1,6 @@
+/** A two-piece `cases`, caret in the first value. */
+export const CASES_TEMPLATE = String.raw`\begin{cases}#? & #? \\ #? & \text{otherwise}\end{cases}`;
+
 export const inlineShortcuts = {
   // trig
   sin: "\\sin",
@@ -113,6 +116,10 @@ export const inlineShortcuts = {
   and: "\\operatorname{and}",
   or: "\\operatorname{or}",
   not: "\\operatorname{not}",
+  // piecewise
+  cases: CASES_TEMPLATE,
+  pw: CASES_TEMPLATE,
+  otherwise: "\\text{otherwise}",
 };
 
 export const extraMacros = {
