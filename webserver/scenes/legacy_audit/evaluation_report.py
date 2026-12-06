@@ -250,7 +250,7 @@ def render_markdown(agg: Aggregate, meta: dict[str, str]) -> str:
     lines = [
         f"# Legacy audit, pass 2 report — {meta['date']}",
         "",
-        "Method: [pass-2 spec](../2026-10-29-pass2-spec.md). Aggregates only; no scene keys or user values.",
+        "Method: [pass-2 spec](2026-10-29-pass2-spec.md). Aggregates only; no scene keys or user values.",
         "",
         "| | |",
         "|---|---|",

@@ -1,6 +1,6 @@
 """Export every legacy scene, with its current translation, as JSONL.
 
-This is the shared input for the legacy-migration audit (docs/legacy-audit/):
+This is the shared input for the legacy-migration audit (docs/reports/legacy-audit/):
 math3d-react's rehydrate audit and math3d-next's comparison both read it, so
 both judge the same snapshot. Read-only: it translates in memory and never
 calls migrate_scene, which writes.

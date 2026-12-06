@@ -1,4 +1,4 @@
-"""Pass 1 of the legacy-migration audit (docs/legacy-audit/).
+"""Pass 1 of the legacy-migration audit (docs/reports/legacy-audit/).
 
 Compares every legacy scene as math3d-react shows it (rehydrated.jsonl, from
 math3d-react's client/src/legacyAudit) with its math3d-next translation

@@ -1,6 +1,6 @@
 /**
  * Legacy audit, pass 2: reduces an evaluated value to JSON
- * (docs/legacy-audit/2026-10-29-pass2-spec.md, "Fingerprints").
+ * (docs/reports/legacy-audit/2026-10-29-pass2-spec.md, "Fingerprints").
  *
  * math3d-react's evaluator (client/src/legacyAudit/evaluate.audit.js) has its
  * own copy of this; both must pass fingerprint_cases.json. Matrices and

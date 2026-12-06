@@ -3,7 +3,7 @@
 Pairs each field math3d-react evaluated (2b, eval_react.jsonl) with its
 math3d-next counterpart (2a, eval_next.jsonl) through pass 1's
 expected-translation table, labels each pair, and finds root causes through
-each app's `deps`. Method: docs/legacy-audit/2026-10-29-pass2-spec.md.
+each app's `deps`. Method: docs/reports/legacy-audit/2026-10-29-pass2-spec.md.
 """
 
 from __future__ import annotations

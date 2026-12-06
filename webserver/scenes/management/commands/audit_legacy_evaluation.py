@@ -1,4 +1,4 @@
-"""Pass 2c of the legacy-migration audit (docs/legacy-audit/).
+"""Pass 2c of the legacy-migration audit (docs/reports/legacy-audit/).
 
 Joins both apps' evaluations of every legacy scene: math3d-react's
 (eval_react.jsonl, from math3d-react's client/src/legacyAudit) and
