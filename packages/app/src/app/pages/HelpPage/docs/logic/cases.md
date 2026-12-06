@@ -7,7 +7,7 @@ tags:
   - logic
 ---
 
-Each piece is a value, then its condition. Pieces are checked top to bottom, and only the chosen value is computed, though every name in every piece must be defined. Write \(x = 0\) or \(x == 0\) for equality.
+Each piece is a value, then its condition. Pieces are checked top to bottom, and only the chosen value is computed, though every name in every piece must be defined. Write \(x = 0\) or \(x == 0\) for equality. Tab moves to the next cell; the buttons above the field, or Ctrl+Enter, add a piece.
 
 \(\text{otherwise}\) (or \(\text{else}\)) catches everything left and must be the last piece. Without it, a point that matches no piece is undefined and leaves a gap in a graph.
 

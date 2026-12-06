@@ -1,0 +1,96 @@
+import React, { useEffect, useState } from "react";
+import type { MathfieldElement } from "mathlive";
+import Button from "@/ui/Button";
+import { Popover } from "@/ui/Popover";
+import {
+  addPiece,
+  casesPosition,
+  removePiece,
+  type CasesPosition,
+} from "./cases";
+import * as styles from "./CasesToolbar.module.css";
+
+/** The piece commands, and when each applies. */
+const pieceActions = [
+  {
+    label: "+ piece above",
+    name: "Add piece above",
+    run: (mf: MathfieldElement) => addPiece(mf, "above"),
+    enabled: () => true,
+  },
+  {
+    label: "+ piece below",
+    name: "Add piece below",
+    run: (mf: MathfieldElement) => addPiece(mf, "below"),
+    // Below "otherwise" would never be reached.
+    enabled: (position: CasesPosition) => !position.otherwise,
+  },
+  {
+    label: "− remove piece",
+    name: "Remove piece",
+    run: removePiece,
+    enabled: (position: CasesPosition) => position.rows > 1,
+  },
+] as const;
+
+/**
+ * Where the caret is in a `cases` while `mf` has focus. The state lives here,
+ * not in the field's component: MathLive dispatches `input` a tick after it
+ * changes the field, and MathField writes its `value` prop back whenever it
+ * renders, so rendering it in between would undo the change.
+ */
+const useCasesPosition = (mf: MathfieldElement) => {
+  const [position, setPosition] = useState<CasesPosition | null>(null);
+  useEffect(() => {
+    let focused = false;
+    const update = (event: Event) => {
+      if (event.type === "focus") focused = true;
+      if (event.type === "blur") focused = false;
+      setPosition(focused ? casesPosition(mf) : null);
+    };
+    const events = ["selection-change", "input", "focus", "blur"];
+    events.forEach((name) => mf.addEventListener(name, update));
+    return () => events.forEach((name) => mf.removeEventListener(name, update));
+  }, [mf]);
+  return position;
+};
+
+/**
+ * Buttons above a math field to add and remove pieces of the `cases` holding
+ * the caret. They never take focus, so the caret stays where it was.
+ */
+const CasesToolbar: React.FC<{ mf: MathfieldElement }> = ({ mf }) => {
+  const position = useCasesPosition(mf);
+  return (
+    <Popover.Root open={!!position}>
+      <Popover.Popup
+        anchor={mf}
+        side="top"
+        align="end"
+        initialFocus={false}
+        finalFocus={false}
+      >
+        <div role="toolbar" aria-label="Pieces" className={styles.toolbar}>
+          {pieceActions.map((action) => (
+            <Button
+              key={action.name}
+              size="sm"
+              variant="ghost"
+              className={styles.button}
+              aria-label={action.name}
+              disabled={!position || !action.enabled(position)}
+              // Keeps focus, and so the caret, in the math field.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => action.run(mf)}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      </Popover.Popup>
+    </Popover.Root>
+  );
+};
+
+export default CasesToolbar;
+export { pieceActions };

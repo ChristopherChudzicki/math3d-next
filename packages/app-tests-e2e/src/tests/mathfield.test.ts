@@ -365,6 +365,8 @@ const setLatexWithCaret = async (mf: Locator, latex: string, after: string) => {
     (e, [value, atom]) => {
       const field = e as MathfieldElement;
       field.value = value;
+      // The app's field is controlled; tell it about the new value.
+      field.dispatchEvent(new Event("input", { bubbles: true }));
       const offsets = Array.from({ length: field.lastOffset + 1 }, (_, i) => i);
       const offset = offsets.find(
         (o) => field.getElementInfo(o)?.latex === atom,
@@ -488,5 +490,114 @@ test.describe("Editing a piecewise function", () => {
     await mf.pressSequentially("x+1");
     await mf.press("Control+Enter");
     await expect.poll(() => mf.evaluate(getLatex)).toBe("x+1");
+  });
+});
+
+test.describe("The piece toolbar", () => {
+  const TWO_ROWS = String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`;
+  const button = (page: Page, name: string) =>
+    page.getByRole("button", { name, exact: true });
+
+  test("shows only while the caret is in a cases", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("cases");
+    await expect(button(page, "Add piece below")).toBeVisible();
+    await mf.evaluate((e) =>
+      (e as MathfieldElement).executeCommand("moveToMathfieldEnd"),
+    );
+    await expect(button(page, "Add piece below")).toBeHidden();
+  });
+
+  test("adds and removes pieces, keeping the field focused", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "a");
+    await button(page, "Add piece below").click();
+    await button(page, "Add piece below").click();
+    await expect(mf).toBeFocused();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+    await button(page, "Remove piece").click();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("can't add below otherwise or remove the last piece", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "c");
+    await expect(button(page, "Add piece below")).toBeDisabled();
+    await expect(button(page, "Add piece above")).toBeEnabled();
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}x & x>0\end{cases}`,
+      "x",
+    );
+    await expect(button(page, "Remove piece")).toBeDisabled();
+  });
+
+  test("acts on the innermost cases", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}\begin{cases}1 & y>0\end{cases} & x>0\end{cases}`,
+      "1",
+    );
+    await button(page, "Add piece below").click();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}\begin{cases}1 & y>0\\ \placeholder{} & \placeholder{}\end{cases} & x>0\end{cases}`,
+      );
+  });
+
+  test("hides when focus moves to another field", async ({
+    page,
+    prepareScene,
+  }) => {
+    const scene = new SceneBuilder();
+    scene.folder().variable({
+      description: "Piecewise",
+      value: { type: "assignment", lhs: "f(x)", rhs: TWO_ROWS },
+    });
+    const key = await prepareScene(scene.json());
+    await page.goto(`/${key}`);
+    const item = await new AppPage(page).getUniqueItemSettings({
+      description: "Piecewise",
+    });
+    const rhs = item.field("Value (right-hand side)");
+    await rhs.click();
+    await setLatexWithCaret(rhs, TWO_ROWS, "a");
+    await expect(button(page, "Add piece below")).toBeVisible();
+    await item.field("Value (left-hand side)").click();
+    await expect(button(page, "Add piece below")).toBeHidden();
+  });
+
+  test("right-click offers the piece commands only inside a cases", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("x+1");
+    await mf.click({ button: "right" });
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+    await setLatexWithCaret(mf, TWO_ROWS, "a");
+    await mf.click({ button: "right" });
+    await expect(
+      page.getByRole("menuitem", { name: "Add piece below" }),
+    ).toBeVisible();
   });
 });
