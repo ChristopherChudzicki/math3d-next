@@ -22,12 +22,10 @@ const value = (rhs: string) =>
   evaluateScene({ items: [variable(rhs)] }).v.value;
 
 describe("CONVENTIONS", () => {
-  const { random } = Math;
   beforeAll(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
   afterAll(() => {
-    Math.random = random;
     vi.restoreAllMocks();
   });
 

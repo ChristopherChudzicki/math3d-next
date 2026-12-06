@@ -20,6 +20,7 @@ test("Has expected headers and links", async ({ page }) => {
     "Constants",
     "Logs & Exponents",
     "Lists",
+    "Logic & Conditions",
     "Miscellaneous",
     "Trigonometry",
     "Trigonometry (Hyperbolic)",

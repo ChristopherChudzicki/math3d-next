@@ -3,7 +3,8 @@ import { countBy, pickBy } from "lodash-es";
 import { AssignmentError } from "@math3d/mathscope";
 import { ParserRuleType, TextParserRule } from "../interfaces";
 
-const FUNCTION_ASSIGNMENT_REGEX = /\((?<params>.*?)\)[^><=]?\s*=\s*[^><=]?/;
+// `=` right after `)`, but not the `=` of `==` or `!=`.
+const FUNCTION_ASSIGNMENT_REGEX = /\((?<params>.*?)\)\s*=(?!=)/;
 const isSymbolString = (s: string) => {
   try {
     return math.parse(s).type === "SymbolNode";
