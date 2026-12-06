@@ -10,6 +10,7 @@ import {
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
+import { findFailingCell } from "./rules/casesRule";
 import {
   IMathJsParser,
   MathJsRule,
@@ -114,8 +115,19 @@ class MathJsParser implements IMathJsParser {
     return expressionFinal;
   };
 
-  private toTree = (text: string): mjs.MathNode =>
-    math.parse(this.preprocess(text));
+  private toTree = (text: string): mjs.MathNode => {
+    const preprocessed = this.preprocess(text);
+    try {
+      return math.parse(preprocessed);
+    } catch (err) {
+      // The lowered conditional's syntax error points into text the user
+      // never wrote; name the piece instead.
+      const pieceError = findFailingCell(text, (cell) =>
+        math.parse(this.preprocess(cell)),
+      );
+      throw pieceError ?? err;
+    }
+  };
 
   /** Applies the tree rules to `tree`, as mathjs parsed it, and compiles it. */
   private build = (
