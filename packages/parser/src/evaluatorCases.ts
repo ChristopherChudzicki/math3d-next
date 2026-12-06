@@ -288,4 +288,40 @@ export const functionCases: FunctionCase[] = [
     fast: false,
     batches: false,
   },
+  // Conditionals, chained relations and and/or fall back to mathjs.
+  {
+    title: "a conditional whose untaken branch is singular",
+    expr: "f(x) = x == 0 ? 1 : sin(x) / x",
+    point: [0],
+    fast: false,
+    batches: false,
+  },
+  {
+    title: "a vector-valued conditional",
+    expr: "f(t) = t < 0 ? [t, 0, 0] : [0, t, 0]",
+    point: [-1],
+    fast: false,
+    batches: false,
+  },
+  {
+    title: "a chained relation",
+    expr: "f(x) = (0 < x < 1) ? 1 : 0",
+    point: [0.5],
+    fast: false,
+    batches: false,
+  },
+  {
+    title: "an ordering comparison with a complex operand",
+    expr: "f(x) = sqrt(x) < 2 ? 1 : 2",
+    point: [-1],
+    fast: false,
+    batches: false,
+  },
+  {
+    title: "and skips its second side",
+    expr: "f(x) = (x > 0 and log(x) < 1) ? 1 : 0",
+    point: [-1],
+    fast: false,
+    batches: false,
+  },
 ];

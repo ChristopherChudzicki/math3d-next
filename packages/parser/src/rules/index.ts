@@ -7,6 +7,7 @@ import RegexpParserRule from "./RegexpParserRule";
 import exponentRule from "./exponentRule";
 import functionApplicationRule from "./functionApplicationRule";
 import functionCommandSpacingRule from "./functionCommandSpacingRule";
+import relationRule from "./relationRule";
 import { FUNCTION_ARITY } from "./functionNames";
 
 export {
@@ -20,5 +21,6 @@ export {
   exponentRule,
   functionApplicationRule,
   functionCommandSpacingRule,
+  relationRule,
   FUNCTION_ARITY,
 };

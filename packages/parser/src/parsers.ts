@@ -12,6 +12,7 @@ import {
   exponentRule,
   functionApplicationRule,
   functionCommandSpacingRule,
+  relationRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -71,6 +72,7 @@ const parserRules: ParserRule[] = [
   decorativeTextRule,
   cdotRule,
   divideRule,
+  relationRule,
   fenceLRule,
   brackRule,
   leftBraceRule,
