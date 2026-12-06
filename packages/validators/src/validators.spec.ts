@@ -80,3 +80,33 @@ describe("realVec", () => {
     expect(validators.oneOrMany(validators.realVec[3])(points)).toEqual(points);
   });
 });
+
+describe("NaN where a vector is expected", () => {
+  // NaN on half the domain, so the random probe point lands in either half.
+  const halfNaN = Object.defineProperty(
+    (t: number) => (t < 0.5 ? NaN : [t, 0, 0]),
+    "length",
+    { value: 1 },
+  );
+
+  test("validation passes wherever the probe lands", () => {
+    for (let i = 0; i < 20; i += 1) {
+      expect(() => validators.realFunc[1][3](halfNaN)).not.toThrow();
+    }
+  });
+
+  test("the validated function returns a NaN vector", () => {
+    const f = validators.realFunc[1][3](halfNaN);
+    expect(f(0.1)).toEqual([NaN, NaN, NaN]);
+    expect(f(0.9)).toEqual([0.9, 0, 0]);
+  });
+
+  test("a finite number is still not a vector", () => {
+    const g = Object.defineProperty(() => 1, "length", { value: 1 });
+    expect(() => validators.realFunc[1][3](g)).toThrow();
+  });
+
+  test("realVec turns NaN into a NaN vector", () => {
+    expect(validators.realVec[3](NaN)).toEqual([NaN, NaN, NaN]);
+  });
+});

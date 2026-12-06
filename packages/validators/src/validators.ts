@@ -98,6 +98,14 @@ type RealFuncs = {
   };
 };
 
+/**
+ * A number that stands for "undefined here" where a vector is expected, such
+ * as a piecewise function's NaN where no piece matches. It becomes a vector of
+ * NaNs, which a graph leaves out.
+ */
+const isUndefinedNumber = (value: unknown) =>
+  typeof value === "number" && !Number.isFinite(value);
+
 const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
   const message = (detail: string) =>
     `Expected a function from R^${fromDim} -> R^${toDim} (or C^${toDim}). ${detail}`;
@@ -126,6 +134,9 @@ const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
          */
         // @ts-expect-error TS can't tell that sample has correct number of params
         const out = f?.(...sample);
+        // Undefined at the sample, as a piecewise function with no matching
+        // piece is: the transform below makes it a NaN vector.
+        if (toDim > 1 && isUndefinedNumber(out)) return true;
         if (toDim === 1) {
           return maybeComplex.isValidSync(out)
             ? true
@@ -147,7 +158,11 @@ const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
     .transform((f) => {
       const ff = (...args: unknown[]) => {
         const out = f(...args);
-        if (typeof out === "number") return out;
+        if (typeof out === "number") {
+          return toDim > 1 && isUndefinedNumber(out)
+            ? Array(toDim).fill(NaN)
+            : out;
+        }
         return Array.isArray(out) ? out.map(Number) : +Number(out);
       };
 
@@ -226,7 +241,9 @@ const flattenColumn = (value: unknown) =>
 const realVec =
   <N extends Dim>(n: N) =>
   (value: unknown) =>
-    realVectors[n].validateSync(flattenColumn(value)) as RealVectors[N];
+    isUndefinedNumber(value)
+      ? (Array(n).fill(NaN) as RealVectors[N])
+      : (realVectors[n].validateSync(flattenColumn(value)) as RealVectors[N]);
 
 const realVecValidators = {
   1: realVec(1),
