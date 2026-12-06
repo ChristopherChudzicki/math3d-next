@@ -43,6 +43,25 @@ describe("preprocesser fraction conversion", () => {
     const expected = "x + divide(1, 2)3 divide(4, 5)6 fracabc";
     expect(parser.preprocess(input)).toBe(expected);
   });
+
+  // A name before the fraction multiplies it.
+  test.each([
+    ["x\\frac{1}{2}", { x: 3 }, 1.5],
+    ["\\pi\\frac{1}{2}", {}, Math.PI / 2],
+    ["a_1\\frac{1}{2}", { a_1: 3 }, 1.5],
+    ["\\operatorname{vel}\\frac{1}{2}", { vel: 3 }, 1.5],
+  ])("%s at %o", (latex, scope, expected) => {
+    expect(parser.parse(latex).evaluate(new Map(Object.entries(scope)))).toBe(
+      expected,
+    );
+  });
+
+  test("a fraction after a name groups like any other factor", () => {
+    const scope = new Map(Object.entries({ x: 2 }));
+    expect(parser.parse("1/x\\frac{\\pi}{1}").evaluate(scope)).toBe(
+      parser.parse("1/x\\pi").evaluate(scope),
+    );
+  });
 });
 
 test("Unbraced single-digit square roots", () => {

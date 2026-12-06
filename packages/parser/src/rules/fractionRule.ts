@@ -2,9 +2,11 @@ import { ParserRuleType, TextParserRule } from "../interfaces";
 import { CommandReplacer, replaceAllTexCommand } from "./util";
 import RegexpParserRule from "./RegexpParserRule";
 
+// The leading space keeps `x\frac{1}{2}` from reading as one name,
+// `xdivide`; `x divide(…)` is an implicit product, which groups like `x\pi`.
 const fractionReplacer: CommandReplacer = (frac) => {
   const [top, bottom] = frac.params;
-  return `divide(${top}, ${bottom})`;
+  return ` divide(${top}, ${bottom})`;
 };
 
 const fractionNormalizer = new RegexpParserRule(/\\frac(\d)(\d)/g, (match) => {
