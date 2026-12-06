@@ -231,6 +231,31 @@ test("Escape in a settings popover's math field closes the popover", async ({
   await expect(moreSettings.root).toBeHidden();
 });
 
+test("Escape in a settings popover's cases field closes the popover", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  scene.folder().point({}, "the_point");
+  const key = await prepareScene(scene.json());
+  await page.goto(`/${key}`);
+  const app = new AppPage(page);
+  const item = await app.getUniqueItemSettings({ id: "the_point" });
+  const moreSettings = item.moreSettings();
+  await moreSettings.opener().click();
+  const zBias = getByFieldLabel(moreSettings.root, "Z-Bias", { exact: true });
+  await zBias.click();
+  await zBias.pressSequentially("cases");
+  // The piece toolbar is open too; Escape still closes the settings.
+  await expect(
+    page.getByRole("button", { name: "Add piece below" }),
+  ).toBeVisible();
+
+  await page.keyboard.press("Escape");
+
+  await expect(moreSettings.root).toBeHidden();
+});
+
 /** The virtual keyboard's visible layer: "123" unless `switchTo` names another. */
 const showVirtualKeyboard = async (page: Page, switchTo?: "f(x)") => {
   await page.getByRole("button", { name: "Enable math keyboard" }).click();

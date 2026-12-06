@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import type { MathfieldElement } from "mathlive";
 import Button from "@/ui/Button";
 import { Popover } from "@/ui/Popover";
@@ -48,9 +49,19 @@ const useCasesPosition = (mf: MathfieldElement) => {
       if (event.type === "blur") focused = false;
       setPosition(focused ? casesPosition(mf) : null);
     };
+    // An enclosing popover ignores Escape while a popover inside it, this
+    // one, is open. Closing first, before the keydown reaches the document,
+    // lets Escape close the enclosing one as usual.
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") flushSync(() => setPosition(null));
+    };
     const events = ["selection-change", "input", "focus", "blur"];
     events.forEach((name) => mf.addEventListener(name, update));
-    return () => events.forEach((name) => mf.removeEventListener(name, update));
+    mf.addEventListener("keydown", onKeydown, { capture: true });
+    return () => {
+      events.forEach((name) => mf.removeEventListener(name, update));
+      mf.removeEventListener("keydown", onKeydown, { capture: true });
+    };
   }, [mf]);
   return position;
 };
