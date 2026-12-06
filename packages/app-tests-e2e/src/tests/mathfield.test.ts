@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { MathfieldElement } from "mathlive";
 import { test, type Fixtures } from "@/fixtures/users";
 import { expect } from "@playwright/test";
@@ -353,5 +353,140 @@ test.describe("Entering a piecewise function", () => {
     const layer = await showVirtualKeyboard(page, "f(x)");
     await layer.getByLabel("cases", { exact: true }).click();
     await expect(mf).toHaveJSProperty("value", TEMPLATE);
+  });
+});
+
+/**
+ * Sets the field's LaTeX and puts the caret just after the first atom whose
+ * LaTeX is `after`.
+ */
+const setLatexWithCaret = async (mf: Locator, latex: string, after: string) => {
+  await mf.evaluate(
+    (e, [value, atom]) => {
+      const field = e as MathfieldElement;
+      field.value = value;
+      const offsets = Array.from({ length: field.lastOffset + 1 }, (_, i) => i);
+      const offset = offsets.find(
+        (o) => field.getElementInfo(o)?.latex === atom,
+      );
+      if (offset === undefined) throw new Error(`No atom ${atom}`);
+      field.position = offset;
+    },
+    [latex, after],
+  );
+};
+
+test.describe("Editing a piecewise function", () => {
+  test("Tab moves value → condition → next row", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("cases");
+    // The caret ends in the exponent; Tab still goes to the condition.
+    await mf.pressSequentially("x^2");
+    await mf.press("Tab");
+    await mf.pressSequentially("x<0");
+    await mf.press("Tab");
+    await mf.pressSequentially("x");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}x^2 & x<0\\ x & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("Tab moves to the start of a filled next cell", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "b",
+    );
+    await mf.press("Tab");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}a & b\\ 1c & \text{otherwise}\end{cases}`);
+  });
+
+  test("Tab from inside a fraction goes to the condition", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}\frac{1}{x} & b\end{cases}`,
+      "1",
+    );
+    await mf.press("Tab");
+    await mf.pressSequentially("2");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}\frac{1}{x} & 2b\end{cases}`);
+  });
+
+  test("shift+Tab moves to the end of the previous cell", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "c",
+    );
+    await mf.press("Shift+Tab");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}a & b1\\ c & \text{otherwise}\end{cases}`);
+  });
+
+  test("ctrl+Enter adds a piece below", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "a",
+    );
+    await mf.press("Control+Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test('ctrl+Enter on the "otherwise" row adds a piece above it', async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "c",
+    );
+    await mf.press("Control+Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("ctrl+Enter outside a cases does nothing", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("x+1");
+    await mf.press("Control+Enter");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("x+1");
   });
 });

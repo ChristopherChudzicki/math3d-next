@@ -1,8 +1,9 @@
 import classNames from "classnames";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import composeRefs from "@/util/composeRefs";
 import { MathField, MathfieldElement, MathfieldProps } from "./MathLive";
 import * as mfOptions from "./MathLive/options";
+import { handleCasesKeydown } from "./MathLive/cases";
 
 // MathField reassigns an option whenever its value's identity changes, and
 // assigning macros re-parses the field, so each option value stays stable.
@@ -17,6 +18,13 @@ const SmallMathField: React.FC<
     () => mf && { ...mf.macros, ...mfOptions.extraMacros },
     [mf],
   );
+  useEffect(() => {
+    if (!mf) return undefined;
+    const onKeydown = (event: KeyboardEvent) => handleCasesKeydown(mf, event);
+    mf.addEventListener("keydown", onKeydown, { capture: true });
+    return () =>
+      mf.removeEventListener("keydown", onKeydown, { capture: true });
+  }, [mf]);
   const options: MathfieldProps["options"] = macros
     ? {
         ...props.options,
