@@ -1,10 +1,17 @@
 import type { MathfieldElement } from "mathlive";
 
 type Atom = { type: string; value?: string };
-type ArrayAtom = { environmentName: string; rows: Atom[][][] };
+type ArrayAtom = Atom & {
+  environmentName: string;
+  rows: Atom[][][];
+  /** The atom before it; every branch starts with a "first" atom. */
+  leftSibling: Atom;
+};
 type Model = {
   parentEnvironment?: ArrayAtom;
   parentCell?: [number, number];
+  /** The caret offset just after `atom`. */
+  offsetOf: (atom: Atom) => number;
 };
 
 /**
@@ -28,6 +35,8 @@ type CasesPosition = {
 
 const isOtherwise = (cell: Atom[] | undefined) => {
   const atoms = (cell ?? []).filter((atom) => atom.type !== "first");
+  // An empty condition on the last row means "otherwise" too.
+  if (atoms.length === 0) return true;
   if (!atoms.every((atom) => atom.type === "text")) return false;
   const text = atoms
     .map((atom) => atom.value)
@@ -72,8 +81,8 @@ const moveToCell = (mf: MathfieldElement, direction: 1 | -1): boolean => {
     mf.executeCommand(command);
     if (mf.position === before) break;
     const cell = model.parentCell;
-    // Stepping out of a fraction or a nested environment passes through
-    // other arrays; only a different cell of this one counts.
+    // A nested environment is another array; only a different cell of this
+    // one counts.
     if (model.parentEnvironment === env && cell) {
       if (cell[0] !== start[0] || cell[1] !== start[1]) return true;
     } else if (!model.parentEnvironment) {
@@ -83,6 +92,18 @@ const moveToCell = (mf: MathfieldElement, direction: 1 | -1): boolean => {
   // eslint-disable-next-line no-param-reassign
   mf.position = startOffset;
   return false;
+};
+
+/**
+ * Puts the caret just after (1) or before (-1) the innermost `cases`, so Tab
+ * from its last cell continues past it rather than into text or a toolbar.
+ */
+const leaveCases = (mf: MathfieldElement, direction: 1 | -1) => {
+  const model = getModel(mf);
+  const env = model?.parentEnvironment;
+  if (!model || !env) return;
+  // eslint-disable-next-line no-param-reassign
+  mf.position = model.offsetOf(direction === 1 ? env : env.leftSibling);
 };
 
 /** Adds a piece above or below the caret's; below "otherwise" goes above it. */
@@ -104,7 +125,8 @@ const isModEnter = (event: KeyboardEvent) =>
   event.key === "Enter" && (event.ctrlKey || event.metaKey || event.altKey);
 
 /**
- * Tab and shift+Tab move between a `cases`'s cells; mod+Enter adds a piece
+ * Tab and shift+Tab move between a `cases`'s cells, and from its last (or
+ * first) cell to just past it; mod+Enter adds a piece
  * (shift+alt+Enter above). Register it in the capture phase on the math-field,
  * so it runs before MathLive's own keyboard handling.
  */
@@ -114,7 +136,10 @@ const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
     event.stopPropagation();
   };
   if (event.key === "Tab" && !event.ctrlKey && !event.metaKey) {
-    if (moveToCell(mf, event.shiftKey ? -1 : 1)) consume();
+    if (!casesPosition(mf)) return;
+    const direction = event.shiftKey ? -1 : 1;
+    if (!moveToCell(mf, direction)) leaveCases(mf, direction);
+    consume();
     return;
   }
   if (isModEnter(event)) {

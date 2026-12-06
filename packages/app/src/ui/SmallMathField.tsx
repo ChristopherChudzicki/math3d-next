@@ -37,9 +37,18 @@ const SmallMathField: React.FC<
   useEffect(() => {
     if (!mf) return undefined;
     const onKeydown = (event: KeyboardEvent) => handleCasesKeydown(mf, event);
+    // MathLive leaves the caret where it was on a right-click, but the menu's
+    // piece commands act at the caret: move it to the pointer first.
+    const onContextMenu = (event: MouseEvent) => {
+      if (!mf.selectionIsCollapsed) return;
+      mf.position = mf.getOffsetFromPoint(event.clientX, event.clientY);
+    };
     mf.addEventListener("keydown", onKeydown, { capture: true });
-    return () =>
+    mf.addEventListener("contextmenu", onContextMenu, { capture: true });
+    return () => {
       mf.removeEventListener("keydown", onKeydown, { capture: true });
+      mf.removeEventListener("contextmenu", onContextMenu, { capture: true });
+    };
   }, [mf]);
   const options: MathfieldProps["options"] =
     macros && menuItems
