@@ -29,6 +29,14 @@ import {
   SETTINGS_FOLDER,
 } from "./util";
 
+/** A new item's type, and properties that override that type's defaults. */
+type NewItem = {
+  [T in MathItemType]: {
+    type: T;
+    properties?: Partial<MathItem<T>["properties"]>;
+  };
+}[MathItemType];
+
 const getInitialState = (): SceneState => ({
   key: null,
   loaded: false,
@@ -164,14 +172,7 @@ const slice = createSlice({
         state.nextItemId = maxId > 0 ? maxId + 1 : 1;
       },
     },
-    addNewItem: (
-      state,
-      action: PayloadAction<{
-        type: MathItemType;
-        /** Overrides the type's default properties. */
-        properties?: Record<string, unknown>;
-      }>,
-    ) => {
+    addNewItem: (state, action: PayloadAction<NewItem>) => {
       const id = `${state.nextItemId}`;
       state.nextItemId += 1;
       invariant(state.items[id] === undefined, "id should be unique");
