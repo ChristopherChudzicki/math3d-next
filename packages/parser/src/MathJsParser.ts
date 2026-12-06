@@ -10,6 +10,7 @@ import {
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
+import { lowerCases } from "./rules/casesRule";
 import {
   IMathJsParser,
   MathJsRule,
@@ -114,8 +115,23 @@ class MathJsParser implements IMathJsParser {
     return expressionFinal;
   };
 
-  private toTree = (text: string): mjs.MathNode =>
-    math.parse(this.preprocess(text));
+  private toTree = (text: string): mjs.MathNode => {
+    const preprocessed = this.preprocess(text);
+    try {
+      return math.parse(preprocessed);
+    } catch (err) {
+      // The lowered conditional's syntax error points into text the user
+      // never wrote. Each cell is parsed alone, for mathjs's message about
+      // it, then in parentheses, as the conditional has it; the first that
+      // fails throws naming its piece. If every cell parses, the error lies
+      // outside the cases, and mathjs's own stands.
+      lowerCases(text, (cell) => {
+        math.parse(this.preprocess(cell));
+        math.parse(this.preprocess(`(${cell})`));
+      });
+      throw err;
+    }
+  };
 
   /** Applies the tree rules to `tree`, as mathjs parsed it, and compiles it. */
   private build = (

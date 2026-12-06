@@ -99,6 +99,16 @@ const arityError = (
   return `${needs}${point}, but got ${args.length}`;
 };
 
+/** mathjs's error for a condition that is a vector, said for a math3d user. */
+const explainCondition = (error: Error): Error =>
+  /^Unsupported type of condition "(?:Array|DenseMatrix|SparseMatrix)"/.test(
+    error.message,
+  )
+    ? new Error(
+        "A condition must be a single number or true/false, not a vector. To compare a vector, use norm(…) or dot(…)",
+      )
+    : error;
+
 /**
  * Wraps an item's function value. A function assignment is marked as a user
  * function; an alias carries its target's mark.
@@ -132,7 +142,7 @@ const wrapFunction = (
       if (!(e instanceof Error)) {
         throw new Error('Expected error to be an instance of "Error"');
       }
-      throw new FunctionEvaluationError(name, e);
+      throw new FunctionEvaluationError(name, explainCondition(e));
     }
   };
   if (signature) setUserFunctionSignature(f, signature);
@@ -191,7 +201,7 @@ const getValidatedEvaluate = (
       }
       // eslint-disable-next-line no-console
       console.warn(err);
-      throw new EvaluationError(err.message);
+      throw new EvaluationError(explainCondition(err).message);
     }
   };
   return evaluate;
