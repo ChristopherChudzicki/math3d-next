@@ -44,7 +44,6 @@ const useCasesPosition = (mf: MathfieldElement) => {
   const [position, setPosition] = useState<CasesPosition | null>(null);
   useEffect(() => {
     let focused = false;
-    let resync: ReturnType<typeof setTimeout> | undefined;
     const sync = () => setPosition(focused ? casesPosition(mf) : null);
     const update = (event: Event) => {
       if (event.type === "focus") focused = true;
@@ -55,18 +54,23 @@ const useCasesPosition = (mf: MathfieldElement) => {
     // be too late for. An open popup sits in the tab order right after the
     // field, so Tab out of the field would land in it and then lose focus as
     // it closes; an enclosing popover ignores Escape while a popover inside
-    // it, this one, is open. A Tab that stays in a `cases` reopens it once
-    // the key is handled.
+    // it, this one, is open. A plain Tab with the caret in a `cases` never
+    // runs its default (handleCasesKeydown moves the caret instead), so the
+    // popup stays.
     const onKeydown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" && event.key !== "Tab") return;
+      const movesCaret =
+        event.key === "Tab" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        casesPosition(mf) !== null;
+      if (movesCaret) return;
       flushSync(() => setPosition(null));
-      if (event.key === "Tab") resync = setTimeout(sync);
     };
     const events = ["selection-change", "input", "focus", "blur"];
     events.forEach((name) => mf.addEventListener(name, update));
     mf.addEventListener("keydown", onKeydown, { capture: true });
     return () => {
-      clearTimeout(resync);
       events.forEach((name) => mf.removeEventListener(name, update));
       mf.removeEventListener("keydown", onKeydown, { capture: true });
     };

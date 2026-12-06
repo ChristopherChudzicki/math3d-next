@@ -18,7 +18,8 @@ type Model = {
  * MathLive's editing model. Its public API can't say which environment or
  * cell holds the caret, so this module reads the private model (as of
  * MathLive 0.111): `parentEnvironment` is the innermost array atom around the
- * caret and `parentCell` its `[row, column]`.
+ * caret and `parentCell` its `[row, column]`; `offsetOf(atom)` is the offset
+ * just after an atom, and an atom's `leftSibling` the atom before it.
  */
 const getModel = (mf: MathfieldElement): Model | undefined =>
   (mf as unknown as { _mathfield?: { model: Model } })._mathfield?.model;
@@ -29,7 +30,7 @@ type CasesPosition = {
   row: number;
   column: number;
   rows: number;
-  /** The caret's row is the last one and its condition is "otherwise" or "else". */
+  /** The caret's row is the last one and its condition is "otherwise", "else" or empty. */
   otherwise: boolean;
 };
 
@@ -114,6 +115,21 @@ const addPiece = (mf: MathfieldElement, where: "above" | "below") => {
   mf.executeCommand(above ? "addRowBefore" : "addRowAfter");
 };
 
+/** A cell holding nothing but placeholders. */
+const isEmptyCell = (cell: Atom[] | undefined) =>
+  (cell ?? []).every(
+    (atom) => atom.type === "first" || atom.type === "placeholder",
+  );
+
+/** The caret's piece has an empty value and an empty condition. */
+const pieceIsEmpty = (mf: MathfieldElement) => {
+  const model = getModel(mf);
+  const env = model?.parentEnvironment;
+  const cell = model?.parentCell;
+  if (!env || !cell) return false;
+  return env.rows[cell[0]].every(isEmptyCell);
+};
+
 /** Removes the caret's piece, unless it is the only one. */
 const removePiece = (mf: MathfieldElement) => {
   const position = casesPosition(mf);
@@ -126,9 +142,11 @@ const isModEnter = (event: KeyboardEvent) =>
 
 /**
  * Tab and shift+Tab move between a `cases`'s cells, and from its last (or
- * first) cell to just past it; mod+Enter adds a piece
- * (shift+alt+Enter above). Register it in the capture phase on the math-field,
- * so it runs before MathLive's own keyboard handling.
+ * first) cell to just past it. Enter and mod+Enter add a piece
+ * (shift+alt+Enter above); Enter in an empty piece instead removes it and
+ * puts the caret just past the `cases`, as Enter on an empty bullet ends a
+ * list. Register it in the capture phase on the math-field, so it runs before
+ * MathLive's own keyboard handling.
  */
 const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
   const consume = () => {
@@ -144,6 +162,18 @@ const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
   }
   if (isModEnter(event)) {
     addPiece(mf, event.shiftKey && event.altKey ? "above" : "below");
+    consume();
+    return;
+  }
+  if (event.key === "Enter" && !event.shiftKey) {
+    const position = casesPosition(mf);
+    if (!position) return;
+    if (position.rows > 1 && pieceIsEmpty(mf)) {
+      removePiece(mf);
+      leaveCases(mf, 1);
+    } else {
+      addPiece(mf, "below");
+    }
     consume();
   }
 };

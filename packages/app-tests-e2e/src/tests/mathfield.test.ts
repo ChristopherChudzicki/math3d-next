@@ -370,6 +370,23 @@ test.describe("Entering a piecewise function", () => {
       .toBe(String.raw`\text{otherwise}`);
   });
 
+  test("text in a math field is the size of the app's text", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("otherwise");
+    const textSize = await mf.evaluate((e) => {
+      const text = e.shadowRoot?.querySelector(".ML__text");
+      if (!text) throw new Error("No text atom");
+      return getComputedStyle(text).fontSize;
+    });
+    const bodySize = await page.evaluate(
+      () => getComputedStyle(document.body).fontSize,
+    );
+    expect(textSize).toBe(bodySize);
+  });
+
   test("the f(x) keyboard's cases key inserts the template", async ({
     page,
     prepareScene,
@@ -541,6 +558,43 @@ test.describe("Editing a piecewise function", () => {
       );
   });
 
+  test("Enter adds a piece below, caret in its value", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "b",
+    );
+    await mf.press("Enter");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ 1 & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("Enter in an empty piece removes it and leaves the cases", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "b",
+    );
+    await mf.press("Enter");
+    await mf.press("Enter");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}1`);
+  });
+
   test("ctrl+Enter outside a cases does nothing", async ({
     page,
     prepareScene,
@@ -568,6 +622,27 @@ test.describe("The piece toolbar", () => {
       (e as MathfieldElement).executeCommand("moveToMathfieldEnd"),
     );
     await expect(button(page, "Add piece below")).toBeHidden();
+  });
+
+  test("stays open on Tab between cells", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "a");
+    const popup = page.getByRole("dialog", { name: "Pieces" });
+    await expect(popup).toBeVisible();
+    // Base UI marks a closing popup with data-closed. A closed popup can
+    // remount as a new element, so the mark goes on the body.
+    await popup.evaluate((e) => {
+      new MutationObserver(() => {
+        if (e.hasAttribute("data-closed"))
+          document.body.dataset.toolbarClosed = "";
+      }).observe(e, { attributeFilter: ["data-closed"] });
+    });
+    await mf.press("Tab");
+    await mf.press("Tab");
+    await expect(popup).toBeVisible();
+    await expect(page.locator("body")).not.toHaveAttribute(
+      "data-toolbar-closed",
+    );
   });
 
   test("adds and removes pieces, keeping the field focused", async ({
