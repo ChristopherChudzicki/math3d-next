@@ -901,30 +901,32 @@ describe("a power of a negative number", () => {
 });
 
 describe("relation and logic commands", () => {
-  const squash = (s: string) => s.replace(/\s+/g, "");
+  const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 
   test.each([
-    ["x\\le1", "x<=1"],
-    ["x\\leq 1", "x<=1"],
-    ["x\\leqslant 1", "x<=1"],
-    ["x\\ge y", "x>=y"],
-    ["x\\geq y", "x>=y"],
-    ["x\\ne0", "x!=0"],
-    ["x\\neq 0", "x!=0"],
-    ["x\\lt1", "x<1"],
-    ["x\\gt1", "x>1"],
-    ["a\\land b", "aandb"],
-    ["a\\lor b", "aorb"],
-    ["\\neg a", "nota"],
-    ["\\lnot a", "nota"],
+    ["x\\le1", "x <= 1"],
+    ["x\\leq 1", "x <= 1"],
+    ["x\\leqslant 1", "x <= 1"],
+    ["x\\ge y", "x >= y"],
+    ["x\\geq y", "x >= y"],
+    ["x\\ne0", "x != 0"],
+    ["x\\neq 0", "x != 0"],
+    ["x\\lt1", "x < 1"],
+    ["x\\gt1", "x > 1"],
+    ["a\\land b", "a and b"],
+    ["a\\lor b", "a or b"],
+    ["\\neg a", "not a"],
+    ["\\lnot a", "not a"],
   ])("%s preprocesses to %s", (latex, expected) => {
-    expect(squash(parser.preprocess(latex))).toBe(expected);
+    expect(collapse(parser.preprocess(latex))).toBe(expected);
   });
 
   test("leaves commands that share a prefix alone", () => {
-    expect(squash(parser.preprocess("\\left(x\\right)\\le1"))).toBe("(x)<=1");
-    expect(squash(parser.preprocess("x\\neq0\\land\\neg y"))).toBe(
-      "x!=0andnoty",
+    expect(collapse(parser.preprocess("\\left(x\\right)\\le1"))).toBe(
+      "(x) <= 1",
+    );
+    expect(collapse(parser.preprocess("x\\neq0\\land\\neg y"))).toBe(
+      "x != 0 and not y",
     );
   });
 
@@ -932,9 +934,13 @@ describe("relation and logic commands", () => {
     ["x\\le1", { x: 1 }, true],
     ["x\\ne0", { x: 0 }, false],
     ["x>0\\land y<1", { x: 1, y: 0 }, true],
+    ["a\\lor b", { a: false, b: true }, true],
     ["x\\lt1", { x: 0.5 }, true],
     ["\\neg\\left(x\\gt1\\right)", { x: 0 }, true],
     ["x\\le0 ? 1 : 2", { x: 0 }, 1],
+    ["x\\le\\frac{1}{2}", { x: 0.5 }, true],
+    ["x>0\\land\\frac{x}{2}<1", { x: 1 }, true],
+    ["x\\le\\operatorname{abs}(x)", { x: -1 }, true],
   ])("%s evaluates", (latex, scope, expected) => {
     expect(parser.parse(latex).evaluate(new Map(Object.entries(scope)))).toBe(
       expected,

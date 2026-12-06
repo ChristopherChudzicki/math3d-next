@@ -17,18 +17,12 @@ const OPERATORS: Record<string, string> = {
   neg: "not",
 };
 
-// Longest names first, so \leq isn't read as \le followed by q.
-const names = Object.keys(OPERATORS)
-  .sort((a, b) => b.length - a.length)
-  .join("|");
+const names = Object.keys(OPERATORS).join("|");
 
 /**
  * Relation and logic commands become mathjs operators: `x\le1` is
  * `x <= 1`. A command only matches whole (`\left` is not `\le` + `ft`), and
- * the operator is spaced off so `\le1` doesn't read as the name `le1`.
- *
- * `\wedge` and `\vee` are left alone: legacy scenes may use `\wedge` for the
- * cross product.
+ * the operator is spaced off so `a\land b` doesn't read as the name `aand`.
  */
 const relationRule = new RegexpParserRule(
   new RegExp(String.raw`\\(${names})(?![a-zA-Z])`, "g"),

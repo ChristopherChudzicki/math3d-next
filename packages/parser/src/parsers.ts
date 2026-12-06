@@ -64,6 +64,9 @@ const simplifyRule: MathJsRule = {
 };
 
 const parserRules: ParserRule[] = [
+  // First: later rules turn a following command into bare letters
+  // (`\le\frac{1}{2}` → `\ledivide(1, 2)`), which hides the end of `\le`.
+  relationRule,
   functionCommandSpacingRule,
   fractionRule,
   sqrtDigitRule,
@@ -72,7 +75,6 @@ const parserRules: ParserRule[] = [
   decorativeTextRule,
   cdotRule,
   divideRule,
-  relationRule,
   fenceLRule,
   brackRule,
   leftBraceRule,
