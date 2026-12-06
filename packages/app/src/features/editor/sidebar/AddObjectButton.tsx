@@ -30,6 +30,7 @@ const piecewise: Entry = {
       value: {
         type: "assignment",
         lhs: "f(x)",
+        // `#?` is MathLive's insert syntax; stored LaTeX needs \placeholder{}.
         rhs: CASES_TEMPLATE.replaceAll("#?", "\\placeholder{}"),
       },
     },

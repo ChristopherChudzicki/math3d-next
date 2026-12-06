@@ -76,6 +76,7 @@ test.describe("Typing relations and logic inserts their symbols", () => {
     // Shortcuts containing "or" still win when they're completed.
     ["norm", String.raw`\operatorname{norm}`],
     ["floor", String.raw`\operatorname{floor}`],
+    ["otherwise", String.raw`\text{otherwise}`],
   ];
   cases.forEach(([typed, expected]) => {
     test(typed, async ({ page, prepareScene }) => {
@@ -292,6 +293,8 @@ test("The virtual keyboard's ĵ and k̂ keys insert their unit vectors", async (
   );
 });
 
+const TEMPLATE = String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`;
+
 test("The virtual keyboard's relation and logic keys insert their commands", async ({
   page,
   prepareScene,
@@ -309,6 +312,7 @@ test("The virtual keyboard's relation and logic keys insert their commands", asy
   // One key of each kind: a LaTeX key, and a labelled key that inserts a word.
   await expectKeyInserts(String.raw`\le`, String.raw`\le`);
   await expectKeyInserts("and", String.raw`\operatorname{and}`);
+  await expectKeyInserts("cases", TEMPLATE);
 });
 
 test("The virtual keyboard's inverse hyperbolic keys insert their functions", async ({
@@ -332,8 +336,6 @@ test("The virtual keyboard's inverse hyperbolic keys insert their functions", as
   await expectKeyInserts("arctanh");
 });
 
-const TEMPLATE = String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`;
-
 test.describe("Entering a piecewise function", () => {
   test('typing "cases" inserts the template, caret in the first value', async ({
     page,
@@ -348,26 +350,6 @@ test.describe("Entering a piecewise function", () => {
       .toBe(
         String.raw`\begin{cases}x & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`,
       );
-  });
-
-  test('typing "pw" inserts the same template', async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await mf.pressSequentially("pw");
-    await expect.poll(() => mf.evaluate(getLatex)).toBe(TEMPLATE);
-  });
-
-  test('typing "otherwise" gives upright text', async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await mf.pressSequentially("otherwise");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(String.raw`\text{otherwise}`);
   });
 
   test("text in a math field is the size of the app's text", async ({
@@ -385,16 +367,6 @@ test.describe("Entering a piecewise function", () => {
       () => getComputedStyle(document.body).fontSize,
     );
     expect(textSize).toBe(bodySize);
-  });
-
-  test("the f(x) keyboard's cases key inserts the template", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    const layer = await showVirtualKeyboard(page, "f(x)");
-    await layer.getByLabel("cases", { exact: true }).click();
-    await expect(mf).toHaveJSProperty("value", TEMPLATE);
   });
 });
 
@@ -471,7 +443,7 @@ test.describe("Editing a piecewise function", () => {
       .toBe(String.raw`\begin{cases}\frac{1}{x} & 2b\end{cases}`);
   });
 
-  test("Tab from the last cell leaves the cases", async ({
+  test("Tab from the last cell leaves the cases, then the field", async ({
     page,
     prepareScene,
   }) => {
@@ -487,20 +459,6 @@ test.describe("Editing a piecewise function", () => {
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}+1`);
-  });
-
-  test("Tab past a cases moves focus to the next control", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await setLatexWithCaret(
-      mf,
-      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
-      "c",
-    );
-    await mf.press("Tab");
-    await mf.press("Tab");
     await mf.press("Tab");
     await expect(mf).not.toBeFocused();
     expect(
@@ -523,6 +481,64 @@ test.describe("Editing a piecewise function", () => {
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`\begin{cases}a & b1\\ c & \text{otherwise}\end{cases}`);
+  });
+
+  test("shift+Tab from the first cell leaves before the cases", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`x+\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "a",
+    );
+    await mf.press("Shift+Tab");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`x+1\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("Enter while typing a command only commits it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "a",
+    );
+    await mf.pressSequentially("\\alpha");
+    await mf.press("Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a\alpha & b\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("Tab while typing a command takes MathLive's suggestion", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "a",
+    );
+    await mf.pressSequentially("\\alph");
+    await mf.press("Tab");
+    await mf.press("Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a\alpha & b\\ c & \text{otherwise}\end{cases}`,
+      );
   });
 
   test("ctrl+Enter adds a piece below", async ({ page, prepareScene }) => {
@@ -595,6 +611,39 @@ test.describe("Editing a piecewise function", () => {
       .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}1`);
   });
 
+  test("Enter in a new template's empty first piece adds a piece", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("cases");
+    await mf.press("Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("ctrl+Enter in an empty piece adds a piece", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "b",
+    );
+    await mf.press("Enter");
+    await mf.press("Control+Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
   test("ctrl+Enter outside a cases does nothing", async ({
     page,
     prepareScene,
@@ -645,28 +694,6 @@ test.describe("The piece toolbar", () => {
     );
   });
 
-  test("adds and removes pieces, keeping the field focused", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await setLatexWithCaret(mf, TWO_ROWS, "a");
-    await button(page, "Add piece below").click();
-    await button(page, "Add piece below").click();
-    await expect(mf).toBeFocused();
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(
-        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
-      );
-    await button(page, "Remove piece").click();
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(
-        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
-      );
-  });
-
   test("adds a piece above the caret's", async ({ page, prepareScene }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
     await setLatexWithCaret(mf, TWO_ROWS, "a");
@@ -686,6 +713,13 @@ test.describe("The piece toolbar", () => {
     await setLatexWithCaret(mf, TWO_ROWS, "c");
     await expect(button(page, "Add piece below")).toBeDisabled();
     await expect(button(page, "Add piece above")).toBeEnabled();
+    // Any spelling the parser reads as "otherwise".
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{Otherwise}\end{cases}`,
+      "c",
+    );
+    await expect(button(page, "Add piece below")).toBeDisabled();
     // An empty last condition is "otherwise" too.
     await setLatexWithCaret(
       mf,

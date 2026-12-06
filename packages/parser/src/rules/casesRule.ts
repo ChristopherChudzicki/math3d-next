@@ -80,6 +80,24 @@ const LONE_EQUALS = /(?<![<>!=])=(?!=)/g;
 
 type CheckCell = (cell: string) => void;
 
+/** `text` without pasted LaTeX's `\quad` spacing and trailing punctuation. */
+const tidy = (text: string) =>
+  text
+    .replace(/\\q?quad(?![a-zA-Z])/g, " ")
+    .trim()
+    .replace(/[,.;]$/, "")
+    .trim();
+
+/**
+ * Whether a piece's condition, as LaTeX, means "otherwise": empty, or
+ * `otherwise` or `else` in any spelling OTHERWISE allows. Only the last piece
+ * may have one.
+ */
+const isOtherwiseCondition = (condition: string): boolean => {
+  const text = tidy(condition);
+  return text === "" || OTHERWISE.test(text);
+};
+
 /**
  * `cell` with its environments lowered, and the `\quad` spacing and trailing
  * punctuation of pasted LaTeX gone. Throws on a `\placeholder{}`.
@@ -88,11 +106,7 @@ const cleanCell = (cell: string, check: CheckCell | undefined): string => {
   // eslint-disable-next-line @typescript-eslint/no-use-before-define
   const lowered = lowerCases(cell, check);
   if (lowered.includes("\\placeholder{")) throw new Error("Fill this in.");
-  return lowered
-    .replace(/\\q?quad(?![a-zA-Z])/g, " ")
-    .trim()
-    .replace(/[,.;]$/, "")
-    .trim();
+  return tidy(lowered);
 };
 
 /**
@@ -119,7 +133,7 @@ const lowerRows = (rows: string[][], check: CheckCell | undefined): string => {
       const text = cleanCell(rawCondition, check)
         .replace(LEADING_WORD, "")
         .trim();
-      if (text === "" || OTHERWISE.test(text)) {
+      if (isOtherwiseCondition(text)) {
         if (i !== last) {
           throw new Error(
             text === ""
@@ -194,4 +208,4 @@ const casesRule: TextParserRule = {
 };
 
 export default casesRule;
-export { lowerCases };
+export { lowerCases, isOtherwiseCondition };

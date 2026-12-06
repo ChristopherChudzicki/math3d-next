@@ -118,7 +118,6 @@ export const inlineShortcuts = {
   not: "\\operatorname{not}",
   // piecewise
   cases: CASES_TEMPLATE,
-  pw: CASES_TEMPLATE,
   otherwise: "\\text{otherwise}",
 };
 

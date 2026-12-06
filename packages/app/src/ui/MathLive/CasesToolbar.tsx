@@ -50,21 +50,19 @@ const useCasesPosition = (mf: MathfieldElement) => {
       if (event.type === "blur") focused = false;
       sync();
     };
-    // Close before the keydown's default action, which a later render would
-    // be too late for. An open popup sits in the tab order right after the
-    // field, so Tab out of the field would land in it and then lose focus as
-    // it closes; an enclosing popover ignores Escape while a popover inside
-    // it, this one, is open. A plain Tab with the caret in a `cases` never
-    // runs its default (handleCasesKeydown moves the caret instead), so the
-    // popup stays.
+    // Close synchronously on Escape, and on a Tab that leaves the field: the
+    // open popup is next in tab order and would take the Tab, and an
+    // enclosing popover ignores Escape while this one is open. A Tab that
+    // stays in the field (between cells, or taking a `\command` suggestion)
+    // keeps it open.
     const onKeydown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" && event.key !== "Tab") return;
-      const movesCaret =
+      const staysInField =
         event.key === "Tab" &&
         !event.ctrlKey &&
         !event.metaKey &&
-        casesPosition(mf) !== null;
-      if (movesCaret) return;
+        (mf.mode === "latex" || casesPosition(mf) !== null);
+      if (staysInField) return;
       flushSync(() => setPosition(null));
     };
     const events = ["selection-change", "input", "focus", "blur"];

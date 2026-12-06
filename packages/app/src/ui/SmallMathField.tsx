@@ -8,9 +8,8 @@ import CasesToolbar, { pieceActions } from "./MathLive/CasesToolbar";
 
 /**
  * The context menu: the piece commands, shown only with the caret in a
- * `cases`. MathField reassigns an option whenever its value's identity
- * changes, and assigning macros re-parses the field, so each option value
- * stays stable: this is built once per field.
+ * `cases`. Built once per field: MathField reassigns an option whenever its
+ * identity changes.
  */
 const casesMenuItems = (mf: MathfieldElement): MathfieldElement["menuItems"] =>
   pieceActions.map((action) => ({
@@ -29,13 +28,18 @@ const SmallMathField: React.FC<
 > = (props) => {
   const [mf, setMf] = useState<MathfieldElement | null>(null);
   const { className, ref, ...others } = props;
+  // A read-only field is never edited, so it gets no piece commands.
+  const readOnly = !!props.options?.readOnly;
   const macros = useMemo(
     () => mf && { ...mf.macros, ...mfOptions.extraMacros },
     [mf],
   );
-  const menuItems = useMemo(() => mf && casesMenuItems(mf), [mf]);
+  const menuItems = useMemo(
+    () => mf && (readOnly ? [] : casesMenuItems(mf)),
+    [mf, readOnly],
+  );
   useEffect(() => {
-    if (!mf) return undefined;
+    if (!mf || readOnly) return undefined;
     const onKeydown = (event: KeyboardEvent) => handleCasesKeydown(mf, event);
     // MathLive leaves the caret where it was on a right-click, but the menu's
     // piece commands act at the caret: move it to the pointer first.
@@ -49,7 +53,7 @@ const SmallMathField: React.FC<
       mf.removeEventListener("keydown", onKeydown, { capture: true });
       mf.removeEventListener("contextmenu", onContextMenu, { capture: true });
     };
-  }, [mf]);
+  }, [mf, readOnly]);
   const options: MathfieldProps["options"] =
     macros && menuItems
       ? {
@@ -70,7 +74,7 @@ const SmallMathField: React.FC<
         ref={composedRef}
         className={classNames("small-math-field", className)}
       />
-      {mf && <CasesToolbar mf={mf} />}
+      {mf && !readOnly && <CasesToolbar mf={mf} />}
     </>
   );
 };

@@ -1,4 +1,5 @@
 import type { MathfieldElement } from "mathlive";
+import { isOtherwiseCondition } from "@math3d/parser";
 
 /*
  * MathLive's API can't say which environment or cell holds the caret, so this
@@ -16,7 +17,7 @@ type Environment = {
   name: string;
   /** The offset of its first atom; the offset before it is just before the environment. */
   start: number;
-  /** Its own offset, just after it. */
+  /** The environment's own offset; a caret there sits just after it. */
   end: number;
   /** The offset that starts each cell, in reading order. */
   cellStarts: number[];
@@ -95,10 +96,6 @@ const cellLatex = (mf: MathfieldElement, env: Environment, cell: number) => {
 const caretCell = (mf: MathfieldElement, env: Environment) =>
   env.cellStarts.findLastIndex((start) => start <= mf.position);
 
-/** "otherwise" or "else"; an empty condition on the last row means it too. */
-const isOtherwise = (latex: string) =>
-  /^(?:\\text\{\s*(?:otherwise|else)\s*\})?$/.test(latex.trim());
-
 /** A cell holding nothing but placeholders. */
 const isEmptyCell = (latex: string) =>
   latex.replace(/\\placeholder\{[^}]*\}/g, "").trim() === "";
@@ -123,7 +120,7 @@ const casesPosition = (mf: MathfieldElement): CasesPosition | null => {
     row,
     column: cell % columns,
     rows: env.rows,
-    otherwise: row === env.rows - 1 && isOtherwise(condition),
+    otherwise: row === env.rows - 1 && isOtherwiseCondition(condition),
   };
 };
 
@@ -162,14 +159,13 @@ const addPiece = (mf: MathfieldElement, where: "above" | "below") => {
   mf.executeCommand(above ? "addRowBefore" : "addRowAfter");
 };
 
-/** The caret's piece has an empty value and an empty condition. */
-const pieceIsEmpty = (mf: MathfieldElement) => {
+/** Whether every cell of the innermost `cases`'s `row` is empty. */
+const rowIsEmpty = (mf: MathfieldElement, row: number) => {
   const env = casesAtCaret(mf);
   if (!env) return false;
   const columns = Math.ceil(env.cellStarts.length / env.rows);
-  const first = Math.floor(caretCell(mf, env) / columns) * columns;
   return Array.from({ length: columns }, (_, i) =>
-    cellLatex(mf, env, first + i),
+    cellLatex(mf, env, row * columns + i),
   ).every(isEmptyCell);
 };
 
@@ -185,13 +181,15 @@ const isModEnter = (event: KeyboardEvent) =>
 
 /**
  * Tab and shift+Tab move between a `cases`'s cells, and from its last (or
- * first) cell to just past it. Enter and mod+Enter add a piece
- * (shift+alt+Enter above); Enter in an empty piece instead removes it and
- * puts the caret just past the `cases`, as Enter on an empty bullet ends a
- * list. Register it in the capture phase on the math-field, so it runs before
- * MathLive's own keyboard handling.
+ * first) cell to just past (or before) it. Enter and Ctrl/Cmd/Alt+Enter add a
+ * piece (shift+Alt+Enter above). Enter in an empty piece below a filled one,
+ * as the first Enter leaves it, instead removes it and puts the caret just
+ * past the `cases`, as Enter twice ends a list. While a `\command` is being
+ * typed, every key is MathLive's. Register it in the capture phase on the
+ * math-field, so it runs before MathLive's own keyboard handling.
  */
 const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
+  if (mf.mode === "latex") return;
   const consume = () => {
     event.preventDefault();
     event.stopPropagation();
@@ -211,7 +209,8 @@ const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
   if (event.key === "Enter" && !event.shiftKey) {
     const position = casesPosition(mf);
     if (!position) return;
-    if (position.rows > 1 && pieceIsEmpty(mf)) {
+    const { row } = position;
+    if (row > 0 && rowIsEmpty(mf, row) && !rowIsEmpty(mf, row - 1)) {
       removePiece(mf);
       leaveCases(mf, 1);
     } else {
