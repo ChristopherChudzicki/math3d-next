@@ -164,12 +164,20 @@ const slice = createSlice({
         state.nextItemId = maxId > 0 ? maxId + 1 : 1;
       },
     },
-    addNewItem: (state, action: PayloadAction<{ type: MathItemType }>) => {
+    addNewItem: (
+      state,
+      action: PayloadAction<{
+        type: MathItemType;
+        /** Overrides the type's default properties. */
+        properties?: Record<string, unknown>;
+      }>,
+    ) => {
       const id = `${state.nextItemId}`;
       state.nextItemId += 1;
       invariant(state.items[id] === undefined, "id should be unique");
       const { type } = action.payload;
       const item = mathItemConfigs[type].make(id);
+      Object.assign(item.properties, action.payload.properties);
       state.items[id] = item;
       state.activeTabId = MAIN_FOLDER;
 
