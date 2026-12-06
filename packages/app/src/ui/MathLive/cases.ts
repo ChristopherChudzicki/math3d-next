@@ -96,10 +96,6 @@ const cellLatex = (mf: MathfieldElement, env: Environment, cell: number) => {
 const caretCell = (mf: MathfieldElement, env: Environment) =>
   env.cellStarts.findLastIndex((start) => start <= mf.position);
 
-/** A cell holding nothing but placeholders. */
-const isEmptyCell = (latex: string) =>
-  latex.replace(/\\placeholder\{[^}]*\}/g, "").trim() === "";
-
 type CasesPosition = {
   row: number;
   column: number;
@@ -159,16 +155,6 @@ const addPiece = (mf: MathfieldElement, where: "above" | "below") => {
   mf.executeCommand(above ? "addRowBefore" : "addRowAfter");
 };
 
-/** Whether every cell of the innermost `cases`'s `row` is empty. */
-const rowIsEmpty = (mf: MathfieldElement, row: number) => {
-  const env = casesAtCaret(mf);
-  if (!env) return false;
-  const columns = Math.ceil(env.cellStarts.length / env.rows);
-  return Array.from({ length: columns }, (_, i) =>
-    cellLatex(mf, env, row * columns + i),
-  ).every(isEmptyCell);
-};
-
 /** Removes the caret's piece, unless it is the only one. */
 const removePiece = (mf: MathfieldElement) => {
   const position = casesPosition(mf);
@@ -182,8 +168,7 @@ const isModEnter = (event: KeyboardEvent) =>
 /**
  * Tab and shift+Tab move between a `cases`'s cells, and out of it from the
  * last or first. Enter and Ctrl/Cmd/Alt+Enter add a piece (shift+Alt+Enter
- * above); Enter in an empty piece below a filled one removes it and leaves the
- * `cases`. While a `\command` is typed, keys are MathLive's. Register it in
+ * above). While a `\command` is typed, keys are MathLive's. Register it in
  * the capture phase, so it runs before MathLive's keyboard handling.
  */
 const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
@@ -205,15 +190,8 @@ const handleCasesKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
     return;
   }
   if (event.key === "Enter" && !event.shiftKey) {
-    const position = casesPosition(mf);
-    if (!position) return;
-    const { row } = position;
-    if (row > 0 && rowIsEmpty(mf, row) && !rowIsEmpty(mf, row - 1)) {
-      removePiece(mf);
-      leaveCases(mf, 1);
-    } else {
-      addPiece(mf, "below");
-    }
+    if (!casesPosition(mf)) return;
+    addPiece(mf, "below");
     consume();
   }
 };

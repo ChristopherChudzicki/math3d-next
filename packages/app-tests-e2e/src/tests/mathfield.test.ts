@@ -593,7 +593,7 @@ test.describe("Editing a piecewise function", () => {
       );
   });
 
-  test("Enter in an empty piece removes it and leaves the cases", async ({
+  test("Enter in an empty piece adds another", async ({
     page,
     prepareScene,
   }) => {
@@ -605,38 +605,6 @@ test.describe("Editing a piecewise function", () => {
     );
     await mf.press("Enter");
     await mf.press("Enter");
-    await mf.pressSequentially("1");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}1`);
-  });
-
-  test("Enter in a new template's empty first piece adds a piece", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await mf.pressSequentially("cases");
-    await mf.press("Enter");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(
-        String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`,
-      );
-  });
-
-  test("ctrl+Enter in an empty piece adds a piece", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await setLatexWithCaret(
-      mf,
-      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
-      "b",
-    );
-    await mf.press("Enter");
-    await mf.press("Control+Enter");
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(
