@@ -14,20 +14,20 @@ import * as styles from "./CasesToolbar.module.css";
 /** The piece commands, and when each applies. */
 const pieceActions = [
   {
-    label: "+ piece above",
+    label: "+ above",
     name: "Add piece above",
     run: (mf: MathfieldElement) => addPiece(mf, "above"),
     enabled: () => true,
   },
   {
-    label: "+ piece below",
+    label: "+ below",
     name: "Add piece below",
     run: (mf: MathfieldElement) => addPiece(mf, "below"),
     // Below "otherwise" would never be reached.
     enabled: (position: CasesPosition) => !position.otherwise,
   },
   {
-    label: "− remove piece",
+    label: "− remove",
     name: "Remove piece",
     run: removePiece,
     enabled: (position: CasesPosition) => position.rows > 1,
