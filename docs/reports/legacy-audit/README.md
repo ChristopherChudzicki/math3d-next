@@ -76,7 +76,7 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
   - Size in pass 2 (prod snapshot pulled 2026-10-22): 55 items in 36 scenes that use one go from an error to drawn. 54 are Explicit Surfaces that are a bare comparison, such as `y\ge0` or `x^2+3y^2\le18`, and draw a plateau of 0 and 1 rather than the region their authors likely meant. 1 Parametric Curve uses one as a factor, `(r\le1)\cdot r`, and draws as intended. No calculated-visibility condition changes.
   - Pass 3 will show these drawn in math3d-next and missing in math3d-react. Accept them.
 - **A sample that throws is a gap** (owner decision 2026-12-06).
-  - A curve, surface or vector field has no value at an input where its expression throws, and draws everywhere else (`toSafeFunction`, `packages/validators/src/validators.ts`). It is an error only when it throws at every input the output check tries.
+  - An item's function (a curve, surface, vector field, domain bound or color) has no value at an input where its expression throws, and draws everywhere else (`toSafeFunction`, `packages/validators/src/validators.ts`). It is an error only when it throws at every input the output check tries.
   - Size in the same pass 2: 3 items (1 Implicit Surface, 2 Parametric Surfaces) go from an error to drawn, and 303 fields keep a value whose fingerprint points that threw are now NaN. No field goes from a value to an error.
 
 ## Manual checks
