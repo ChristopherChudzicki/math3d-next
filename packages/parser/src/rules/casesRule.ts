@@ -1,4 +1,5 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
+import { endsInName } from "./util";
 
 /** A problem with one cell of a `cases` environment, counted from 1. */
 class PieceError extends Error {
@@ -162,21 +163,6 @@ const findEnd = (text: string, start: number) => {
   return null;
 };
 
-// Commands that stand for a name: Greek letters, and the unit vectors the
-// on-screen keyboard inserts.
-const NAME_COMMANDS =
-  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|uniti|unitj|unitk|unitx|unity|unitz";
-
-/**
- * Text ending in a name: a letter that doesn't end a command, a subscript
- * (MathLive braces a multi-letter one as `_{\operatorname{max}}`), or one of
- * NAME_COMMANDS. The lowered conditional starts with `(`, so a name right
- * before it would read as a call, `x(…)`.
- */
-const ENDS_IN_NAME = new RegExp(
-  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_\{(?:[^{}]|\{[^{}]*\})*\}|_[a-zA-Z0-9]|\\(?:${NAME_COMMANDS}))\s*$`,
-);
-
 /**
  * `text` with each `cases`, `dcases` or `rcases` environment, or pasted
  * braced array, lowered to a nested conditional, outermost first, so that an
@@ -193,12 +179,8 @@ const lowerCases = (text: string, check?: CheckCell): string => {
     const start = begin.index ?? 0;
     const end = findEnd(rest, start);
     if (!end) break;
-    // Only `rest` can end in a name: `lowered` ends in `)`. No plausible name
-    // is 64 characters long, and testing all of a long text against
-    // ENDS_IN_NAME's `$` is quadratic.
-    const times = ENDS_IN_NAME.test(rest.slice(Math.max(0, start - 64), start))
-      ? " \\cdot "
-      : "";
+    // Only `rest` can end in a name: `lowered` ends in `)`.
+    const times = endsInName(rest, start) ? " \\cdot " : "";
     const body = rest.slice(start + begin[0].length, end.body);
     lowered += rest.slice(0, start) + times + lowerRows(splitRows(body), check);
     rest = rest.slice(end.after);
