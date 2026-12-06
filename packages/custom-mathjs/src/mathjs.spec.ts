@@ -186,10 +186,6 @@ describe("comparisons and logic", () => {
     expect(math.evaluate("1 != 1")).toBe(false);
   });
 
-  test("xor", () => {
-    expect(math.evaluate("true xor false")).toBe(true);
-  });
-
   test("and/or skip their second side when the first decides", () => {
     // Evaluating `undefinedName` would throw "Undefined symbol".
     expect(math.evaluate("false and undefinedName")).toBe(false);

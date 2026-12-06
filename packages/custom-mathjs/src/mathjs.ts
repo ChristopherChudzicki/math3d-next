@@ -62,7 +62,6 @@ import {
   orDependencies,
   andDependencies,
   notDependencies,
-  xorDependencies,
   unequalDependencies,
   // constants
   piDependencies,
@@ -192,7 +191,6 @@ const operators = {
   orDependencies,
   andDependencies,
   notDependencies,
-  xorDependencies,
   unequalDependencies,
 };
 
