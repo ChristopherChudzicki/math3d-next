@@ -7,8 +7,7 @@ body {
   margin: 0;
   color: rgba(0, 0, 0, 0.85);
   font-size: 14px;
-  font-family: Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: var(--font-family-sans);
   font-variant: tabular-nums;
   line-height: 1.5715;
   background-color: var(--color-secondary-lightest);
@@ -43,6 +42,8 @@ textarea {
 
 body,
 html {
+  --font-family-sans: Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-family-monospace: "roboto mono", monospace;
 
   --color-secondary-lightest: rgb(250, 250, 250);
@@ -91,6 +92,8 @@ html {
 math-field {
   border-radius: 0;
   font-size: 1.25rem;
+  /* MathLive's font for \text{}. */
+  --text-font-family: var(--font-family-sans);
   color: var(--color-text-primary);
 }
 math-field::part(menu-toggle),

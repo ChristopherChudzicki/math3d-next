@@ -1,0 +1,120 @@
+import React, { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import type { MathfieldElement } from "mathlive";
+import Button from "@/ui/Button";
+import { Popover } from "@/ui/Popover";
+import {
+  addPiece,
+  casesPosition,
+  removePiece,
+  type CasesPosition,
+} from "./cases";
+import * as styles from "./CasesToolbar.module.css";
+
+/** The piece commands, and when each applies. */
+const pieceActions = [
+  {
+    label: "+ above",
+    name: "Add piece above",
+    run: (mf: MathfieldElement) => addPiece(mf, "above"),
+    enabled: () => true,
+  },
+  {
+    label: "+ below",
+    name: "Add piece below",
+    run: (mf: MathfieldElement) => addPiece(mf, "below"),
+    // Below "otherwise" would never be reached.
+    enabled: (position: CasesPosition) => !position.otherwise,
+  },
+  {
+    label: "− remove",
+    name: "Remove piece",
+    run: removePiece,
+    enabled: (position: CasesPosition) => position.rows > 1,
+  },
+] as const;
+
+/**
+ * Where the caret is in a `cases` while `mf` has focus. The state lives here,
+ * not in the field's component: MathLive dispatches `input` a tick after it
+ * changes the field, and MathField writes its `value` prop back whenever it
+ * renders, so rendering it in between would undo the change.
+ */
+const useCasesPosition = (mf: MathfieldElement) => {
+  const [position, setPosition] = useState<CasesPosition | null>(null);
+  useEffect(() => {
+    let focused = false;
+    const sync = () => setPosition(focused ? casesPosition(mf) : null);
+    const update = (event: Event) => {
+      if (event.type === "focus") focused = true;
+      if (event.type === "blur") focused = false;
+      sync();
+    };
+    // Close before the keydown's default action, which a later render would
+    // be too late for. An open popup sits in the tab order right after the
+    // field, so Tab out of the field would land in it and then lose focus as
+    // it closes; an enclosing popover ignores Escape while a popover inside
+    // it, this one, is open. A plain Tab with the caret in a `cases` never
+    // runs its default (handleCasesKeydown moves the caret instead), so the
+    // popup stays.
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" && event.key !== "Tab") return;
+      const movesCaret =
+        event.key === "Tab" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        casesPosition(mf) !== null;
+      if (movesCaret) return;
+      flushSync(() => setPosition(null));
+    };
+    const events = ["selection-change", "input", "focus", "blur"];
+    events.forEach((name) => mf.addEventListener(name, update));
+    mf.addEventListener("keydown", onKeydown, { capture: true });
+    return () => {
+      events.forEach((name) => mf.removeEventListener(name, update));
+      mf.removeEventListener("keydown", onKeydown, { capture: true });
+    };
+  }, [mf]);
+  return position;
+};
+
+/**
+ * Buttons above a math field to add and remove pieces of the `cases` holding
+ * the caret. They never take focus, so the caret stays where it was.
+ */
+const CasesToolbar: React.FC<{ mf: MathfieldElement }> = ({ mf }) => {
+  const position = useCasesPosition(mf);
+  return (
+    <Popover.Root open={!!position}>
+      <Popover.Popup
+        aria-label="Pieces"
+        anchor={mf}
+        side="top"
+        align="end"
+        initialFocus={false}
+        finalFocus={false}
+      >
+        <div role="toolbar" aria-label="Pieces" className={styles.toolbar}>
+          {pieceActions.map((action) => (
+            <Button
+              key={action.name}
+              size="sm"
+              variant="ghost"
+              className={styles.button}
+              aria-label={action.name}
+              disabled={!position || !action.enabled(position)}
+              // Keeps focus, and so the caret, in the math field.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => action.run(mf)}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      </Popover.Popup>
+    </Popover.Root>
+  );
+};
+
+export default CasesToolbar;
+export { pieceActions };

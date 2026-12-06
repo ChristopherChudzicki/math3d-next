@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { MathfieldElement } from "mathlive";
 import { test, type Fixtures } from "@/fixtures/users";
 import { expect } from "@playwright/test";
@@ -231,6 +231,31 @@ test("Escape in a settings popover's math field closes the popover", async ({
   await expect(moreSettings.root).toBeHidden();
 });
 
+test("Escape in a settings popover's cases field closes the popover", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  scene.folder().point({}, "the_point");
+  const key = await prepareScene(scene.json());
+  await page.goto(`/${key}`);
+  const app = new AppPage(page);
+  const item = await app.getUniqueItemSettings({ id: "the_point" });
+  const moreSettings = item.moreSettings();
+  await moreSettings.opener().click();
+  const zBias = getByFieldLabel(moreSettings.root, "Z-Bias", { exact: true });
+  await zBias.click();
+  await zBias.pressSequentially("cases");
+  // The piece toolbar is open too; Escape still closes the settings.
+  await expect(
+    page.getByRole("button", { name: "Add piece below" }),
+  ).toBeVisible();
+
+  await page.keyboard.press("Escape");
+
+  await expect(moreSettings.root).toBeHidden();
+});
+
 /** The virtual keyboard's visible layer: "123" unless `switchTo` names another. */
 const showVirtualKeyboard = async (page: Page, switchTo?: "f(x)") => {
   await page.getByRole("button", { name: "Enable math keyboard" }).click();
@@ -305,4 +330,443 @@ test("The virtual keyboard's inverse hyperbolic keys insert their functions", as
   await expectKeyInserts("arcsinh");
   await expectKeyInserts("arccosh");
   await expectKeyInserts("arctanh");
+});
+
+const TEMPLATE = String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`;
+
+test.describe("Entering a piecewise function", () => {
+  test('typing "cases" inserts the template, caret in the first value', async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("cases");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(TEMPLATE);
+    await mf.pressSequentially("x");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}x & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test('typing "pw" inserts the same template', async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("pw");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(TEMPLATE);
+  });
+
+  test('typing "otherwise" gives upright text', async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("otherwise");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\text{otherwise}`);
+  });
+
+  test("text in a math field is the size of the app's text", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("otherwise");
+    const textSize = await mf.evaluate((e) => {
+      const text = e.shadowRoot?.querySelector(".ML__text");
+      if (!text) throw new Error("No text atom");
+      return getComputedStyle(text).fontSize;
+    });
+    const bodySize = await page.evaluate(
+      () => getComputedStyle(document.body).fontSize,
+    );
+    expect(textSize).toBe(bodySize);
+  });
+
+  test("the f(x) keyboard's cases key inserts the template", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const layer = await showVirtualKeyboard(page, "f(x)");
+    await layer.getByLabel("cases", { exact: true }).click();
+    await expect(mf).toHaveJSProperty("value", TEMPLATE);
+  });
+});
+
+/**
+ * Sets the field's LaTeX and puts the caret just after the first atom whose
+ * LaTeX is `after`.
+ */
+const setLatexWithCaret = async (mf: Locator, latex: string, after: string) => {
+  await mf.evaluate(
+    (e, [value, atom]) => {
+      const field = e as MathfieldElement;
+      field.value = value;
+      // The app's field is controlled; tell it about the new value.
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      const offsets = Array.from({ length: field.lastOffset + 1 }, (_, i) => i);
+      const offset = offsets.find(
+        (o) => field.getElementInfo(o)?.latex === atom,
+      );
+      if (offset === undefined) throw new Error(`No atom ${atom}`);
+      field.position = offset;
+    },
+    [latex, after],
+  );
+};
+
+/** Right-clicks the first atom whose LaTeX is `atom`. */
+const rightClickAtom = async (page: Page, mf: Locator, atom: string) => {
+  const center = await mf.evaluate((e, latex) => {
+    const field = e as MathfieldElement;
+    const offsets = Array.from({ length: field.lastOffset + 1 }, (_, i) => i);
+    const offset = offsets.find(
+      (o) => field.getElementInfo(o)?.latex === latex,
+    );
+    const box =
+      offset === undefined ? undefined : field.getElementInfo(offset)?.bounds;
+    if (!box) throw new Error(`No atom ${latex}`);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }, atom);
+  await page.mouse.click(center.x, center.y, { button: "right" });
+};
+
+test.describe("Editing a piecewise function", () => {
+  test("Tab moves to the start of a filled next cell", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "b",
+    );
+    await mf.press("Tab");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}a & b\\ 1c & \text{otherwise}\end{cases}`);
+  });
+
+  test("Tab from inside a fraction goes to the condition", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}\frac{1}{x} & b\end{cases}`,
+      "1",
+    );
+    await mf.press("Tab");
+    await mf.pressSequentially("2");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}\frac{1}{x} & 2b\end{cases}`);
+  });
+
+  test("Tab from the last cell leaves the cases", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "c",
+    );
+    await mf.press("Tab");
+    await mf.press("Tab");
+    await mf.pressSequentially("+1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}+1`);
+  });
+
+  test("Tab past a cases moves focus to the next control", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "c",
+    );
+    await mf.press("Tab");
+    await mf.press("Tab");
+    await mf.press("Tab");
+    await expect(mf).not.toBeFocused();
+    expect(
+      await page.evaluate(() => document.activeElement !== document.body),
+    ).toBe(true);
+  });
+
+  test("shift+Tab moves to the end of the previous cell", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "c",
+    );
+    await mf.press("Shift+Tab");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}a & b1\\ c & \text{otherwise}\end{cases}`);
+  });
+
+  test("ctrl+Enter adds a piece below", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "a",
+    );
+    await mf.press("Control+Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test('ctrl+Enter on the "otherwise" row adds a piece above it', async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "c",
+    );
+    await mf.press("Control+Enter");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("Enter adds a piece below, caret in its value", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "b",
+    );
+    await mf.press("Enter");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ 1 & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("Enter in an empty piece removes it and leaves the cases", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
+      "b",
+    );
+    await mf.press("Enter");
+    await mf.press("Enter");
+    await mf.pressSequentially("1");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}1`);
+  });
+
+  test("ctrl+Enter outside a cases does nothing", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("x+1");
+    await mf.press("Control+Enter");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("x+1");
+  });
+});
+
+test.describe("The piece toolbar", () => {
+  const TWO_ROWS = String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`;
+  const button = (page: Page, name: string) =>
+    page.getByRole("button", { name, exact: true });
+
+  test("shows only while the caret is in a cases", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("cases");
+    await expect(page.getByRole("dialog", { name: "Pieces" })).toBeVisible();
+    await mf.evaluate((e) =>
+      (e as MathfieldElement).executeCommand("moveToMathfieldEnd"),
+    );
+    await expect(button(page, "Add piece below")).toBeHidden();
+  });
+
+  test("stays open on Tab between cells", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "a");
+    const popup = page.getByRole("dialog", { name: "Pieces" });
+    await expect(popup).toBeVisible();
+    // Base UI marks a closing popup with data-closed. A closed popup can
+    // remount as a new element, so the mark goes on the body.
+    await popup.evaluate((e) => {
+      new MutationObserver(() => {
+        if (e.hasAttribute("data-closed"))
+          document.body.dataset.toolbarClosed = "";
+      }).observe(e, { attributeFilter: ["data-closed"] });
+    });
+    await mf.press("Tab");
+    await mf.press("Tab");
+    await expect(popup).toBeVisible();
+    await expect(page.locator("body")).not.toHaveAttribute(
+      "data-toolbar-closed",
+    );
+  });
+
+  test("adds and removes pieces, keeping the field focused", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "a");
+    await button(page, "Add piece below").click();
+    await button(page, "Add piece below").click();
+    await expect(mf).toBeFocused();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+    await button(page, "Remove piece").click();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}a & b\\ \placeholder{} & \placeholder{}\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("adds a piece above the caret's", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "a");
+    await button(page, "Add piece above").click();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ a & b\\ c & \text{otherwise}\end{cases}`,
+      );
+  });
+
+  test("can't add below otherwise or remove the last piece", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(mf, TWO_ROWS, "c");
+    await expect(button(page, "Add piece below")).toBeDisabled();
+    await expect(button(page, "Add piece above")).toBeEnabled();
+    // An empty last condition is "otherwise" too.
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ c & \end{cases}`,
+      "c",
+    );
+    await expect(button(page, "Add piece below")).toBeDisabled();
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}x & x>0\end{cases}`,
+      "x",
+    );
+    await expect(button(page, "Remove piece")).toBeDisabled();
+  });
+
+  test("acts on the innermost cases", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}\begin{cases}1 & y>0\end{cases} & x>0\end{cases}`,
+      "1",
+    );
+    await button(page, "Add piece below").click();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(
+        String.raw`\begin{cases}\begin{cases}1 & y>0\\ \placeholder{} & \placeholder{}\end{cases} & x>0\end{cases}`,
+      );
+  });
+
+  test("hides when focus moves to another field", async ({
+    page,
+    prepareScene,
+  }) => {
+    const scene = new SceneBuilder();
+    scene.folder().variable({
+      description: "Piecewise",
+      value: { type: "assignment", lhs: "f(x)", rhs: TWO_ROWS },
+    });
+    const key = await prepareScene(scene.json());
+    await page.goto(`/${key}`);
+    const item = await new AppPage(page).getUniqueItemSettings({
+      description: "Piecewise",
+    });
+    const rhs = item.field("Value (right-hand side)");
+    await rhs.click();
+    await setLatexWithCaret(rhs, TWO_ROWS, "a");
+    await expect(button(page, "Add piece below")).toBeVisible();
+    await item.field("Value (left-hand side)").click();
+    await expect(button(page, "Add piece below")).toBeHidden();
+  });
+
+  test("right-click offers the piece commands only inside a cases", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("x+1");
+    await mf.click({ button: "right" });
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+    await setLatexWithCaret(mf, TWO_ROWS, "a");
+    await rightClickAtom(page, mf, "b");
+    await expect(
+      page.getByRole("menuitem", { name: "Add piece below" }),
+    ).toBeVisible();
+  });
+
+  test("right-click acts on the piece under the pointer", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await setLatexWithCaret(
+      mf,
+      String.raw`\begin{cases}a & b\\ d & e\\ c & \text{otherwise}\end{cases}`,
+      "a",
+    );
+    await rightClickAtom(page, mf, "d");
+    await page.getByRole("menuitem", { name: "Remove piece" }).click();
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`);
+  });
 });
