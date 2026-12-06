@@ -477,10 +477,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workers-types@npm:^5.20261019.1":
-  version: 5.20261022.1
-  resolution: "@cloudflare/workers-types@npm:5.20261022.1"
-  checksum: 10/0dcc1c74a380b7d4abd436ccc45a80a8076cb551e0a7d514b68bded6fa8bc13a6f72f8daea49f79ab6d2fa208e5e51019aaa9d2ae5f1710edcf6d63587ecd8bb
+"@cloudflare/workers-types@npm:^5.20261203.1":
+  version: 5.20261203.1
+  resolution: "@cloudflare/workers-types@npm:5.20261203.1"
+  checksum: 10/d2a83cc1a7ac3983facae39561697ca2dfcd78f07174a1fbca0fc092e72662bb49eed2a82b8ca2e093c5495e736746c4be8cb07fdb8d2299ee2e6839ec68b022
   languageName: node
   linkType: hard
 
@@ -4377,7 +4377,7 @@ __metadata:
   dependencies:
     "@base-ui/react": "npm:^1.9.0"
     "@cloudflare/vitest-plugin": "npm:^1.10.2"
-    "@cloudflare/workers-types": "npm:^5.20261019.1"
+    "@cloudflare/workers-types": "npm:^5.20261203.1"
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
@@ -9968,7 +9968,7 @@ __metadata:
   dependencies:
     "@cloudflare/puppeteer": "npm:^1.4.0"
     "@cloudflare/vitest-plugin": "npm:^1.10.2"
-    "@cloudflare/workers-types": "npm:^5.20261019.1"
+    "@cloudflare/workers-types": "npm:^5.20261203.1"
     "@math3d/eslint-config": "workspace:^"
     "@math3d/tsconfig": "workspace:*"
     eslint: "npm:^8.57.1"
