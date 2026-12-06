@@ -70,9 +70,9 @@ test.describe("Typing relations and logic inserts their symbols", () => {
     ["x<=0", String.raw`x\le0`],
     ["x>=0", String.raw`x\ge0`],
     ["x!=0", String.raw`x\ne0`],
-    ["x>0 and y<1", String.raw`x>0\land y<1`],
-    ["x>yory<1", String.raw`x>y\lor y<1`],
-    ["not x", String.raw`\neg x`],
+    ["x>0 and y<1", String.raw`x>0\operatorname{\mathrm{and}}y<1`],
+    ["x>yory<1", String.raw`x>y\operatorname{\mathrm{or}}y<1`],
+    ["not x", String.raw`\operatorname{\mathrm{not}}x`],
     // Shortcuts containing "or" still win when they're completed.
     ["norm", String.raw`\operatorname{norm}`],
     ["floor", String.raw`\operatorname{floor}`],
@@ -83,6 +83,20 @@ test.describe("Typing relations and logic inserts their symbols", () => {
       await mf.pressSequentially(typed);
       await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
     });
+  });
+
+  test("undo turns a shortcut back into letters", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("color");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`col\operatorname{\mathrm{or}}`);
+    // What Cmd+Z or Ctrl+Z does; MathLive binds one or the other by platform.
+    await mf.evaluate((e) => (e as MathfieldElement).executeCommand("undo"));
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("color");
   });
 });
 

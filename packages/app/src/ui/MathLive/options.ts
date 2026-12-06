@@ -106,14 +106,15 @@ export const inlineShortcuts = {
   // operators
   "*": " \\cdot",
   // relations and logic. MathLive re-matches a longer shortcut when it
-  // completes, so `norm` and `floor` still win over `or`. A multi-letter name
-  // that isn't a shortcut is split, as `pi` splits `spin`.
+  // completes, so `norm` and `floor` still win over `or`. Any other name
+  // containing `and`, `or` or `not` is split, as `cos` splits `cost`; undo
+  // turns the shortcut back into letters.
   "<=": "\\le",
   ">=": "\\ge",
   "!=": "\\ne",
-  and: "\\land",
-  or: "\\lor",
-  not: "\\neg",
+  and: "\\operatorname{and}",
+  or: "\\operatorname{or}",
+  not: "\\operatorname{not}",
 };
 
 export const extraMacros = {

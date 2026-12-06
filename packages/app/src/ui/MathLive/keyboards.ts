@@ -142,13 +142,15 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
     rows: [
       [
         { latex: "<" },
-        { latex: "\\le" },
         { latex: ">" },
+        "[separator-5]",
+        { latex: "\\le" },
         { latex: "\\ge" },
         { latex: "\\ne" },
         "[separator-5]",
-        { label: "and", insert: "\\land", class: "small" },
-        { label: "or", insert: "\\lor", class: "small" },
+        { label: "and", insert: "\\operatorname{and}", class: "small" },
+        { label: "or", insert: "\\operatorname{or}", class: "small" },
+        { label: "not", insert: "\\operatorname{not}", class: "small" },
       ],
       [
         { latex: "e^{#0}" },
