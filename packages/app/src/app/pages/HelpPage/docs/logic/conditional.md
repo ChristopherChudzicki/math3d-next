@@ -7,7 +7,7 @@ tags:
   - logic
 ---
 
-Only the chosen value is computed, so \(x == 0\ ?\ 1 : \frac{\sin x}{x}\) is defined at \(x = 0\).
+A conditional can fill a hole: \(x == 0\ ?\ 1 : \frac{\sin x}{x}\) is 1 at \(x = 0\). Only the chosen value is computed.
 
 Conditionals nest: \(x < 0\ ?\ -x : x < 1\ ?\ x^2 : 1\).
 
