@@ -287,6 +287,10 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     such slices whole and crossings thin, but widens it wherever a mesh
     curves strongly anywhere, as deep as `SAME_MARK_ZONE` where three items
     meet.
+  - Flooring a front-layer fragment's color weight at its own 1 - alpha would
+    composite two layers inside a zone as an over-composite does, but only
+    when their opacities match: a 0.75 layer shows through a nearly opaque
+    one in front of it.
   - The depths are the ones before `zBias` and `zIndex`, which move occlusion
     and not the blend.
 - **`blend`**: the weighted blend alone, in one draw. Layers average by a
@@ -317,6 +321,10 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   - A blended 32-bit float attachment would do the same where the device has
     `float32-blendable` (WebGPU) or `EXT_float_blend` (WebGL2), but needs a
     fallback elsewhere; a depth buffer needs neither.
+  - A half-float record of depth relative to the view, linear or
+    logarithmic, is precise enough only in a range around the camera's
+    target: layers outside it average, which shows in views zoomed far in
+    and in layers close to the camera.
 - **The OIT pass is ours**: three's addon
   (`three/addons/tsl/display/OITPassNode`) has no exact front layer, and on
   WebGL2 it doesn't antialias:
