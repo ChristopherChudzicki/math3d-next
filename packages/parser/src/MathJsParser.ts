@@ -121,8 +121,14 @@ class MathJsParser implements IMathJsParser {
       return math.parse(preprocessed);
     } catch (err) {
       // The lowered conditional's syntax error points into text the user
-      // never wrote; name the piece instead.
-      lowerCases(text, (cell) => math.parse(this.preprocess(cell)));
+      // never wrote. Each cell is parsed alone, for mathjs's message about
+      // it, then in parentheses, as the conditional has it; the first that
+      // fails throws naming its piece. If every cell parses, the error lies
+      // outside the cases, and mathjs's own stands.
+      lowerCases(text, (cell) => {
+        math.parse(this.preprocess(cell));
+        math.parse(this.preprocess(`(${cell})`));
+      });
       throw err;
     }
   };

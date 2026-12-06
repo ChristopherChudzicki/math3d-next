@@ -1021,6 +1021,7 @@ describe("cases", () => {
       2,
     ],
     [`2${ONE_TWO("cases", "x<0")}+1`, { x: 1 }, 5],
+    [`${ONE_TWO("cases", "x<0")}+${ONE_TWO("cases", "x<0")}`, { x: 1 }, 4],
     // A name before the brace multiplies; a function command still applies.
     [`x${ONE_TWO("cases", "x<0")}`, { x: 3 }, 6],
     [`a_1${ONE_TWO("cases", "x<0")}`, { a_1: 3, x: 1 }, 6],
@@ -1046,6 +1047,7 @@ describe("cases", () => {
   test.each([
     String.raw`\left\{\begin{array}{ll}1, & x<0 \\[4pt] 2, & \text{otherwise}.\end{array}\right.`,
     String.raw`\begin{cases}1, & \quad x<0\\ 2. & \text{otherwise}\end{cases}`,
+    String.raw`\begin{cases}1 & x<0;\\ 2 & \text{otherwise}\end{cases}`,
     String.raw`\left\lbrace\begin{array}{ll}1 & x<0\\ 2 & \text{otherwise}\end{array}\right.`,
   ])("pasted %s reads as cases", (latex) => {
     expect(evaluate(latex, { x: -1 })).toBe(1);
@@ -1117,6 +1119,11 @@ describe("cases", () => {
     [
       String.raw`\begin{cases}1 & x<0\\ \begin{cases}1 & y<\\ 2 & \text{otherwise}\end{cases} & \text{otherwise}\end{cases}`,
       /^Piece 2, value: piece 1, condition: /,
+    ],
+    // Parses alone, as two statements, but not inside the conditional.
+    [
+      String.raw`\begin{cases}1 & x<0;y<1\\ 2 & \text{otherwise}\end{cases}`,
+      /^Piece 1, condition: /,
     ],
   ])("a syntax error in %s names its piece", (latex, message) => {
     expect(() => parser.parse(latex)).toThrow(message);

@@ -69,8 +69,8 @@ const splitRows = (body: string): string[][] => {
   return rows;
 };
 
-// Pasted LaTeX writes these words in any of the three text commands, and may
-// capitalize them or end them with punctuation.
+// Pasted LaTeX may write these in `\text`, `\textrm` or `\mbox`, capitalized
+// or with trailing punctuation.
 const OTHERWISE =
   /^\\(?:text|textrm|mbox)\{\s*(?:otherwise|else)\s*[,.;]?\s*\}$/i;
 const LEADING_WORD = /^\\(?:text|textrm|mbox)\{\s*(?:if|for)\s*\}/i;
@@ -79,16 +79,18 @@ const LONE_EQUALS = /(?<![<>!=])=(?!=)/g;
 
 type CheckCell = (cell: string) => void;
 
-/** `cell` with its environments lowered, and pasted spacing and punctuation gone. */
+/**
+ * `cell` with its environments lowered, and the `\quad` spacing and trailing
+ * punctuation of pasted LaTeX gone. Throws on a `\placeholder{}`.
+ */
 const cleanCell = (cell: string, check: CheckCell | undefined): string => {
   // eslint-disable-next-line @typescript-eslint/no-use-before-define
   const lowered = lowerCases(cell, check);
   if (lowered.includes("\\placeholder{")) throw new Error("Fill this in.");
-  // Pasted LaTeX spaces a cell with \quad and ends it with punctuation.
   return lowered
     .replace(/\\q?quad(?![a-zA-Z])/g, " ")
     .trim()
-    .replace(/[,.]$/, "")
+    .replace(/[,.;]$/, "")
     .trim();
 };
 
@@ -142,11 +144,10 @@ const lowerRows = (rows: string[][], check: CheckCell | undefined): string => {
   return `(${tail})`;
 };
 
-// A piecewise environment, or `\left\{\begin{array}{ll} … \end{array}\right.`
-// as pasted from papers.
-const BEGIN =
-  /\\begin\{(?:cases|dcases|rcases)\}|\\left(?:\\\{|\\lbrace)\s*\\begin\{array\}\{[^}]*\}/;
-const RIGHT_DOT = /^\s*\\right\./;
+const BEGIN = /\\begin\{(?:cases|dcases|rcases)\}/;
+// `\left\{\begin{array}{ll} … \end{array}\right.`, as pasted from papers.
+const PASTED_BEGIN = /\\left(?:\\\{|\\lbrace)\s*\\begin\{array\}\{[^}]*\}/g;
+const PASTED_END = /\\end\{array\}\s*\\right\./g;
 const ENVIRONMENT_EDGE = /\\(begin|end)\{[a-zA-Z*]+\}/g;
 
 /** Where the environment that begins at `start` has its `\end{…}`. */
@@ -177,26 +178,30 @@ const ENDS_IN_NAME = new RegExp(
 );
 
 /**
- * `text` with each environment BEGIN finds lowered to a nested conditional,
- * outermost first, so that an error in a nested piece names the pieces
- * around it too. `check`, if given, runs on each cell, and its error is
- * thrown naming the piece.
+ * `text` with each `cases`, `dcases` or `rcases` environment, or pasted
+ * braced array, lowered to a nested conditional, outermost first, so that an
+ * error in a nested piece names the pieces around it too. `check`, if given,
+ * runs on each cell that holds an expression, and its error is thrown naming
+ * the piece.
  */
 const lowerCases = (text: string, check?: CheckCell): string => {
   let lowered = "";
-  let rest = text;
+  let rest = text
+    .replace(PASTED_BEGIN, "\\begin{cases}")
+    .replace(PASTED_END, "\\end{cases}");
   for (let begin = rest.match(BEGIN); begin; begin = rest.match(BEGIN)) {
     const start = begin.index ?? 0;
-    const end = findEnd(rest, rest.indexOf("\\begin", start));
+    const end = findEnd(rest, start);
     if (!end) break;
-    const before = lowered + rest.slice(0, start);
-    // The longest name is far shorter than 64 characters, and testing all of
-    // a long text against ENDS_IN_NAME's `$` takes time quadratic in it.
-    const times = ENDS_IN_NAME.test(before.slice(-64)) ? " \\cdot " : "";
+    // Only `rest` can end in a name: `lowered` ends in `)`. No plausible name
+    // is 64 characters long, and testing all of a long text against
+    // ENDS_IN_NAME's `$` is quadratic.
+    const times = ENDS_IN_NAME.test(rest.slice(Math.max(0, start - 64), start))
+      ? " \\cdot "
+      : "";
     const body = rest.slice(start + begin[0].length, end.body);
-    lowered = before + times + lowerRows(splitRows(body), check);
+    lowered += rest.slice(0, start) + times + lowerRows(splitRows(body), check);
     rest = rest.slice(end.after);
-    if (begin[0].startsWith("\\left")) rest = rest.replace(RIGHT_DOT, "");
   }
   return lowered + rest;
 };
