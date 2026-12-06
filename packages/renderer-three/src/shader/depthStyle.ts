@@ -23,11 +23,11 @@ const ndcZ = (depth: Node<"float">) => {
 };
 
 /**
- * A fragment's view-space z before `zBias` and `zIndex` move its depth. In a
- * material with a `vertexNode`, three's `positionView` has them applied. Set
+ * A fragment's view-space z moved by `zBias` but not by `zIndex`. In a
+ * material with a `vertexNode`, three's `positionView` has both applied. Set
  * by `projectWithDepthStyle`, which every mark's vertex must go through.
  */
-export const unbiasedViewZ = varyingProperty("float", "v_unbiasedViewZ");
+export const biasedViewZ = varyingProperty("float", "v_biasedViewZ");
 
 /**
  * Projects a view-space position with MathBox's `zBias` and `zIndex`.
@@ -45,7 +45,6 @@ export const projectWithDepthStyle = (
   zIndex: Node<"float">,
 ): Node<"vec4"> =>
   Fn(() => {
-    unbiasedViewZ.assign(view.z);
     const clip = cameraProjectionMatrix.mul(vec4(view, 1));
     const depth = view.z.negate();
     // An orthographic view also draws what is behind the camera, where the
@@ -56,7 +55,9 @@ export const projectWithDepthStyle = (
     const to = from.div(
       max(epsilon.oneMinus().add(epsilon.mul(BIAS_RATE).mul(from)), 1e-6),
     );
-    const biased = ndcZ(depth.sub(from.sub(to)));
+    const shift = from.sub(to);
+    biasedViewZ.assign(view.z.add(shift));
+    const biased = ndcZ(depth.sub(shift));
     const layer = max(zIndex.round(), 0);
     const z = mix(ndcZ(cameraNear), biased, float(1).div(layer.add(1)));
     return vec4(clip.xy, z.mul(clip.w), clip.w);

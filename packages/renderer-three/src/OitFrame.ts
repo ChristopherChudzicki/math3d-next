@@ -40,7 +40,7 @@ import {
 } from "three/tsl";
 import { accumulatingLast } from "./drawOrder";
 import { markId } from "./marks";
-import { unbiasedViewZ } from "./shader/depthStyle";
+import { biasedViewZ } from "./shader/depthStyle";
 import { accumulates } from "./shader/material";
 
 /**
@@ -369,7 +369,7 @@ export class OitFrame {
     // The blend's weight is relative to the scene, so a layer's share of the
     // color is the same at any zoom and projection.
     const origin = cameraViewMatrix.mul(vec4(0, 0, 0, 1)).z;
-    const relativeDepth = unbiasedViewZ.sub(origin).div(this.radius);
+    const relativeDepth = biasedViewZ.sub(origin).div(this.radius);
     const nearness = clamp(relativeDepth, -1.5, 1.5);
     const gain = exp(nearness.mul(NEARNESS_GAIN));
     // `output.a` reads 1 in the first draw, whose `output` takes the type of
@@ -382,7 +382,7 @@ export class OitFrame {
       frontColor.type = HalfFloatType;
       // Both draws compute a fragment's record from the same nodes, so the
       // nearest fragment finds its own value exactly.
-      const record = this.eyeZ.sub(unbiasedViewZ).mul(this.recordScale).max(0);
+      const record = this.eyeZ.sub(biasedViewZ).mul(this.recordScale).max(0);
       const mark = uniform(0).onObjectUpdate(({ object }) =>
         object ? markId(object) : 0,
       );

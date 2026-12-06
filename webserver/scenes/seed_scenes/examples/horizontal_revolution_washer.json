@@ -268,7 +268,7 @@
         "useCalculatedVisibility": true,
         "opacity": "0.75",
         "zIndex": "0",
-        "zBias": "0",
+        "zBias": "4",
         "zOrder": "",
         "shaded": "true",
         "expr": {
@@ -315,7 +315,7 @@
         "useCalculatedVisibility": true,
         "opacity": "0.75",
         "zIndex": "0",
-        "zBias": "0",
+        "zBias": "4",
         "zOrder": "",
         "shaded": "true",
         "expr": {
@@ -362,7 +362,7 @@
         "useCalculatedVisibility": true,
         "opacity": "0.75",
         "zIndex": "0",
-        "zBias": "0",
+        "zBias": "4",
         "zOrder": "",
         "shaded": "true",
         "expr": {
@@ -712,7 +712,7 @@
         "useCalculatedVisibility": false,
         "opacity": "0.75",
         "zIndex": "0",
-        "zBias": "0",
+        "zBias": "4",
         "zOrder": "",
         "shaded": "true",
         "expr": {

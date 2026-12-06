@@ -11,8 +11,10 @@ import {
   LONE_PLANE_COLOR,
   NEAR_LAYERS_COLOR,
   PAIR_OVER_RED_COLOR,
+  RED_OVER_BLUE_COLOR,
   blueFirstOverRed,
   blueOverRedAt,
+  coincidentPlanes,
   crossing,
   expectExactCrossing,
   hiddenPairOverRed,
@@ -210,6 +212,20 @@ test("three.js order-independent transparency on WebGL2 composites two crossing 
   const errors = collectPageErrors(page);
   await openOnWebGL2(page, prepareScene, crossing(), "oit");
   await expectExactCrossing(page);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites the item with a zBias in front of a coincident one", async ({
+  page,
+  prepareScene,
+}) => {
+  // It loads two scenes.
+  test.slow();
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, coincidentPlanes("blue"), "oit");
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  await openOnWebGL2(page, prepareScene, coincidentPlanes("red"), "oit");
+  expectSameColor(await overlapColor(page), RED_OVER_BLUE_COLOR);
   expect(errors).toEqual([]);
 });
 

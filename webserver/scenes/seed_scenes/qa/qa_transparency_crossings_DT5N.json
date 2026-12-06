@@ -176,7 +176,7 @@
       "type": "FOLDER",
       "properties": {
         "isCollapsed": "false",
-        "description": "Translucent surfaces meeting: each crossing should be a line a few pixels wide, not a band. Zoom in on the shape drawn twice: its two surfaces should mix evenly, not stripe."
+        "description": "Translucent surfaces meeting: each crossing should be a line a few pixels wide, not a band. Zoom in on the shape drawn twice: its two surfaces should mix evenly, not stripe. In its twin across the plane, the green surface has a Z-Bias and should lie evenly in front."
       }
     },
     {
@@ -413,10 +413,104 @@
         "grid1": "8",
         "grid2": "8"
       }
+    },
+    {
+      "id": "6",
+      "type": "EXPLICIT_SURFACE",
+      "properties": {
+        "description": "The shape again, 64 samples, Z-Bias 4",
+        "color": "#33cc33",
+        "visible": true,
+        "calculatedVisibility": "",
+        "useCalculatedVisibility": false,
+        "opacity": "0.75",
+        "zIndex": "0",
+        "zBias": "4",
+        "zOrder": "",
+        "shaded": "true",
+        "expr": {
+          "type": "function",
+          "params": ["x", "y"],
+          "rhs": "1+0.15\\cos(x)"
+        },
+        "domain": {
+          "type": "array",
+          "items": [
+            {
+              "type": "function",
+              "params": ["y"],
+              "rhs": "[-5, 5]"
+            },
+            {
+              "type": "function",
+              "params": ["x"],
+              "rhs": "[3.5, 5]"
+            }
+          ]
+        },
+        "colorExpr": {
+          "type": "function",
+          "params": ["x", "y", "z"],
+          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+        },
+        "gridOpacity": "0.5",
+        "gridWidth": "2",
+        "samples1": "64",
+        "samples2": "64",
+        "grid1": "8",
+        "grid2": "8"
+      }
+    },
+    {
+      "id": "7",
+      "type": "EXPLICIT_SURFACE",
+      "properties": {
+        "description": "The same shape again, 48 samples",
+        "color": "#8e44ad",
+        "visible": true,
+        "calculatedVisibility": "",
+        "useCalculatedVisibility": false,
+        "opacity": "0.75",
+        "zIndex": "0",
+        "zBias": "0",
+        "zOrder": "",
+        "shaded": "true",
+        "expr": {
+          "type": "function",
+          "params": ["x", "y"],
+          "rhs": "1+0.15\\cos(x)"
+        },
+        "domain": {
+          "type": "array",
+          "items": [
+            {
+              "type": "function",
+              "params": ["y"],
+              "rhs": "[-5, 5]"
+            },
+            {
+              "type": "function",
+              "params": ["x"],
+              "rhs": "[3.5, 5]"
+            }
+          ]
+        },
+        "colorExpr": {
+          "type": "function",
+          "params": ["x", "y", "z"],
+          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+        },
+        "gridOpacity": "0.5",
+        "gridWidth": "2",
+        "samples1": "48",
+        "samples2": "48",
+        "grid1": "8",
+        "grid2": "8"
+      }
     }
   ],
   "itemOrder": {
-    "0": ["1", "2", "3", "4", "5"],
+    "0": ["1", "2", "3", "4", "5", "6", "7"],
     "main": ["0"],
     "setup": ["cameraFolder", "axes"],
     "cameraFolder": ["camera"],

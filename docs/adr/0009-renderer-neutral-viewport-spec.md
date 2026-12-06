@@ -190,7 +190,8 @@ parent, so anything sized in pixels is built in the shader, in view space:
   mark. `zBias` reproduces MathBox's under its perspective camera, stated as
   a change in view depth so it is the same on WebGPU and WebGL2 and in both
   projections; MathBox's own orthographic (a dolly) lets any `zBias` win
-  outright.
+  outright. Order-independent transparency sees the `zBias` move and not
+  `zIndex`'s (Transparency, below).
 - **Colors are output unconverted** (`outputColorSpace` is linear and
   `ColorManagement` is off), so they blend in sRGB as MathBox's do. three's
   default pipeline blends in linear space, which lightens every translucent
@@ -299,8 +300,14 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     rather than the nearest fragment's, composites two layers exactly only
     when their opacities match: a 0.75 layer shows through a nearly opaque
     one in front of it.
-  - The depths are the ones before `zBias` and `zIndex`, which move occlusion
-    and not the blend.
+  - The depths are the ones after `zBias` and before `zIndex`, so a bias
+    decides which of two coincident translucent items is in front, as it
+    decides occlusion. `zIndex` pulls depth almost to the camera; in the
+    composite it would put a far item in front of everything. A bias's move
+    in view depth grows with the square of the distance to the camera, while
+    the zone between items is fixed in the scene, so with the camera close
+    enough a bias no longer orders coincident items: math3d's washer example
+    needs a `zBias` of 4 to stay in front from its default view to 8× closer.
 - **`blend`**: the weighted blend alone, in one draw. Layers average by a
   depth weight that ignores how opaque the front one is, so a surface at
   opacity 0.99999 still shows what is behind it. It costs less (below),

@@ -214,6 +214,25 @@ export const crossing = () =>
     plane(`-${CROSSING_SLOPE}y`, RED, "0.9"),
   ).camera(aboveNear);
 
+/**
+ * `frontOverBack`'s planes, both at z = 0, seen from above, with a `zBias` of
+ * 4 on the `biased` one only.
+ */
+export const coincidentPlanes = (biased: "blue" | "red") => {
+  const bias = (name: string) => (name === biased ? { zBias: "4" } : {});
+  return planesOnly(
+    plane(0, BLUE, "0.5", bias("blue")),
+    plane(0, RED, "0.8", bias("red")),
+  ).camera(aboveNear);
+};
+
+/** `FRONT_OVER_BACK_COLOR` with the red plane in front. */
+export const RED_OVER_BLUE_COLOR = over(
+  RED_RGB,
+  0.8,
+  over(BLUE_RGB, 0.5, WHITE_RGB),
+);
+
 /** Colors from the Blue to Red map, blue at 0.05 and red at 0.95. */
 const BLUE_TO_RED = "bluered";
 
