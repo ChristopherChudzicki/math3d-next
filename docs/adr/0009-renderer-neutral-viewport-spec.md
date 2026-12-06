@@ -257,17 +257,36 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     of their own) and keeps each pixel's nearest translucent depth.
   - The second splits each translucent fragment's alpha between a front layer
     and a blend: a fragment at the nearest depth goes wholly to the front,
-    `FRONT_TO` scene radii or more behind it wholly to the blend, and the two
-    parts multiply back to its alpha. The blend is weighted, blended OIT
-    (McGuire and Bavoil): a fragment's share falls with its depth relative to
-    the scene (`NEARNESS_GAIN`). The front layer composites over the blend at
-    its own alpha. The idea is hybrid transparency (Maule, Comba, Torchelsen
-    and Bastos, I3D 2013), with a core of one layer and McGuire and Bavoil's
-    weighted blend as the tail.
-  - So two layers more than `FRONT_TO` apart composite exactly, whatever their
+    one its zone (a depth set below) or more behind it wholly to the blend,
+    and the two parts multiply back to its alpha. The blend is weighted,
+    blended OIT (McGuire and Bavoil): a fragment's share falls with its depth
+    relative to the scene (`NEARNESS_GAIN`). The front layer composites over
+    the blend at its own alpha. The idea is hybrid transparency (Maule,
+    Comba, Torchelsen and Bastos, I3D 2013), with a core of one layer and
+    McGuire and Bavoil's weighted blend as the tail.
+  - So two layers more than a zone apart composite exactly, whatever their
     alphas, and a layer whose opacity nears 1 hides what is behind it as an
     opaque one does. Where two surfaces meet, both are in the front layer,
     weighted so the nearer one's color wins (`FRONT_SHARPNESS`).
+  - The zone depends on whose fragment it is. The first draw also records
+    which mark (an item's group of meshes) is nearest at each pixel. A
+    fragment of that mark gets 0.004 scene radii (`SAME_MARK_ZONE`): its own
+    triangles, each extended to a pixel's center, disagree there by up to a
+    share of a pixel, much more at a grazing angle, and a thinner zone sends
+    part of the fragment to the blend, which shows as light dots along the
+    mesh's edges.
+  - A fragment of another mark gets 0.16 widths of a pixel at that depth
+    (`OTHER_MARK_ZONE`), but never less than 0.001 scene radii
+    (`OTHER_MARK_FLOOR`). Two items drawn on one shape with different meshes,
+    as math3d's washer and shell examples draw a slice on a solid, disagree
+    by a fixed distance in the scene, so a pixel zone alone stripes them when
+    zoomed in. In a default view the floor decides: at 2000×1400 two items
+    crossing at about 3° as drawn show a line about 8 pixels wide (31 with
+    the same-mark zone), and zoomed in the line widens with the zoom.
+  - Sizing the zone between marks by each mesh's largest chord sag would keep
+    such slices whole and crossings thin, but widens it wherever a mesh
+    curves strongly anywhere, as deep as `SAME_MARK_ZONE` where three items
+    meet.
   - The depths are the ones before `zBias` and `zIndex`, which move occlusion
     and not the blend.
 - **`blend`**: the weighted blend alone, in one draw. Layers average by a
@@ -277,14 +296,27 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
 - **`ordered`**: MathBox's way, for like-for-like comparison. Every material
   blends and writes depth, in the spec's order, with three's back-then-front
   draw of translucent meshes whose triangles face both ways.
-- **The nearest depth is kept in a color attachment, not read from a depth
-  buffer.** The first draw max-blends `exp(depth)` into a half-float
-  attachment, with a second channel counting the samples that had a fragment;
-  after the multisample resolve, the log of their ratio gives the nearest
-  depth even at antialiased edges. Reading a multisampled depth buffer per
-  sample is what WebGL2 can't do (below), and a color attachment resolves on
-  both backends alike. Half float keeps the depth to about 0.0005 scene radii,
-  so `FRONT_FROM` can't go much lower.
+- **The nearest depth is kept in a depth buffer of its own**, a 32-bit
+  float one, one sample per pixel. The first draw writes each fragment's
+  depth in front of the eye as its depth (three's `mrt` output `depth`),
+  turning on depth writes for its marks alone, so each pixel's depth buffer
+  keeps the record of the nearest translucent fragment at its center, and a
+  half-float color attachment keeps that fragment's mark id. The main draw
+  computes the same value from the same nodes and compares, so the nearest
+  fragment finds itself exactly. A float is precise to about 10⁻⁷ of its
+  value, so the precision doesn't depend on where layers sit: what is in
+  view composites exactly however near or far. An orthographic view draws
+  behind the camera too, so its eye sits 128 visible half-heights behind
+  the camera, or farther if the scene reaches farther back; only a layer
+  farther back than that averages.
+  - One sample, not the main draw's four: WebGL2 can't read a multisampled
+    depth buffer per sample, and a fragment's depth is computed at the
+    pixel's center whichever samples it covers. Where a surface covers part
+    of a pixel but not its center, it is compared with what covers the
+    center, or goes to the front layer if nothing translucent does.
+  - A blended 32-bit float attachment would do the same where the device has
+    `float32-blendable` (WebGPU) or `EXT_float_blend` (WebGL2), but needs a
+    fallback elsewhere; a depth buffer needs neither.
 - **The OIT pass is ours**: three's addon
   (`three/addons/tsl/display/OITPassNode`) has no exact front layer, and on
   WebGL2 it doesn't antialias:
@@ -318,7 +350,7 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     straight to the canvas, at no more than `ordered` costs. On WebGL2 its
     antialiased edges can differ from the composite's by one level, and the
     first switch between the two paths compiles each material once more.
-  - Its targets take about 180 MB more GPU memory than `blend`'s at 2000×1400
+  - Its targets take about 140 MB more GPU memory than `blend`'s at 2000×1400
     with 4 samples, roughly 3× that at 4K.
   - From a cold start under SwiftShader WebGL2, a scene with translucent marks
     reaches `data-scene-ready` about 1.1 s later than with `blend` (4.14 s

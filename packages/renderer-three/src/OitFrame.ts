@@ -1,33 +1,31 @@
 import {
   BlendMode,
   CustomBlending,
+  DepthTexture,
+  FloatType,
   HalfFloatType,
-  MaxEquation,
   Mesh,
+  NoBlending,
   NodeMaterial,
   OneFactor,
   OneMinusSrcColorFactor,
+  OrthographicCamera,
+  PerspectiveCamera,
   QuadMesh,
   RGFormat,
   RedFormat,
   RenderTarget,
   Vector2,
 } from "three/webgpu";
-import type {
-  Camera,
-  Node,
-  Scene,
-  Texture,
-  WebGPURenderer,
-} from "three/webgpu";
+import type { Camera, Node, Scene, WebGPURenderer } from "three/webgpu";
 import {
   Fn,
   cameraViewMatrix,
   clamp,
+  abs,
   exp,
   float,
   ivec2,
-  log,
   mix,
   mrt,
   output,
@@ -39,6 +37,7 @@ import {
   vec4,
 } from "three/tsl";
 import { accumulatingLast } from "./drawOrder";
+import { markId } from "./marks";
 import { unbiasedViewZ } from "./shader/depthStyle";
 import { accumulates } from "./shader/material";
 
@@ -51,23 +50,33 @@ import { accumulates } from "./shader/material";
 const NEARNESS_GAIN = 4;
 
 /**
- * Scene radii behind a pixel's nearest translucent depth over which a
- * fragment leaves the front layer for the blend. Half float stores the depth
- * to about 0.0005 radii, so `FRONT_FROM` can't be much lower.
+ * An orthographic view's eye, in half-heights behind the camera, or farther
+ * if the scene reaches farther back. A float is precise to a share of the
+ * depth in front of the eye, so the eye stays near; a fragment farther back
+ * than the eye records 0.
  */
-const FRONT_FROM = 0.001;
-const FRONT_TO = 0.004;
+const ORTHO_EYE = 128;
 
 /**
- * Within the front layer, a fragment's weight falls by e per 1 /
- * FRONT_SHARPNESS radii behind the nearest depth, so where two surfaces meet
- * the nearer one's color wins: by e^8 at `FRONT_TO`. The depth's rounding
- * is the same for every fragment of a pixel and cancels in the layer's ratio.
+ * How far behind a pixel's nearest translucent depth a fragment leaves the
+ * front layer for the blend: its zone. A fragment of the mark nearest there
+ * gets `SAME_MARK_ZONE` scene radii, deep enough for the disagreement of its
+ * own triangles at a grazing angle. Any other gets `OTHER_MARK_ZONE` widths
+ * of a pixel at that depth, but at least `OTHER_MARK_FLOOR` scene radii, so
+ * two marks drawn on one shape don't stripe where their triangles disagree.
  */
-const FRONT_SHARPNESS = 8 / FRONT_TO;
+const SAME_MARK_ZONE = 0.004;
+const OTHER_MARK_ZONE = 0.16;
+const OTHER_MARK_FLOOR = 0.001;
 
-/** The nearest depth's clamp, in scene radii: e^8 fits a half float. */
-const DEPTH_RANGE = 8;
+/** The share of its zone a fragment lies behind before it starts to leave. */
+const ZONE_FROM = 0.25;
+
+/**
+ * Within the front layer, a fragment's weight falls by e^FRONT_SHARPNESS
+ * across its zone, so where two surfaces meet the nearer one's color wins.
+ */
+const FRONT_SHARPNESS = 8;
 
 /** The layer of the marks that accumulate, which alone draw the nearest depth. */
 const ACCUMULATING_LAYER = 1;
@@ -96,37 +105,21 @@ const covered = new BlendMode(CustomBlending);
 covered.blendSrc = OneFactor;
 covered.blendDst = OneMinusSrcColorFactor;
 
-// max(src, dst): the nearest fragment's encoded depth.
-const nearest = new BlendMode(CustomBlending);
-nearest.blendEquation = MaxEquation;
-nearest.blendSrc = OneFactor;
-nearest.blendDst = OneFactor;
-
 /**
  * Splits a fragment's alpha between the front layer and the blend, by how far
- * it lies behind the nearest translucent depth that `recorded` holds: wholly
- * front at that depth, wholly blend `FRONT_TO` or more behind it, and
+ * it lies `behind` the pixel's nearest translucent depth, in its zones:
+ * wholly front at that depth, wholly blend a zone or more behind it, and
  * (1 - front)(1 - blend) = 1 - alpha throughout.
  */
-const splitAlpha = (
-  recorded: Texture,
-  depth: Node<"float">,
-  alpha: Node<"float">,
-) => {
-  // Averaged over the pixel's samples: x is the mean of exp(depth) where a
-  // translucent fragment was, y the share of samples that had one. On WebGL2
-  // three flips y twice here, in `screenCoordinate` and in `load` from a
-  // render target, and the two cancel.
-  const { x, y } = texture(recorded).load(ivec2(screenCoordinate));
-  const behind = y.lessThan(0.01).select(float(0), log(x.div(y)).sub(depth));
-  const frontShare = float(1).sub(smoothstep(FRONT_FROM, FRONT_TO, behind));
+const splitAlpha = (behind: Node<"float">, alpha: Node<"float">) => {
+  const frontShare = float(1).sub(smoothstep(ZONE_FROM, 1, behind));
   const clear = float(1).sub(alpha).max(1e-6);
   return {
     front: float(1).sub(pow(clear, frontShare)),
     blend: float(1).sub(pow(clear, float(1).sub(frontShare))),
     // At a silhouette `behind` can be far below zero, where the weight would
-    // overflow a half float (e^20 > 65504); from -FRONT_FROM it is at most e^2.
-    nearness: exp(behind.max(-FRONT_FROM).mul(-FRONT_SHARPNESS)),
+    // overflow a half float (e^20 > 65504); from -ZONE_FROM it is at most e^2.
+    nearness: exp(behind.max(-ZONE_FROM).mul(-FRONT_SHARPNESS)),
   };
 };
 
@@ -151,33 +144,45 @@ const markAccumulating = (scene: Scene): boolean => {
 };
 
 /**
- * The first draw: the marks that accumulate, alone, into one max-blended
- * attachment that keeps each pixel's nearest translucent depth.
+ * The first draw: the marks that accumulate, alone, into a depth buffer of
+ * their own, one sample per pixel, which keeps the nearest `record` at each
+ * pixel's center, and the id of the mark it belongs to. The buffer clears to
+ * 1, which no record in front of the far plane reaches.
  */
 class NearestDepth {
-  private readonly target: RenderTarget;
+  private readonly target = new RenderTarget(1, 1);
+
+  private readonly depth = new DepthTexture(1, 1, FloatType);
 
   private readonly outputs: ReturnType<typeof mrt>;
 
-  /** `depth`: a fragment's depth in scene radii, within `DEPTH_RANGE`. */
-  constructor(samples: number, depth: Node<"float">) {
-    // Its marks write no depth.
-    this.target = new RenderTarget(1, 1, { samples, depthBuffer: false });
-    const [recorded] = this.target.textures;
-    recorded.name = "nearest";
-    recorded.type = HalfFloatType;
-    recorded.format = RGFormat;
-    this.outputs = mrt({ nearest: vec4(exp(depth), 1, 0, 0) })
-      .setBlendMode("nearest", nearest)
-      .setClearColor("nearest", 0x000000, 0);
+  /**
+   * `record`: the value a fragment writes as its depth, in [0, 1]; `mark`:
+   * its mark's id.
+   */
+  constructor(record: Node<"float">, mark: Node<"float">) {
+    this.target.depthTexture = this.depth;
+    const [marks] = this.target.textures;
+    marks.name = "mark";
+    marks.format = RedFormat;
+    marks.type = HalfFloatType;
+    // The depth test keeps the nearest fragment's id, unblended.
+    this.outputs = mrt({ mark, depth: record })
+      .setBlendMode("mark", new BlendMode(NoBlending))
+      .setClearColor("mark", 0x000000, 0);
   }
 
-  /** After a `draw`: x is exp(depth) times y, the share of samples covered. */
-  get texture(): Texture {
-    return this.target.textures[0];
+  /** After a `draw`: the nearest record at each pixel, or 1 for none. */
+  get depthTexture(): DepthTexture {
+    return this.depth;
   }
 
-  /** Draws the marks on `ACCUMULATING_LAYER`. */
+  /** After a `draw`: the nearest fragment's mark id at each pixel, or 0. */
+  get markTexture(): RenderTarget["texture"] {
+    return this.target.texture;
+  }
+
+  /** Draws the marks on `ACCUMULATING_LAYER`, each writing depth. */
   draw(
     renderer: WebGPURenderer,
     scene: Scene,
@@ -189,15 +194,54 @@ class NearestDepth {
     renderer.setMRT(this.outputs);
     const { mask } = camera.layers;
     camera.layers.set(ACCUMULATING_LAYER);
+    // Accumulating materials write no depth in the main draw; turn it on for
+    // this draw alone.
+    const previous = renderer.getRenderObjectFunction();
+    const drawObject = previous ?? renderer.renderObject.bind(renderer);
+    renderer.setRenderObjectFunction(
+      (
+        object,
+        objectScene,
+        objectCamera,
+        geometry,
+        material,
+        group,
+        lightsNode,
+        clippingContext,
+        passId,
+      ) => {
+        const { depthWrite } = material;
+        // eslint-disable-next-line no-param-reassign
+        material.depthWrite = true;
+        try {
+          drawObject(
+            object,
+            objectScene,
+            objectCamera,
+            geometry,
+            material,
+            group,
+            lightsNode,
+            clippingContext,
+            passId,
+          );
+        } finally {
+          // eslint-disable-next-line no-param-reassign
+          material.depthWrite = depthWrite;
+        }
+      },
+    );
     try {
       renderer.render(scene, camera);
     } finally {
+      renderer.setRenderObjectFunction(previous);
       // eslint-disable-next-line no-param-reassign
       camera.layers.mask = mask;
     }
   }
 
   dispose(): void {
+    this.depth.dispose();
     this.target.dispose();
   }
 }
@@ -237,6 +281,21 @@ export class OitFrame {
 
   /** The scene's radius around the origin, in view units. */
   private readonly radius = uniform(1);
+
+  /** The eye's view z: 0, or behind an orthographic camera (`ORTHO_EYE`). */
+  private readonly eyeZ = uniform(0);
+
+  /** Scales a fragment's depth in front of the eye to 1 at the far plane. */
+  private readonly recordScale = uniform(1);
+
+  /** 1 for a perspective view, 0 for an orthographic one. */
+  private readonly perspective = uniform(1);
+
+  /**
+   * A pixel's width in view units, at distance 1 from the eye for a
+   * perspective view, anywhere for an orthographic one.
+   */
+  private readonly pixelWidth = uniform(1);
 
   private readonly size = new Vector2();
 
@@ -292,7 +351,8 @@ export class OitFrame {
     coverage.name = "coverage";
     coverage.format = front ? RGFormat : RedFormat;
 
-    // Relative to the scene, so the same at any zoom and projection.
+    // The blend's weight is relative to the scene, so a layer's share of the
+    // color is the same at any zoom and projection.
     const origin = cameraViewMatrix.mul(vec4(0, 0, 0, 1)).z;
     const relativeDepth = unbiasedViewZ.sub(origin).div(this.radius);
     const nearness = clamp(relativeDepth, -1.5, 1.5);
@@ -303,9 +363,35 @@ export class OitFrame {
     if (front) {
       frontColor.name = "front";
       frontColor.type = HalfFloatType;
-      const depth = clamp(relativeDepth, -DEPTH_RANGE, DEPTH_RANGE);
-      this.nearestDepth = new NearestDepth(samples, depth);
-      split = splitAlpha(this.nearestDepth.texture, depth, alpha);
+      // Both draws compute a fragment's record from the same nodes, so the
+      // nearest fragment finds its own value exactly.
+      const record = this.eyeZ.sub(unbiasedViewZ).mul(this.recordScale).max(0);
+      const mark = uniform(0).onObjectUpdate(({ object }) =>
+        object ? markId(object) : 0,
+      );
+      this.nearestDepth = new NearestDepth(record, mark);
+      // On WebGL2 three flips y twice here, in `screenCoordinate` and in
+      // `load` from a render target, and the two cancel.
+      const here = ivec2(screenCoordinate);
+      const nearest = texture(this.nearestDepth.depthTexture).load(here).x;
+      const nearestMark = texture(this.nearestDepth.markTexture).load(here).x;
+      // A pixel's width at the nearest depth, in the record's units.
+      const pixel = mix(this.recordScale, nearest, this.perspective).mul(
+        this.pixelWidth,
+      );
+      // A scene radius in the record's units.
+      const radius = this.radius.mul(this.recordScale);
+      const zone = abs(nearestMark.sub(mark))
+        .lessThan(0.5)
+        .select(
+          radius.mul(SAME_MARK_ZONE),
+          pixel.mul(OTHER_MARK_ZONE).max(radius.mul(OTHER_MARK_FLOOR)),
+        );
+      // Below the cleared 1, a translucent fragment covered the pixel's center.
+      const behind = nearest
+        .lessThan(1)
+        .select(record.sub(nearest).div(zone.max(1e-30)), float(0));
+      split = splitAlpha(behind, alpha);
     }
 
     // A mark writes zeros to the attachments that aren't its own. Blended,
@@ -372,14 +458,26 @@ export class OitFrame {
     this.radius.value = radius;
   }
 
-  render(camera: Camera): void {
+  render(camera: PerspectiveCamera | OrthographicCamera): void {
     const { renderer, scene, target, size } = this;
+    renderer.getDrawingBufferSize(size);
+    // A projection's y scale: 1 / tan(fov / 2), or 1 / the half-height.
+    const yScale = camera.projectionMatrix.elements[5];
+    const perspective = camera instanceof PerspectiveCamera;
+    camera.updateMatrixWorld();
+    // The view z of the scene's far side behind the camera, if it reaches
+    // back that far.
+    const farSide = camera.matrixWorldInverse.elements[14] + this.radius.value;
+    const eyeZ = perspective ? 0 : Math.max(ORTHO_EYE / yScale, farSide);
+    this.eyeZ.value = eyeZ;
+    this.recordScale.value = 1 / (eyeZ + camera.far);
+    this.perspective.value = perspective ? 1 : 0;
+    this.pixelWidth.value = 2 / (yScale * size.y);
     // With nothing to accumulate the composite would only copy `output`.
     if (!markAccumulating(scene)) {
       renderer.render(scene, camera);
       return;
     }
-    renderer.getDrawingBufferSize(size);
     target.setSize(size.x, size.y);
     this.nearestDepth?.draw(renderer, scene, camera, size);
     renderer.setRenderTarget(target);

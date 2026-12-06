@@ -1,5 +1,6 @@
 import type { Group } from "three/webgpu";
 import type { GraphicSpec, ViewportGraphic } from "@math3d/viewport-spec";
+import { setMark } from "../marks";
 import type { Shading } from "../mesh/meshMaterial";
 import type { Transparency } from "../shader/material";
 import type { Graphic, GraphicBuilders } from "./builders";
@@ -52,6 +53,7 @@ export const syncGraphics = (
     }
     const graphic = build(spec, builders, transparency, shading);
     if (!graphic) return;
+    setMark(graphic.object);
     graphic.object.renderOrder = order;
     world.add(graphic.object);
     drawn.set(id, { spec, graphic });
