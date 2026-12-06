@@ -172,11 +172,10 @@ const getValidatedEvaluate = (
         mjsNode,
       );
       // Registered now: a batched form reads the scope once, as a function
-      // fastCompile built does. It is keyed on the validated function: sound
-      // while a validator leaves a number, or a vector of numbers, unchanged,
-      // as `realFunc` does. `realFunc` does turn a plain NaN into a NaN vector
-      // where a vector is expected, but a body that gives a plain number has
-      // only a number form, which no vector-valued graph asks for.
+      // fastCompile built does. It is keyed on the validated function, which
+      // gives what the body gives except that `realFunc` makes a NaN into a
+      // NaN vector where a vector is expected. A body that gives a plain
+      // number has only a number form, and no vector-valued graph asks for one.
       if (typeof result === "function" && isFastCompiled(rawResult)) {
         registerBatch(result, mjsNode, scope ?? new Map());
       }

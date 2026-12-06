@@ -99,12 +99,12 @@ type RealFuncs = {
 };
 
 /**
- * A number that stands for "undefined here" where a vector is expected, such
- * as a piecewise function's NaN where no piece matches. It becomes a vector of
- * NaNs, which a graph leaves out.
+ * NaN stands for "undefined here" where a vector is expected, such as a
+ * conditional's `0/0` branch. It becomes a vector of NaNs, which a graph
+ * leaves out.
  */
 const isUndefinedNumber = (value: unknown) =>
-  typeof value === "number" && !Number.isFinite(value);
+  typeof value === "number" && Number.isNaN(value);
 
 const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
   const message = (detail: string) =>
@@ -134,9 +134,6 @@ const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
          */
         // @ts-expect-error TS can't tell that sample has correct number of params
         const out = f?.(...sample);
-        // Undefined at the sample, as a piecewise function with no matching
-        // piece is: the transform below makes it a NaN vector.
-        if (toDim > 1 && isUndefinedNumber(out)) return true;
         if (toDim === 1) {
           return maybeComplex.isValidSync(out)
             ? true
