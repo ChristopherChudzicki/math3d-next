@@ -105,6 +105,15 @@ export const inlineShortcuts = {
   div: "\\operatorname{div}",
   // operators
   "*": " \\cdot",
+  // relations and logic. MathLive re-matches a longer shortcut when it
+  // completes, so `norm` and `floor` still win over `or`. A multi-letter name
+  // that isn't a shortcut is split, as `pi` splits `spin`.
+  "<=": "\\le",
+  ">=": "\\ge",
+  "!=": "\\ne",
+  and: "\\land",
+  or: "\\lor",
+  not: "\\neg",
 };
 
 export const extraMacros = {

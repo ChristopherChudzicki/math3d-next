@@ -65,6 +65,27 @@ test.describe("Typing a function name inserts the bare function", () => {
   });
 });
 
+test.describe("Typing relations and logic inserts their symbols", () => {
+  const cases = [
+    ["x<=0", String.raw`x\le0`],
+    ["x>=0", String.raw`x\ge0`],
+    ["x!=0", String.raw`x\ne0`],
+    ["x>0 and y<1", String.raw`x>0\land y<1`],
+    ["x>yory<1", String.raw`x>y\lor y<1`],
+    ["not x", String.raw`\neg x`],
+    // Shortcuts containing "or" still win when they're completed.
+    ["norm", String.raw`\operatorname{norm}`],
+    ["floor", String.raw`\operatorname{floor}`],
+  ];
+  cases.forEach(([typed, expected]) => {
+    test(typed, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await mf.pressSequentially(typed);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
+    });
+  });
+});
+
 /** The default scene's surface's color map field, caret at its start. */
 const focusDefaultColorMap = async (page: Page) => {
   await page.goto(`/`);

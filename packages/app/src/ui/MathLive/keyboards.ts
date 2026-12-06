@@ -141,6 +141,16 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
     tooltip: "keyboard.tooltip.numeric",
     rows: [
       [
+        { latex: "<" },
+        { latex: "\\le" },
+        { latex: ">" },
+        { latex: "\\ge" },
+        { latex: "\\ne" },
+        "[separator-5]",
+        { label: "and", insert: "\\land", class: "small" },
+        { label: "or", insert: "\\lor", class: "small" },
+      ],
+      [
         { latex: "e^{#0}" },
         { latex: "\\ln" },
         "[separator-5]",
