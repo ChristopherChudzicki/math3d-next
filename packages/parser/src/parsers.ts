@@ -14,6 +14,7 @@ import {
   functionCommandSpacingRule,
   relationRule,
   logicWordRule,
+  casesRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -65,6 +66,8 @@ const simplifyRule: MathJsRule = {
 };
 
 const parserRules: ParserRule[] = [
+  // First: it splits on `&` and `\\`, which later rules don't keep.
+  casesRule,
   // First: decorativeTextRule would strip `\operatorname` and glue the word
   // to its neighbours.
   logicWordRule,
