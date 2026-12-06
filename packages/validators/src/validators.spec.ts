@@ -102,9 +102,8 @@ describe("NaN where a vector is expected", () => {
     expect(() => validators.realFunc[1][3](infinite)).toThrow();
   });
 
-  test("realVec turns NaN, but not Infinity, into a NaN vector", () => {
-    expect(validators.realVec[3](NaN)).toEqual([NaN, NaN, NaN]);
-    expect(() => validators.realVec[3](Infinity)).toThrow();
+  test("a single vector value can't be NaN", () => {
+    expect(() => validators.realVec[3](NaN)).toThrow();
   });
 });
 

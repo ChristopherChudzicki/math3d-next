@@ -284,9 +284,7 @@ const flattenColumn = (value: unknown) =>
 const realVec =
   <N extends Dim>(n: N) =>
   (value: unknown) =>
-    isUndefinedNumber(value)
-      ? (Array(n).fill(NaN) as RealVectors[N])
-      : (realVectors[n].validateSync(flattenColumn(value)) as RealVectors[N]);
+    realVectors[n].validateSync(flattenColumn(value)) as RealVectors[N];
 
 const realVecValidators = {
   1: realVec(1),
