@@ -18,6 +18,7 @@ import { OnWidgetChange } from "@/features/editor/items/FieldWidget/types";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathErrors } from "@/store/scene/evaluation/mathScope";
 import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
+import { useSampleFaultErrors } from "@/features/editor/items/forms/useSampleFaultErrors";
 import styles from "./ColorDialog.module.css";
 
 type GraphicWithColorExpr = MathGraphic & {
@@ -41,7 +42,8 @@ const ColorExprInput: React.FC<ColorExprProps> = (props) => {
   const { onChange, item } = props;
   const mathScope = useMathScope();
   const errors = useMathErrors(mathScope, item.id, COLOR_EXPR);
-  const colorExpr = rhsError(errors.colorExpr);
+  const faults = useSampleFaultErrors(item, COLOR_EXPR);
+  const colorExpr = rhsError(errors.colorExpr) ?? faults.colorExpr;
   const onWidgetChange: OnWidgetChange<string> = useCallback(
     (e) => {
       onChange({

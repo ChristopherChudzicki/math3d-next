@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import type { MathItem } from "@math3d/mathitem-configs";
+import { resetSampleFault } from "@math3d/validators";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import {
   useFinalVisibility,
@@ -89,6 +90,8 @@ export const ParametricCurve: SpecComponent<MIT.ParametricCurve> = ({
   const style = useLineStyle(scope, item);
   const spec = useMemo<GraphicSpec | null>(() => {
     if (!visible || !expr || !domain) return null;
+    // A fault is one among the samples below.
+    resetSampleFault(expr);
     const [t1, t2] = domain[0];
     const n = sampleCount(samples1, 128);
     const path: Coords[] = [];

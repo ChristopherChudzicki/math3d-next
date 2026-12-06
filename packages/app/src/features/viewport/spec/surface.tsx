@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import {
   MathItemType as MIT,
   gradients,
   isGradientName,
 } from "@math3d/mathitem-configs";
 import { wrapsAtOne } from "@math3d/parser";
+import { resetSampleFault } from "@math3d/validators";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import {
   useFinalVisibility,
@@ -181,6 +182,11 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     zIndex,
     color,
   ]);
+  // A fault is one among a renderer's current samples: it samples positions
+  // again on a new `position`, and colors on any new spec. Before the
+  // report, which is what hands the renderer the spec.
+  useLayoutEffect(() => resetSampleFault(expr), [expr, parametric]);
+  useLayoutEffect(() => resetSampleFault(colorExpr), [colorExpr, spec]);
   useReportSpec(item.id, spec);
   return null;
 };

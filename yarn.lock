@@ -4398,6 +4398,7 @@ __metadata:
     "@math3d/test-utils": "workspace:^"
     "@math3d/tsconfig": "workspace:^"
     "@math3d/utils": "workspace:^"
+    "@math3d/validators": "workspace:^"
     "@math3d/viewport-spec": "workspace:^"
     "@reduxjs/toolkit": "npm:^2.13.0"
     "@sentry/react": "npm:^11.21.0"

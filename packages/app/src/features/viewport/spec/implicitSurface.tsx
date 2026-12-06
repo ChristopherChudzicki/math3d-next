@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
+import { resetSampleFault } from "@math3d/validators";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import {
   useFinalVisibility,
@@ -53,6 +54,13 @@ const ImplicitSurface: SpecComponent<MIT.ImplicitSurface> = ({ item }) => {
       shaded: shaded ?? true,
     };
   }, [visible, field, domain, samples, color, opacity, shaded, zBias, zIndex]);
+  // A fault is one among a renderer's current samples: it samples again on
+  // a new `value` or domain. Before the report, which is what hands the
+  // renderer the spec.
+  useLayoutEffect(() => {
+    resetSampleFault(lhs);
+    resetSampleFault(rhs);
+  }, [lhs, rhs, domain]);
   useReportSpec(item.id, spec);
   return null;
 };

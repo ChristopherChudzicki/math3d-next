@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
+import { resetSampleFault } from "@math3d/validators";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import {
   useFinalVisibility,
@@ -38,6 +39,8 @@ const VectorField: SpecComponent<MIT.VectorField> = ({ item }) => {
   // field again.
   const paths = useMemo(() => {
     if (!visible || !expr || !domain) return null;
+    // A fault is one among the samples below.
+    resetSampleFault(expr);
     // MathBox rounds sample counts; a missing count acts as 0.
     const samples = [samples1, samples2, samples3].map((n) =>
       Math.round(n ?? 0),
