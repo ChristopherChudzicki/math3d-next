@@ -119,15 +119,18 @@ const normalizeCases = (text: string): string =>
 
 const ENVIRONMENT_END = /\\end\{(cases|dcases|rcases)\}/;
 
-const GREEK =
-  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega";
+// Commands that stand for a name: Greek letters, and the unit vectors the
+// on-screen keyboard inserts.
+const NAME_COMMANDS =
+  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|uniti|unitj|unitk|unitx|unity|unitz";
+
 /**
  * Text ending in a name: a letter that doesn't end a command, a subscript,
- * or a Greek letter. The lowered conditional starts with `(`, so a name
- * right before it would read as a call, `x(…)`.
+ * or one of NAME_COMMANDS. The lowered conditional starts with `(`, so a
+ * name right before it would read as a call, `x(…)`.
  */
 const ENDS_IN_NAME = new RegExp(
-  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_\{[^{}]*\}|_[a-zA-Z0-9]|\\(?:${GREEK}))\s*$`,
+  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_\{[^{}]*\}|_[a-zA-Z0-9]|\\(?:${NAME_COMMANDS}))\s*$`,
 );
 
 /** The first environment that contains no other, and where it sits. */

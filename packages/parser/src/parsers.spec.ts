@@ -1011,7 +1011,12 @@ describe("cases", () => {
     [`2${ONE_TWO("cases", "x<0")}+1`, { x: 1 }, 5],
     // A name before the brace multiplies; a function command still applies.
     [`x${ONE_TWO("cases", "x<0")}`, { x: 3 }, 6],
-    [`a_{1}${ONE_TWO("cases", "x<0")}`, { a_1: 3, x: 1 }, 6],
+    [`a_1${ONE_TWO("cases", "x<0")}`, { a_1: 3, x: 1 }, 6],
+    [
+      `\\operatorname{norm}\\left(\\unitk${ONE_TWO("cases", "x<0")}\\right)`,
+      { x: 1 },
+      2,
+    ],
     [`\\pi${ONE_TWO("cases", "x<0")}`, { x: -1 }, Math.PI],
     [`\\sin${ONE_TWO("cases", "x<0")}`, { x: 1 }, Math.sin(2)],
     [`\\operatorname{abs}${ONE_TWO("cases", "x>0")}`, { x: -1 }, 2],
