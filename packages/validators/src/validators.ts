@@ -98,11 +98,7 @@ type RealFuncs = {
   };
 };
 
-/**
- * NaN stands for "undefined here" where a vector is expected, such as a
- * conditional's `0/0` branch. It becomes a vector of NaNs, which a graph
- * leaves out.
- */
+/** In a function's output, NaN stands for "undefined here", even where a vector is expected. */
 const isUndefinedNumber = (value: unknown) =>
   typeof value === "number" && Number.isNaN(value);
 
@@ -110,9 +106,16 @@ const undefinedOutput = (toDim: Dim) =>
   toDim === 1 ? NaN : Array(toDim).fill(NaN);
 
 /**
- * Inputs the output check tries: spread over about ±9, avoiding 0 and the
- * integers, where functions like 1/x and log(x) have no value. Coordinate j
- * of input i is PROBES[(i + j) % 8].
+ * An output as graphs read it: true and false are 1 and 0, and each entry of
+ * a vector is a number, which also flattens a column vector
+ * (`Number([2])` is 2). A complex number becomes NaN.
+ */
+const coerceOutput = (out: unknown): unknown =>
+  Array.isArray(out) ? out.map(Number) : Number(out);
+
+/**
+ * Inputs the output check tries: spread over about ±9, off 0 and the
+ * integers. An input's coordinates differ, so `x - y` isn't always 0.
  */
 const PROBES = [0.31, -0.73, 1.7, -2.9, 4.3, -6.1, 8.9, -8.3];
 
@@ -125,11 +128,8 @@ const probeInputs = (fromDim: number) =>
   );
 
 /**
- * `f`, safe to sample: where it throws or gives the wrong shape, it gives NaN
- * (or a vector of NaNs), which a graph leaves out. A throw would otherwise
- * reach the viewport's error boundary and blank every graphic. The output
- * check below catches most wrong shapes up front, but a piecewise function
- * can be wrong only between the inputs it tries.
+ * `f`, safe to sample: NaN (or a NaN vector) wherever `f` throws or gives the
+ * wrong shape, so a bad sample is a gap, not a scene that fails to draw.
  */
 const toSafeFunction = (
   f: (...args: unknown[]) => unknown,
@@ -138,13 +138,13 @@ const toSafeFunction = (
   const ff = (...args: unknown[]) => {
     let out: unknown;
     try {
-      out = f(...args);
+      out = coerceOutput(f(...args));
     } catch {
       return undefinedOutput(toDim);
     }
-    if (toDim === 1) return typeof out === "number" ? out : +Number(out);
+    if (toDim === 1) return typeof out === "number" ? out : NaN;
     return Array.isArray(out) && out.length === toDim
-      ? out.map(Number)
+      ? out
       : undefinedOutput(toDim);
   };
   return Object.defineProperty(ff, "length", { value: f.length });
@@ -182,14 +182,15 @@ const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
           }
         });
         if (outputs.length === 0) throw firstError;
+        const coerced = outputs.map(coerceOutput);
         if (toDim === 1) {
-          return outputs.every((out) => maybeComplex.isValidSync(out))
+          return coerced.every((out) => maybeComplex.isValidSync(out))
             ? true
             : ctx.createError({
                 message: message("Outputs are not real (or complex)."),
               });
         }
-        const wrongLength = outputs.find(
+        const wrongLength = coerced.find(
           (out) => Array.isArray(out) && out.length !== toDim,
         );
         if (Array.isArray(wrongLength)) {
@@ -199,22 +200,20 @@ const realFunc = <M extends Dim | 5, N extends Dim>(fromDim: M, toDim: N) => {
             ),
           });
         }
-        outputs
+        coerced
           .filter((out) => !isUndefinedNumber(out))
           .forEach((out) => maybeComplexVectors[toDim].validateSync(out));
         return true;
       },
     });
-  return {
-    validateSync: (f: unknown) =>
-      toSafeFunction(
-        schema.validateSync(f) as (...args: unknown[]) => unknown,
-        toDim,
-      ) as RealFuncs[M][N],
-  };
+  return (f: unknown) =>
+    toSafeFunction(
+      schema.validateSync(f) as (...args: unknown[]) => unknown,
+      toDim,
+    ) as RealFuncs[M][N];
 };
 
-const realFuncSchemas = {
+const realFuncValidators = {
   1: {
     1: realFunc(1, 1),
     2: realFunc(1, 2),
@@ -241,36 +240,6 @@ const realFuncSchemas = {
   },
   5: {
     1: realFunc(5, 1),
-  },
-};
-
-const realFuncValidators = {
-  1: {
-    1: firstArg(realFuncSchemas[1][1].validateSync.bind(realFuncSchemas[1][1])),
-    2: firstArg(realFuncSchemas[1][2].validateSync.bind(realFuncSchemas[1][2])),
-    3: firstArg(realFuncSchemas[1][3].validateSync.bind(realFuncSchemas[1][3])),
-    4: firstArg(realFuncSchemas[1][4].validateSync.bind(realFuncSchemas[1][4])),
-  },
-  2: {
-    1: firstArg(realFuncSchemas[2][1].validateSync.bind(realFuncSchemas[2][1])),
-    2: firstArg(realFuncSchemas[2][2].validateSync.bind(realFuncSchemas[2][2])),
-    3: firstArg(realFuncSchemas[2][3].validateSync.bind(realFuncSchemas[2][3])),
-    4: firstArg(realFuncSchemas[2][4].validateSync.bind(realFuncSchemas[2][4])),
-  },
-  3: {
-    1: firstArg(realFuncSchemas[3][1].validateSync.bind(realFuncSchemas[3][1])),
-    2: firstArg(realFuncSchemas[3][2].validateSync.bind(realFuncSchemas[3][2])),
-    3: firstArg(realFuncSchemas[3][3].validateSync.bind(realFuncSchemas[3][3])),
-    4: firstArg(realFuncSchemas[3][4].validateSync.bind(realFuncSchemas[3][4])),
-  },
-  4: {
-    1: firstArg(realFuncSchemas[4][1].validateSync.bind(realFuncSchemas[4][1])),
-    2: firstArg(realFuncSchemas[4][2].validateSync.bind(realFuncSchemas[4][2])),
-    3: firstArg(realFuncSchemas[4][3].validateSync.bind(realFuncSchemas[4][3])),
-    4: firstArg(realFuncSchemas[4][4].validateSync.bind(realFuncSchemas[4][4])),
-  },
-  5: {
-    1: firstArg(realFuncSchemas[5][1].validateSync.bind(realFuncSchemas[5][1])),
   },
 };
 

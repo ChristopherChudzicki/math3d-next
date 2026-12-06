@@ -108,8 +108,8 @@ describe("NaN where a vector is expected", () => {
 });
 
 describe("checking a function's outputs", () => {
-  // Each is right on [0, 1) and wrong past it: the check must look beyond
-  // one point in [0, 1).
+  // Each is right for t < 1 and wrong past it, so the check must try inputs
+  // past 1.
   test("rejects a function that is NaN in places and a number elsewhere", () => {
     const f = (t: number) => (t < 1 ? NaN : 1);
     expect(() => validators.realFunc[1][3](f)).toThrow();
@@ -118,6 +118,30 @@ describe("checking a function's outputs", () => {
   test("rejects a function that is a vector in places and a number elsewhere", () => {
     const f = (t: number) => (t < 1 ? [t, 0, 0] : 1);
     expect(() => validators.realFunc[1][3](f)).toThrow();
+  });
+
+  test("accepts a function that throws at some inputs", () => {
+    const f = (t: number) => {
+      if (t < 0) throw new Error("no value");
+      return [t, 0, 0];
+    };
+    expect(validators.realFunc[1][3](f)(-1)).toEqual([NaN, NaN, NaN]);
+  });
+
+  test("accepts true and false as 1 and 0", () => {
+    const f = (x: number, y: number) => y >= 0;
+    const g = validators.realFunc[2][1](f);
+    expect([g(0, 1), g(0, -1)]).toEqual([1, 0]);
+  });
+
+  test("accepts a true or false vector component as 1 or 0", () => {
+    const f = (t: number) => [t, t > 0, 0];
+    expect(validators.realFunc[1][3](f)(0.5)).toEqual([0.5, 1, 0]);
+  });
+
+  test("accepts a column vector", () => {
+    const f = (t: number) => [[t], [t], [t]];
+    expect(validators.realFunc[1][3](f)(0.5)).toEqual([0.5, 0.5, 0.5]);
   });
 
   test("reports the error when every input throws", () => {
