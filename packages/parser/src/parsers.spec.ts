@@ -1089,6 +1089,21 @@ describe("cases", () => {
     expect(() => parser.parse(latex)).toThrow(message);
   });
 
+  test("a vector condition explains itself", () => {
+    const message = /condition must be a single number.*norm.*dot/i;
+    expect(() => evaluate(String.raw`\left[1,2\right]<3\ ?\ 1:2`)).toThrow(
+      message,
+    );
+    const f = parser
+      .parse(
+        definition(
+          String.raw`f(x)=\begin{cases}1 & \left[x,1\right]<3\\ 2 & \text{otherwise}\end{cases}`,
+        ),
+      )
+      .evaluate(new Map()) as (x: number) => number;
+    expect(() => f(0)).toThrow(message);
+  });
+
   test("a definition's piece error is on its right side", () => {
     let error: unknown;
     try {
