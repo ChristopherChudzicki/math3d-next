@@ -275,9 +275,9 @@ const { nthRoot, mod: mathjsMod } = mathjs;
 /**
  * In expressions, an ordering comparison that is false when either side is
  * complex, where mathjs throws "No ordering relation". A condition like
- * `sqrt(x) < 2` is then false at x < 0, as a comparison with NaN is,
- * instead of throwing. It is a transform, so `max`, `min`
- * and others built on `smaller`/`larger` keep mathjs's throw.
+ * `sqrt(x) < 2` is then false at x < 0 instead of throwing, as a comparison
+ * with NaN is. It is a transform, so `max`, `min` and others built on
+ * `smaller`/`larger` keep mathjs's throw.
  */
 const orderingOrFalse = (
   name: "smaller" | "larger" | "smallerEq" | "largerEq",
@@ -319,7 +319,7 @@ mathjs.import(
       "any, any": (x: MathType, y: number | Complex) => principalPow(x, y),
     }),
     // nthRoot, except that a negative number with no real root gives NaN,
-    // which a graph leaves out, where nthRoot throws and blanks the graph.
+    // which a graph leaves out, where nthRoot throws.
     root: mathjs.typed("root", {
       number: (x: number) => (x < 0 ? NaN : nthRoot(x)),
       "number, number": (x: number, n: number) =>
