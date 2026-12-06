@@ -1,0 +1,14 @@
+---
+name: piecewise
+latex: 'f(x) = \begin{cases} x^2 & x < 0 \\ x & \text{otherwise} \end{cases}'
+keyboard: cases
+summary: A value for each condition; the first true condition wins
+tags:
+  - logic
+---
+
+Each piece is a value, then its condition. Pieces are checked top to bottom, and only the chosen value is computed, though every name in every piece must be defined. Write \(x = 0\) or \(x == 0\) for equality.
+
+\(\text{otherwise}\) (or \(\text{else}\)) catches everything left and must be the last piece. Without it, a point that matches no piece is undefined and leaves a gap in a graph.
+
+A single piece restricts a graph, but a surface's edge comes out jagged; restricting the domain gives a smooth one. For a one-line form, see \(c\ ?\ a : b\).

@@ -956,3 +956,202 @@ describe("relation and logic commands", () => {
     );
   });
 });
+
+describe("cases", () => {
+  const SEC_CSC = String.raw`\begin{cases}\sqrt{3}\sec x & x<\frac{\pi}{6}\\ \csc x & \text{otherwise}\end{cases}`;
+  const ONE_TWO = (env: string, condition: string) =>
+    String.raw`\begin{${env}}1 & ${condition}\\ 2 & \text{otherwise}\end{${env}}`;
+  const evaluate = (latex: string, scope: Record<string, unknown> = {}) =>
+    parser.parse(latex).evaluate(new Map(Object.entries(scope)));
+
+  test.each([
+    [SEC_CSC, { x: 0 }, Math.sqrt(3)],
+    [SEC_CSC, { x: 1 }, 1 / Math.sin(1)],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & x=0\\ 3 & \text{else}\end{cases}`,
+      { x: 0 },
+      2,
+    ],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & x==0\\ 3 & \text{else}\end{cases}`,
+      { x: 0 },
+      2,
+    ],
+    [String.raw`\begin{cases}1 & x<=0\\ 2 & x!=0\end{cases}`, { x: 0 }, 1],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & \text{else}\end{cases}`,
+      { x: 1 },
+      2,
+    ],
+    [String.raw`\begin{cases}1 & x<0\end{cases}`, { x: 1 }, NaN],
+    [String.raw`\begin{cases}1 & x<0\\ 2 & \end{cases}`, { x: 1 }, 2],
+    [ONE_TWO("dcases", String.raw`\text{if } x<0`), { x: -1 }, 1],
+    [ONE_TWO("rcases", String.raw`\text{for } x<0`), { x: 1 }, 2],
+    [
+      String.raw`\begin{cases}1 & x=0\\ \frac{\sin x}{x} & \text{otherwise}\end{cases}`,
+      { x: 0 },
+      1,
+    ],
+    // Only the chosen piece runs: max refuses the other's complex sqrt(-1).
+    [
+      String.raw`\begin{cases}0 & x<0\\ \max\left(\sqrt{x},1\right) & \text{otherwise}\end{cases}`,
+      { x: -1 },
+      0,
+    ],
+    [
+      ONE_TWO("cases", String.raw`x>0\operatorname{\mathrm{and}}y>0`),
+      { x: 1, y: 1 },
+      1,
+    ],
+    [
+      String.raw`\begin{cases}\begin{cases}1 & y<0\\ 2 & \text{otherwise}\end{cases} & x<0\\ 3 & \text{otherwise}\end{cases}`,
+      { x: -1, y: 1 },
+      2,
+    ],
+    [`2${ONE_TWO("cases", "x<0")}+1`, { x: 1 }, 5],
+    // A name before the brace multiplies; a function command still applies.
+    [`x${ONE_TWO("cases", "x<0")}`, { x: 3 }, 6],
+    [`a_1${ONE_TWO("cases", "x<0")}`, { a_1: 3, x: 1 }, 6],
+    [
+      `\\operatorname{norm}\\left(\\unitk${ONE_TWO("cases", "x<0")}\\right)`,
+      { x: 1 },
+      2,
+    ],
+    [`\\pi${ONE_TWO("cases", "x<0")}`, { x: -1 }, Math.PI],
+    [`\\sin${ONE_TWO("cases", "x<0")}`, { x: 1 }, Math.sin(2)],
+    [`\\operatorname{abs}${ONE_TWO("cases", "x>0")}`, { x: -1 }, 2],
+    [String.raw`\left(${ONE_TWO("cases", "x<0")}\right)^2`, { x: 1 }, 4],
+    [String.raw`\frac{${ONE_TWO("cases", "x<0")}}{4}`, { x: 1 }, 0.5],
+  ])("%s at %o", (latex, scope, expected) => {
+    expect(evaluate(latex, scope)).toBe(expected);
+  });
+
+  test.each([
+    String.raw`\left\{\begin{array}{ll}1, & x<0 \\[4pt] 2, & \text{otherwise}.\end{array}\right.`,
+    String.raw`\begin{cases}1, & \quad x<0\\ 2. & \text{otherwise}\end{cases}`,
+  ])("pasted %s reads as cases", (latex) => {
+    expect(evaluate(latex, { x: -1 })).toBe(1);
+    expect(evaluate(latex, { x: 1 })).toBe(2);
+  });
+
+  test("a row can start with a bracketed vector", () => {
+    const latex = String.raw`\begin{cases}1 & x<0\\ [2,3] & \text{otherwise}\end{cases}`;
+    expect(evaluate(latex, { x: 1 })).toEqual([2, 3]);
+  });
+
+  test("pieces can be vectors", () => {
+    const latex = String.raw`\begin{cases}\left[x,0,0\right] & x<0\\ \left[0,x,0\right] & \text{otherwise}\end{cases}`;
+    expect(evaluate(latex, { x: -1 })).toEqual([-1, 0, 0]);
+  });
+
+  test("an escaped \\& stays in its cell", () => {
+    const scope = { a: 3, b: 5, x: -1 };
+    const outcome = (latex: string) => {
+      try {
+        return evaluate(latex, scope);
+      } catch (err) {
+        return (err as Error).message;
+      }
+    };
+    expect(
+      outcome(
+        String.raw`\begin{cases}a\&b & x<0\\ 0 & \text{otherwise}\end{cases}`,
+      ),
+    ).toEqual(outcome(String.raw`a\&b`));
+  });
+
+  test("defines a function", () => {
+    const f = parser
+      .parse(definition(`f(x)=${SEC_CSC}`))
+      .evaluate(new Map()) as (x: number) => number;
+    expect(f(0)).toBe(Math.sqrt(3));
+  });
+
+  test("every piece's names are dependencies, NaN's aren't", () => {
+    expect(
+      parser.parse(String.raw`\begin{cases}a & x<0\end{cases}`).dependencies,
+    ).toEqual(new Set(["a", "x"]));
+  });
+
+  test.each([
+    [
+      String.raw`\begin{cases}1 & \text{otherwise}\\ 2 & x<0\end{cases}`,
+      /^Piece 1, condition: Only the last piece can be "otherwise"\.$/,
+    ],
+    [
+      String.raw`\begin{cases}1 & \\ 2 & \text{otherwise}\end{cases}`,
+      /^Piece 1, condition: Add a condition; only the last piece can leave it empty\.$/,
+    ],
+    [
+      String.raw`\begin{cases}\placeholder{} & x<0\\ 2 & \text{otherwise}\end{cases}`,
+      /^Piece 1, value: Fill this in\.$/,
+    ],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & \placeholder{}\end{cases}`,
+      /^Piece 2, condition: Fill this in\.$/,
+    ],
+    [
+      String.raw`\begin{cases} & x<0\\ 2 & \text{otherwise}\end{cases}`,
+      /^Piece 1, value: Add a value\.$/,
+    ],
+    // The first incomplete piece is named, not the last.
+    [
+      String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`,
+      /^Piece 1, value: /,
+    ],
+  ])("%s is an error", (latex, message) => {
+    expect(() => parser.parse(latex)).toThrow(message);
+  });
+
+  test.each([
+    [
+      String.raw`\begin{cases}1+ & x<0\\ 2 & \text{otherwise}\end{cases}`,
+      /^Piece 1, value: Unexpected end of expression/,
+    ],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & x<\end{cases}`,
+      /^Piece 2, condition: /,
+    ],
+  ])("a syntax error in %s names its piece", (latex, message) => {
+    expect(() => parser.parse(latex)).toThrow(message);
+  });
+
+  test("a vector condition explains itself", () => {
+    const message = /condition must be a single number.*norm.*dot/i;
+    expect(() => evaluate(String.raw`\left[1,2\right]<3\ ?\ 1:2`)).toThrow(
+      message,
+    );
+    const f = parser
+      .parse(
+        definition(
+          String.raw`f(x)=\begin{cases}1 & \left[x,1\right]<3\\ 2 & \text{otherwise}\end{cases}`,
+        ),
+      )
+      .evaluate(new Map()) as (x: number) => number;
+    expect(() => f(0)).toThrow(message);
+    expect(() => f(0)).not.toThrow(/\.\.$/);
+  });
+
+  test("a non-vector condition mathjs can't test keeps mathjs's message", () => {
+    const g = (y: number) => y;
+    expect(() => evaluate(String.raw`g\ ?\ 1:2`, { g })).toThrow(
+      /^Unsupported type of condition/,
+    );
+  });
+
+  test("a definition's piece error is on its right side", () => {
+    let error: unknown;
+    try {
+      parser.parse(
+        definition(
+          String.raw`f(x)=\begin{cases}1+ & x<0\\ 2 & \text{otherwise}\end{cases}`,
+        ),
+      );
+    } catch (err) {
+      error = err;
+    }
+    invariant(error instanceof DetailedAssignmentError);
+    expect(error.lhs).toBeUndefined();
+    expect(error.rhs?.message).toMatch(/^Piece 1, value: /);
+  });
+});

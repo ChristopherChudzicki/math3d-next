@@ -8,6 +8,7 @@ import exponentRule from "./exponentRule";
 import functionApplicationRule from "./functionApplicationRule";
 import functionCommandSpacingRule from "./functionCommandSpacingRule";
 import relationRule, { logicWordRule } from "./relationRule";
+import casesRule from "./casesRule";
 import { FUNCTION_ARITY } from "./functionNames";
 
 export {
@@ -23,5 +24,6 @@ export {
   functionCommandSpacingRule,
   relationRule,
   logicWordRule,
+  casesRule,
   FUNCTION_ARITY,
 };
