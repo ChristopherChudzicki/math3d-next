@@ -91,6 +91,8 @@ test.describe("Typing relations and logic inserts their symbols", () => {
   }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
     await mf.pressSequentially("color");
+    // Typing splits the name: a limit, not a goal. A shortcut that left
+    // longer names whole would change this precondition.
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`col\operatorname{\mathrm{or}}`);

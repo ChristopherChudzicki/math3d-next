@@ -250,7 +250,8 @@ const mathjs = create({
   sumTransformDependencies,
   meanTransformDependencies,
   // `and` and `or` evaluate their second side only when the first doesn't
-  // decide the result, so `x > 0 and log(x) < 1` is safe for x < 0.
+  // decide the result, so `i <= 3 and v[i] > 0` is false, not an
+  // "Index out of range" error, for i = 4 when v has three entries.
   andTransformDependencies,
   orTransformDependencies,
 });
@@ -274,7 +275,7 @@ const { nthRoot, mod: mathjsMod } = mathjs;
 /**
  * In expressions, an ordering comparison that is false when either side is
  * complex, where mathjs throws "No ordering relation". A condition like
- * `\sqrt{x} < 2` then doesn't match at x < 0 instead of blanking the graph,
+ * `sqrt(x) < 2` then doesn't match at x < 0 instead of blanking the graph,
  * as a comparison with NaN doesn't match. It is a transform, so `max`, `min`
  * and others built on `smaller`/`larger` keep mathjs's throw.
  */
