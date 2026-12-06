@@ -977,7 +977,12 @@ describe("cases", () => {
       { x: 0 },
       2,
     ],
-    [String.raw`\begin{cases}1 & x\le0\\ 2 & x!=0\end{cases}`, { x: 0 }, 1],
+    [String.raw`\begin{cases}1 & x<=0\\ 2 & x!=0\end{cases}`, { x: 0 }, 1],
+    [
+      String.raw`\begin{cases}1 & x<0\\ 2 & \text{else}\end{cases}`,
+      { x: 1 },
+      2,
+    ],
     [String.raw`\begin{cases}1 & x<0\end{cases}`, { x: 1 }, NaN],
     [String.raw`\begin{cases}1 & x<0\\ 2 & \end{cases}`, { x: 1 }, 2],
     [ONE_TWO("dcases", String.raw`\text{if } x<0`), { x: -1 }, 1],
@@ -986,6 +991,12 @@ describe("cases", () => {
       String.raw`\begin{cases}1 & x=0\\ \frac{\sin x}{x} & \text{otherwise}\end{cases}`,
       { x: 0 },
       1,
+    ],
+    // Only the chosen piece runs: max refuses the other's complex sqrt(-1).
+    [
+      String.raw`\begin{cases}0 & x<0\\ \max\left(\sqrt{x},1\right) & \text{otherwise}\end{cases}`,
+      { x: -1 },
+      0,
     ],
     [
       ONE_TWO("cases", String.raw`x>0\operatorname{\mathrm{and}}y>0`),
@@ -998,6 +1009,12 @@ describe("cases", () => {
       2,
     ],
     [`2${ONE_TWO("cases", "x<0")}+1`, { x: 1 }, 5],
+    // A name before the brace multiplies; a function command still applies.
+    [`x${ONE_TWO("cases", "x<0")}`, { x: 3 }, 6],
+    [`a_{1}${ONE_TWO("cases", "x<0")}`, { a_1: 3, x: 1 }, 6],
+    [`\\pi${ONE_TWO("cases", "x<0")}`, { x: -1 }, Math.PI],
+    [`\\sin${ONE_TWO("cases", "x<0")}`, { x: 1 }, Math.sin(2)],
+    [`\\operatorname{abs}${ONE_TWO("cases", "x>0")}`, { x: -1 }, 2],
     [String.raw`\left(${ONE_TWO("cases", "x<0")}\right)^2`, { x: 1 }, 4],
     [String.raw`\frac{${ONE_TWO("cases", "x<0")}}{4}`, { x: 1 }, 0.5],
   ])("%s at %o", (latex, scope, expected) => {
@@ -1054,23 +1071,28 @@ describe("cases", () => {
   test.each([
     [
       String.raw`\begin{cases}1 & \text{otherwise}\\ 2 & x<0\end{cases}`,
-      /Piece 1, condition: .*only the last piece/i,
+      /^Piece 1, condition: Only the last piece can be "otherwise"\.$/,
     ],
     [
       String.raw`\begin{cases}1 & \\ 2 & \text{otherwise}\end{cases}`,
-      /Piece 1, condition: .*needs a condition/i,
+      /^Piece 1, condition: Add a condition; only the last piece can leave it empty\.$/,
     ],
     [
       String.raw`\begin{cases}\placeholder{} & x<0\\ 2 & \text{otherwise}\end{cases}`,
-      /Piece 1, value: .*fill in/i,
+      /^Piece 1, value: Fill this in\.$/,
     ],
     [
       String.raw`\begin{cases}1 & x<0\\ 2 & \placeholder{}\end{cases}`,
-      /Piece 2, condition: .*fill in/i,
+      /^Piece 2, condition: Fill this in\.$/,
     ],
     [
       String.raw`\begin{cases} & x<0\\ 2 & \text{otherwise}\end{cases}`,
-      /Piece 1, value: .*needs a value/i,
+      /^Piece 1, value: Add a value\.$/,
+    ],
+    // The first incomplete piece is named, not the last.
+    [
+      String.raw`\begin{cases}\placeholder{} & \placeholder{}\\ \placeholder{} & \text{otherwise}\end{cases}`,
+      /^Piece 1, value: /,
     ],
   ])("%s is an error", (latex, message) => {
     expect(() => parser.parse(latex)).toThrow(message);
@@ -1102,6 +1124,14 @@ describe("cases", () => {
       )
       .evaluate(new Map()) as (x: number) => number;
     expect(() => f(0)).toThrow(message);
+    expect(() => f(0)).not.toThrow(/\.\.$/);
+  });
+
+  test("a non-vector condition mathjs can't test keeps mathjs's message", () => {
+    const g = (y: number) => y;
+    expect(() => evaluate(String.raw`g\ ?\ 1:2`, { g })).toThrow(
+      /^Unsupported type of condition/,
+    );
   });
 
   test("a definition's piece error is on its right side", () => {

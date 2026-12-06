@@ -101,9 +101,11 @@ const arityError = (
 
 /** mathjs's error for a condition that is a vector, said for a math3d user. */
 const explainCondition = (error: Error): Error =>
-  /^Unsupported type of condition/.test(error.message)
+  /^Unsupported type of condition "(?:Array|DenseMatrix|SparseMatrix)"/.test(
+    error.message,
+  )
     ? new Error(
-        "A condition must be a single number or true/false, not a list. To compare a vector, use norm(…) or dot(…).",
+        "A condition must be a single number or true/false, not a vector. To compare a vector, use norm(…) or dot(…)",
       )
     : error;
 
