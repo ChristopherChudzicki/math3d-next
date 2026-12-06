@@ -65,6 +65,43 @@ test.describe("Typing a function name inserts the bare function", () => {
   });
 });
 
+test.describe("Typing relations and logic inserts their symbols", () => {
+  const cases = [
+    ["x<=0", String.raw`x\le0`],
+    ["x>=0", String.raw`x\ge0`],
+    ["x!=0", String.raw`x\ne0`],
+    ["x>0 and y<1", String.raw`x>0\operatorname{\mathrm{and}}y<1`],
+    ["x>yory<1", String.raw`x>y\operatorname{\mathrm{or}}y<1`],
+    ["not x", String.raw`\operatorname{\mathrm{not}}x`],
+    // Shortcuts containing "or" still win when they're completed.
+    ["norm", String.raw`\operatorname{norm}`],
+    ["floor", String.raw`\operatorname{floor}`],
+  ];
+  cases.forEach(([typed, expected]) => {
+    test(typed, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await mf.pressSequentially(typed);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
+    });
+  });
+
+  test("undo turns a shortcut back into letters", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("color");
+    // Typing splits the name: a limit, not a goal. A shortcut that left
+    // longer names whole would change this precondition.
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`col\operatorname{\mathrm{or}}`);
+    // What Cmd+Z or Ctrl+Z does; MathLive binds one or the other by platform.
+    await mf.evaluate((e) => (e as MathfieldElement).executeCommand("undo"));
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("color");
+  });
+});
+
 /** The default scene's surface's color map field, caret at its start. */
 const focusDefaultColorMap = async (page: Page) => {
   await page.goto(`/`);
@@ -228,6 +265,25 @@ test("The virtual keyboard's ĵ and k̂ keys insert their unit vectors", async (
     "value",
     String.raw`\unitj\unitk\unity\unitz`,
   );
+});
+
+test("The virtual keyboard's relation and logic keys insert their commands", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  const layer = await showVirtualKeyboard(page, "f(x)");
+  const expectKeyInserts = async (label: string, latex: string) => {
+    await mf.evaluate((e) =>
+      (e as MathfieldElement).executeCommand("deleteAll"),
+    );
+    await layer.getByLabel(label, { exact: true }).click();
+    await expect(mf).toHaveJSProperty("value", latex);
+  };
+
+  // One key of each kind: a LaTeX key, and a labelled key that inserts a word.
+  await expectKeyInserts(String.raw`\le`, String.raw`\le`);
+  await expectKeyInserts("and", String.raw`\operatorname{and}`);
 });
 
 test("The virtual keyboard's inverse hyperbolic keys insert their functions", async ({

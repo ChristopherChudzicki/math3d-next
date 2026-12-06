@@ -1,5 +1,6 @@
 import {
   create,
+  factory,
   // normal trig
   sinDependencies,
   cosDependencies,
@@ -61,6 +62,7 @@ import {
   orDependencies,
   andDependencies,
   notDependencies,
+  unequalDependencies,
   // constants
   piDependencies,
   eDependencies,
@@ -95,6 +97,8 @@ import {
   maxTransformDependencies,
   sumTransformDependencies,
   meanTransformDependencies,
+  andTransformDependencies,
+  orTransformDependencies,
 } from "mathjs";
 import type { Complex, MathType } from "mathjs";
 
@@ -187,6 +191,7 @@ const operators = {
   orDependencies,
   andDependencies,
   notDependencies,
+  unequalDependencies,
 };
 
 const constants = {
@@ -244,6 +249,11 @@ const mathjs = create({
   maxTransformDependencies,
   sumTransformDependencies,
   meanTransformDependencies,
+  // `and` and `or` evaluate their second side only when the first doesn't
+  // decide the result, so `i <= 3 and v[i] > 0` is false, not an
+  // "Index out of range" error, for i = 4 when v has three entries.
+  andTransformDependencies,
+  orTransformDependencies,
 });
 
 mathjs.import({
@@ -262,6 +272,38 @@ mathjs.import({
 const principalPow = mathjs.pow;
 const { nthRoot, mod: mathjsMod } = mathjs;
 
+/**
+ * In expressions, an ordering comparison that is false when either side is
+ * complex, where mathjs throws "No ordering relation". A condition like
+ * `sqrt(x) < 2` is then false at x < 0 instead of throwing, as a comparison
+ * with NaN is. It is a transform, so `max`, `min` and others built on
+ * `smaller`/`larger` keep mathjs's throw.
+ */
+const orderingOrFalse = (
+  name: "smaller" | "larger" | "smallerEq" | "largerEq",
+) =>
+  factory(
+    name,
+    ["typed", name],
+    (deps: Record<string, unknown>) =>
+      mathjs.typed(name, {
+        // One signature: separate Complex signatures would also catch numbers,
+        // which typed-function converts to Complex.
+        "any, any": (x: unknown, y: unknown) =>
+          mathjs.isComplex(x) || mathjs.isComplex(y)
+            ? false
+            : (deps[name] as (a: unknown, b: unknown) => unknown)(x, y),
+      }),
+    { isTransformFunction: true },
+  );
+
+mathjs.import([
+  orderingOrFalse("smaller"),
+  orderingOrFalse("larger"),
+  orderingOrFalse("smallerEq"),
+  orderingOrFalse("largerEq"),
+]);
+
 mathjs.import(
   {
     // A negative number to an odd-denominator fraction takes its real root:
@@ -277,7 +319,7 @@ mathjs.import(
       "any, any": (x: MathType, y: number | Complex) => principalPow(x, y),
     }),
     // nthRoot, except that a negative number with no real root gives NaN,
-    // which a graph leaves out, where nthRoot throws and blanks the graph.
+    // which a graph leaves out, where nthRoot throws.
     root: mathjs.typed("root", {
       number: (x: number) => (x < 0 ? NaN : nthRoot(x)),
       "number, number": (x: number, n: number) =>

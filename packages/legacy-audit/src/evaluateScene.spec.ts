@@ -20,12 +20,10 @@ const make = <T extends MathItemType>(
 };
 
 describe("evaluateScene", () => {
-  const { random } = Math;
   beforeAll(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
   afterAll(() => {
-    Math.random = random;
     vi.restoreAllMocks();
   });
 
@@ -106,12 +104,10 @@ describe("evaluateScene", () => {
 });
 
 describe("evaluateScene's surface colors", () => {
-  const { random } = Math;
   beforeAll(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
   afterAll(() => {
-    Math.random = random;
     vi.restoreAllMocks();
   });
 

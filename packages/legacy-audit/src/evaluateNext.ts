@@ -272,15 +272,6 @@ const reportedValue = (field: string, value: unknown) =>
     ? value.value
     : value;
 
-// Park-Miller: realFunc validates at Math.random points.
-const seededRandom = (seed: number) => {
-  let s = seed;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-};
-
 // The name an assignment defines, even when its right-hand side doesn't
 // parse, so that deps still point at it.
 const assignedName = (parseable: ValidatedParseable): string | undefined => {
@@ -437,11 +428,9 @@ type SceneResult = Record<string, Record<string, FieldResult>>;
 
 /**
  * Evaluates a migrated scene as the app does, reporting each math field's
- * status, value fingerprint, dependencies and features. Seeds Math.random,
- * which the caller restores.
+ * status, value fingerprint, dependencies and features.
  */
 const evaluateScene = (migrated: Migrated): SceneResult => {
-  Math.random = seededRandom(1);
   // The app's keyBy: the last item with an id wins.
   const items = [
     ...new Map(migrated.items.map((i) => [i.id, unwrapRainbow(i)])).values(),

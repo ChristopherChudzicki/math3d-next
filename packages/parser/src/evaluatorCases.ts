@@ -13,6 +13,10 @@ type FunctionCase = {
   declines?: true;
 };
 
+const throwsWhenCalled = () => {
+  throw new Error("evaluated");
+};
+
 /** Functions every evaluator must agree with mathjs on. */
 export const functionCases: FunctionCase[] = [
   {
@@ -285,6 +289,62 @@ export const functionCases: FunctionCase[] = [
     expr: "f(x) = f(x) + 1",
     point: [1],
     scope: { f: () => 5 },
+    fast: false,
+    batches: false,
+  },
+  // Conditionals, chained relations and and/or fall back to mathjs; a lone
+  // comparison doesn't.
+  {
+    title: "a conditional whose untaken branch throws",
+    expr: "f(x) = x == 0 ? 1 : g(x)",
+    point: [0],
+    scope: { g: throwsWhenCalled },
+    fast: false,
+    batches: false,
+  },
+  {
+    title: "a vector-valued conditional",
+    expr: "f(t) = t < 0 ? [t, 0, 0] : [0, t, 0]",
+    point: [-1],
+    fast: false,
+    batches: false,
+  },
+  {
+    title: "a chained relation",
+    expr: "f(x) = 0 < x < 1",
+    point: [0.5],
+    fast: false,
+    batches: false,
+  },
+  {
+    title: "an ordering comparison with a complex operand",
+    expr: "f(x) = sqrt(x) < 2 ? 1 : 2",
+    point: [-1],
+    fast: false,
+    batches: false,
+  },
+  {
+    title:
+      "an ordering comparison with a complex operand, without a conditional",
+    expr: "f(x) = sqrt(x) < 2",
+    point: [-1],
+    fast: true,
+    batches: true,
+    declines: true,
+  },
+  {
+    title: "and with a second side that throws",
+    expr: "f(x) = x > 0 and g(x) > 0",
+    point: [-1],
+    scope: { g: throwsWhenCalled },
+    fast: false,
+    batches: false,
+  },
+  {
+    title: "or with a second side that throws",
+    expr: "f(x) = x < 0 or g(x) > 0",
+    point: [-1],
+    scope: { g: throwsWhenCalled },
     fast: false,
     batches: false,
   },

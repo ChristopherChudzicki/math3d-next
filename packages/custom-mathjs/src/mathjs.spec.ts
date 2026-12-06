@@ -179,3 +179,47 @@ describe("mathjs instance", () => {
     expect(math.I.im).toBe(1);
   });
 });
+
+describe("comparisons and logic", () => {
+  test("!= compares", () => {
+    expect(math.evaluate("1 != 2")).toBe(true);
+    expect(math.evaluate("1 != 1")).toBe(false);
+  });
+
+  test("and/or skip their second side when the first decides", () => {
+    // Evaluating `undefinedName` would throw "Undefined symbol".
+    expect(math.evaluate("false and undefinedName")).toBe(false);
+    expect(math.evaluate("true or undefinedName")).toBe(true);
+  });
+
+  test.each(["<", "<=", ">", ">="])(
+    "%s with a complex operand is false",
+    (op) => {
+      expect(math.evaluate(`sqrt(-1) ${op} 2`)).toBe(false);
+      expect(math.evaluate(`2 ${op} sqrt(-1)`)).toBe(false);
+    },
+  );
+
+  test.each(["max", "min"])("%s still refuses a complex argument", (fn) => {
+    expect(() => math.evaluate(`${fn}(sqrt(-1), 2)`)).toThrow(
+      /no ordering relation/i,
+    );
+    expect(() => math.evaluate(`${fn}(2, sqrt(-1))`)).toThrow(
+      /no ordering relation/i,
+    );
+  });
+
+  test("a comparison with NaN is false", () => {
+    expect(math.evaluate("NaN < 1")).toBe(false);
+  });
+
+  test("comparisons keep mathjs's tolerance", () => {
+    expect(math.evaluate("1 == 1 + 1e-13")).toBe(true);
+    expect(math.evaluate("1 < 1 + 1e-13")).toBe(false);
+  });
+
+  test("chained relations", () => {
+    expect(math.evaluate("0 < x < 1", { x: 0.5 })).toBe(true);
+    expect(math.evaluate("0 < x < 1", { x: 2 })).toBe(false);
+  });
+});

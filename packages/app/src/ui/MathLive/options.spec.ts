@@ -9,6 +9,8 @@ test("the parser applies every built-in function a shortcut produces", () => {
     .filter(
       (name): name is string =>
         !!name &&
+        // Operators, which the parser reads as words, not calls.
+        !["and", "or", "not"].includes(name) &&
         typeof (mathWithTransform as Record<string, unknown>)[name] ===
           "function",
     );

@@ -12,6 +12,8 @@ import {
   exponentRule,
   functionApplicationRule,
   functionCommandSpacingRule,
+  relationRule,
+  logicWordRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -63,6 +65,12 @@ const simplifyRule: MathJsRule = {
 };
 
 const parserRules: ParserRule[] = [
+  // First: decorativeTextRule would strip `\operatorname` and glue the word
+  // to its neighbours.
+  logicWordRule,
+  // Early: later rules turn a following command into bare letters
+  // (`\le\frac{1}{2}` → `\ledivide(1, 2)`), which hides the end of `\le`.
+  relationRule,
   functionCommandSpacingRule,
   fractionRule,
   sqrtDigitRule,
