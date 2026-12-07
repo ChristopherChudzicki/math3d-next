@@ -171,7 +171,7 @@ describe("evaluateScene's surface colors", () => {
   });
 
   it("samples a Rainbow color's body inside the translator's mod(…, 1)", () => {
-    // Complex where u < 0, where mod would throw.
+    // Complex where u < 0, where mod gives NaN.
     const body = "\\log\\left(u\\right)";
     const rainbow = (rhs: string) =>
       evaluateScene({

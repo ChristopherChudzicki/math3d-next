@@ -1,0 +1,50 @@
+import { isComplex, isMatrix } from "mathjs";
+import type { Complex } from "mathjs";
+
+/** Whether `z`'s imaginary part is rounding error, so `z` is its real part. */
+const isNearlyReal = (z: Complex): boolean => Math.abs(z.im) < 1e-10;
+
+/**
+ * `x` with each complex number, alone or as an entry, replaced by its real
+ * part if nearly real, else NaN. `x` itself when it has no complex number.
+ */
+const realValues = (x: unknown): unknown => {
+  if (typeof x === "number") return x;
+  if (isComplex(x)) return isNearlyReal(x) ? x.re : NaN;
+  if (Array.isArray(x)) {
+    let out: unknown[] | undefined;
+    for (let i = 0; i < x.length; i += 1) {
+      const value = realValues(x[i]);
+      if (!Object.is(value, x[i])) {
+        out ??= x.slice();
+        out[i] = value;
+      }
+    }
+    return out ?? x;
+  }
+  if (isMatrix(x)) {
+    const data = x.valueOf();
+    return realValues(data) === data ? x : x.map((v) => realValues(v));
+  }
+  return x;
+};
+
+/**
+ * A function with no complex form. Its arguments go through `realValues`,
+ * then to `numbers` if all are numbers, else to `other` (mathjs's function,
+ * for vectors and matrices).
+ */
+const realOnly =
+  <N extends (...args: number[]) => unknown>(
+    numbers: N,
+    // mathjs's typings list the argument types it accepts.
+    other: (...args: never[]) => unknown,
+  ) =>
+  (...args: unknown[]): unknown => {
+    const real = args.map(realValues);
+    return real.every((a) => typeof a === "number")
+      ? numbers(...(real as number[]))
+      : (other as (...a: unknown[]) => unknown)(...real);
+  };
+
+export { isNearlyReal, realOnly, realValues };

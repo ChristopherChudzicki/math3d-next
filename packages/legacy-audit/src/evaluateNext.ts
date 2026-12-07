@@ -398,7 +398,8 @@ const balanced = (text: string) => {
 /**
  * The item with a Rainbow color body taken out of the translator's
  * mod(…, 1). Pass 2 compares Rainbow colors modulo 1 anyway, and where the
- * body is complex, mod throws but the body still compares with math3d-react's.
+ * body is complex, mod gives NaN but the body still compares with
+ * math3d-react's.
  */
 const unwrapRainbow = (item: MathItemPatch): MathItemPatch => {
   const { color, colorExpr } = item.properties as {
