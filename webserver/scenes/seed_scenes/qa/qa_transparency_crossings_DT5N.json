@@ -176,7 +176,7 @@
       "type": "FOLDER",
       "properties": {
         "isCollapsed": "false",
-        "description": "Translucent surfaces meeting: each crossing should be a narrow line, not a wide band. Zoom in on the shape drawn twice: its two surfaces should mix evenly, not stripe. In its twin across the plane, the green surface has a Z-Bias and should lie evenly in front."
+        "description": "Translucent surfaces meeting: the shallow crossing and the tangent touch along x = 2.5 should each be a narrow line, not a wide band. Close up, the shape drawn twice should mix its two surfaces evenly, not stripe. In its twin across the plane, the green surface has a Z-Bias and should lie evenly in front at any zoom."
       }
     },
     {
