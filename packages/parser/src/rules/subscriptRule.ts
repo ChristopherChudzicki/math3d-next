@@ -1,5 +1,6 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
 import { findNestedExpression } from "./util";
+import { unwrapDecorativeText } from "./decorativeTextRule";
 
 const removeSubscriptBraces = (tex: string): string => {
   const sub = "_{";
@@ -15,7 +16,9 @@ const removeSubscriptBraces = (tex: string): string => {
   }
   const replaced = [
     tex.slice(0, range.start),
-    tex.slice(range.start + 1, range.end - 1),
+    // Upright text inside a subscript continues its name:
+    // `t_{a\operatorname{max}}` is `t_amax`.
+    unwrapDecorativeText(tex.slice(range.start + 1, range.end - 1)),
     tex.slice(range.end),
   ].join("");
 

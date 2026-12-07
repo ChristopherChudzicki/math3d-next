@@ -50,6 +50,8 @@ describe("a name before a fraction or an upright name multiplies it", () => {
     ["x\\frac{1}{2}", { x: 3 }, 1.5],
     ["\\operatorname{vel}\\frac{1}{2}", { vel: 3 }, 1.5],
     ["x\\operatorname{vel}", { x: 2, vel: 3 }, 6],
+    ["x_{12}\\operatorname{vel}", { x_12: 2, vel: 3 }, 6],
+    ["\\mathrm{v}\\operatorname{w}", { v: 2, w: 3 }, 6],
     ["e^\\frac{1}{2}", {}, Math.exp(0.5)],
   ])("%s at %o", (latex, scope, expected) => {
     expect(
@@ -115,6 +117,7 @@ describe("operatorname conversion", () => {
   test("operatorname inside a subscript leaves one identifier", () => {
     expect(parser.preprocess("t_{\\operatorname{max}}")).toBe("t_max");
     expect(parser.preprocess("t_{a\\operatorname{max}}")).toBe("t_amax");
+    expect(parser.preprocess("t_\\operatorname{max}")).toBe("t_max");
   });
 });
 
