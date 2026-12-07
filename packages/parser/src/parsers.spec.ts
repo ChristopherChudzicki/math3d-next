@@ -900,6 +900,18 @@ describe("a power of a negative number", () => {
   );
 });
 
+describe("the Heaviside step", () => {
+  test.each([
+    // As the math field writes it.
+    ["\\theta_{H}\\left(x-1\\right)", { x: 0.5 }, 0],
+    ["\\theta_H\\left(x-1\\right)", { x: 1 }, 0.5],
+  ])("%s evaluates", (latex, scope, expected) => {
+    expect(parser.parse(latex).evaluate(new Map(Object.entries(scope)))).toBe(
+      expected,
+    );
+  });
+});
+
 describe("relation and logic commands", () => {
   const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 

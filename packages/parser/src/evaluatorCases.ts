@@ -210,6 +210,13 @@ export const functionCases: FunctionCase[] = [
     batches: true,
   },
   {
+    title: "the Heaviside step",
+    expr: "f(x) = theta_H(x)",
+    point: [0],
+    fast: true,
+    batches: true,
+  },
+  {
     title: "a call with a vector argument",
     expr: "f(x) = norm([x, 1])",
     point: [-8],

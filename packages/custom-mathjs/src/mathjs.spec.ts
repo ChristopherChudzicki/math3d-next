@@ -223,3 +223,25 @@ describe("comparisons and logic", () => {
     expect(math.evaluate("0 < x < 1", { x: 2 })).toBe(false);
   });
 });
+
+describe("theta_H, the Heaviside step", () => {
+  test.each([
+    { x: -2, expected: 0 },
+    { x: 0, expected: 0.5 },
+    { x: 3, expected: 1 },
+    // Exact at 0, with no tolerance.
+    { x: -1e-300, expected: 0 },
+    { x: 1e-300, expected: 1 },
+    { x: NaN, expected: NaN },
+  ])("theta_H($x) is $expected", ({ x, expected }) => {
+    expect(math.evaluate("theta_H(x)", { x })).toBe(expected);
+  });
+
+  test.each([
+    { expr: "theta_H([1, -1])", error: "doesn't apply to matrices" },
+    { expr: "theta_H(2 + 3I)", error: "actual: Complex" },
+    { expr: "theta_H(1 < 2)", error: "c ? 1 : 0" },
+  ])("$expr throws", ({ expr, error }) => {
+    expect(() => math.evaluate(expr)).toThrow(error);
+  });
+});

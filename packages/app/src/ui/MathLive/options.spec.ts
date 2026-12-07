@@ -3,7 +3,9 @@ import { mathWithTransform } from "@math3d/custom-mathjs";
 import { FUNCTION_ARITY } from "@math3d/parser";
 import { inlineShortcuts } from "./options";
 
-test("the parser applies every built-in function a shortcut produces", () => {
+// `\theta_{H}` is a name, not a command, so it isn't checked: it needs
+// parentheses, since `\theta_{H}x` is the name `theta_Hx`.
+test("the parser applies every built-in function command a shortcut produces", () => {
   const functionNames = Object.values(inlineShortcuts)
     .map((latex) => latex.match(/^\\(?:operatorname\{)?(\w+)\}?$/)?.[1])
     .filter(
