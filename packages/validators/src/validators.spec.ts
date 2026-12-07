@@ -39,9 +39,7 @@ describe("realFunc", () => {
       evaluate("f(x, y, z)=[cos(x*y),sin(x*y),tan(x*y)]")(x, y, z);
     const v23 = validators.realFunc[2][3];
     expectFuncsEqual(v23(f23), f23);
-    expect(() => v23(f33)).toThrow(
-      "Expected a function from R^2 -> R^3 (or C^3). This is not a function from R^2.",
-    );
+    expect(() => v23(f33)).toThrow("Expected a function of 2 inputs.");
   });
 
   test("does not call the function", () => {
@@ -105,9 +103,10 @@ describe("a validated function's output", () => {
     expect(validators.realFunc[1][3](f)(0.5)).toEqual([0.5, 1, 0]);
   });
 
-  test("is a vector for a column vector", () => {
-    const f = (t: number) => [[t], [t], [t]];
-    expect(validators.realFunc[1][3](f)(0.5)).toEqual([0.5, 0.5, 0.5]);
+  test("is a vector for a column vector, with no fault", () => {
+    const f = validators.realFunc[1][3]((t: number) => [[t], [t], [t]]);
+    expect(f(0.5)).toEqual([0.5, 0.5, 0.5]);
+    expect(sampleFault(f)).toBeUndefined();
   });
 });
 
@@ -165,6 +164,13 @@ describe("a validated function at a bad sample", () => {
         "Expected a vector with 3 components, got a vector with 2 components",
     },
     {
+      title: "a vector with a component that isn't a number",
+      validate: validators.realFunc[1][3],
+      output: [1, Math.sin, 3],
+      value: [NaN, NaN, NaN],
+      message: "Expected a number as component 2, got a function",
+    },
+    {
       title: "a vector where a number is expected",
       validate: validators.realFunc[1][1],
       output: [1],
@@ -189,14 +195,20 @@ describe("a validated function at a bad sample", () => {
     const number = validators.realFunc[1][1](
       (t: number) => mathjs.sqrt(t) as number,
     );
+    // Here in a column vector, whose components are one-entry rows.
+    const component = validators.realFunc[1][3](
+      (t: number) => [[t * NaN], [1], [2]] as never,
+    );
     vector(1);
     number(-1);
+    component(1);
     expect(sampleFault(vector)).toBeUndefined();
     expect(sampleFault(number)).toBeUndefined();
+    expect(sampleFault(component)).toBeUndefined();
   });
 
   test("keeps the first fault until reset", () => {
-    const f = validators.realFunc[1][3](throwsPast20);
+    const f = validators.realFunc[1][3]((t: number) => [t] as never);
     f(30);
     f(40);
     expect(sampleFault(f)?.args).toEqual([30]);
@@ -206,22 +218,75 @@ describe("a validated function at a bad sample", () => {
     expect(sampleFault(f)?.args).toEqual([40]);
   });
 
-  test("tells listeners when a fault is recorded or reset, until they leave", () => {
+  describe("after a throw", () => {
+    const setup = () => {
+      const calls: number[] = [];
+      const f = validators.realFunc[1][3]((t: number) => {
+        calls.push(t);
+        return throwsPast20(t);
+      });
+      f(30);
+      return { f, calls };
+    };
+
+    test("gives NaN without calling the function again", () => {
+      const { f, calls } = setup();
+      expect(f(1)).toEqual([NaN, NaN, NaN]);
+      expect(calls).toEqual([30]);
+    });
+
+    test("calls the function again once reset", () => {
+      const { f } = setup();
+      resetSampleFault(f);
+      expect(f(1)).toEqual([1, 0, 0]);
+    });
+  });
+
+  test("records a throw in place of an earlier wrong shape", () => {
+    const f = validators.realFunc[1][3]((t: number) =>
+      t < 0 ? (1 as never) : throwsPast20(t),
+    );
+    f(-1);
+    f(30);
+    expect(sampleFault(f)).toEqual({
+      args: [30],
+      error: new Error("out of range at 30"),
+    });
+  });
+
+  test("goes on calling the function after a wrong shape", () => {
+    const f = validators.realFunc[1][3](
+      (t: number) => (t > 20 ? 1 : [t, 0, 0]) as never,
+    );
+    f(30);
+    expect(f(1)).toEqual([1, 0, 0]);
+  });
+
+  test("tells listeners later, once for changes made together, until they leave", async () => {
     const f = validators.realFunc[1][3](throwsPast20);
     let changes = 0;
     const leave = onSampleFaultChange(() => {
       changes += 1;
     });
     f(30);
-    f(40);
+    // Not as it happens: that may be while React renders.
+    expect(changes).toBe(0);
+    await Promise.resolve();
     expect(changes).toBe(1);
+
     resetSampleFault(f);
-    expect(changes).toBe(2);
-    // Nothing to reset: nothing changed.
-    resetSampleFault(f);
-    expect(changes).toBe(2);
-    leave();
     f(30);
+    await Promise.resolve();
+    expect(changes).toBe(2);
+
+    // Nothing to reset: nothing changed.
+    resetSampleFault(validators.realFunc[1][3](throwsPast20));
+    await Promise.resolve();
+    expect(changes).toBe(2);
+
+    leave();
+    resetSampleFault(f);
+    await Promise.resolve();
     expect(changes).toBe(2);
   });
 });

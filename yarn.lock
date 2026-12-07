@@ -1738,6 +1738,7 @@ __metadata:
     "@math3d/mathscope": "workspace:^"
     "@math3d/parser": "workspace:^"
     "@math3d/tsconfig": "workspace:^"
+    "@math3d/validators": "workspace:^"
     "@types/node": "npm:^26.6.11"
     eslint: "npm:^8.57.1"
     mathjs: "npm:^15.2.0"

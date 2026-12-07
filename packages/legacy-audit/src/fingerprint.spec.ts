@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import math from "@math3d/custom-mathjs";
+import { validators } from "@math3d/validators";
 import { fingerprint, POINTS } from "./fingerprint";
 
 describe("fingerprint", () => {
@@ -46,6 +47,17 @@ describe("fingerprint", () => {
       error: true,
     });
     expect(fp).not.toHaveProperty("vec");
+  });
+
+  it("samples an item's function at every point after one where it throws", () => {
+    const f = validators.realFunc[1][1]((x: number) => {
+      if (x === 0) throw new Error("0");
+      return x;
+    });
+    expect(fingerprint(f)).toEqual({
+      fn: 1,
+      at: POINTS[1].map(([x]) => (x === 0 ? { nonfinite: "NaN" } : x)),
+    });
   });
 
   it("samples nested functions at the first 4 points", () => {

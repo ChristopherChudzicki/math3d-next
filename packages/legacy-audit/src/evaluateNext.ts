@@ -9,6 +9,7 @@ import MathScope, { EvaluationError } from "@math3d/mathscope";
 import type { IdentifiedParseable, MathNode } from "@math3d/mathscope";
 import { latexParser } from "@math3d/parser";
 import type { Parseable, ValidatedParseable } from "@math3d/parser";
+import { resetSampleFault } from "@math3d/validators";
 import {
   MathItemType,
   WidgetType,
@@ -340,15 +341,21 @@ const legacyColorLayout = (
     if (min === undefined || max === undefined) return t;
     return add(min, multiply(t, subtract(max, min)));
   };
+  // An item's function isn't called after a point where it throws, until
+  // it is reset.
+  const color: Fn = (...args) => {
+    resetSampleFault(fn);
+    return fn(...args);
+  };
   if (type !== MathItemType.ExplicitSurface) {
-    return (X, Y, Z, u, v) => fn(raw(0, X), raw(1, Y), raw(2, Z), u, v);
+    return (X, Y, Z, u, v) => color(raw(0, X), raw(1, Y), raw(2, Z), u, v);
   }
   // An explicit surface's x and y are its parameters, which react's X and Y
   // match on screen but not at the audit's independent sample points. A body
   // using a parameter both bare and rescaled can't match both, so it differs.
   const [fromX, fromY] = use.onlyRescaled;
   return (X, Y, Z, x, y) =>
-    fn(fromX ? raw(0, X) : x, fromY ? raw(1, Y) : y, raw(2, Z));
+    color(fromX ? raw(0, X) : x, fromY ? raw(1, Y) : y, raw(2, Z));
 };
 
 // Both apps divide by a flat axis's width of 0, but the audit's free X, Y, Z

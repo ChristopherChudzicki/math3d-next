@@ -3,7 +3,8 @@ import { aggregate } from "@math3d/utils";
 import type { TupleOf } from "@math3d/utils";
 import { isComplex } from "@math3d/mathjs-utils";
 import type { Validator } from "./interfaces";
-import { recordSampleFault } from "./sampleFaults";
+import { recordThrow, recordWrongShape, trackSamples } from "./sampleFaults";
+import type { Samples } from "./sampleFaults";
 
 const firstArg = <A, B, C>(f: (a: A, b?: B) => C) => {
   return (x: A) => f(x);
@@ -120,23 +121,44 @@ const shapeError = (out: unknown, toDim: Dim) =>
     }, got ${describeOutput(out)}`,
   );
 
+/** A scalar, or a column vector's one-entry row. */
+const isScalarComponent = (raw: unknown) =>
+  isScalar(Array.isArray(raw) && raw.length === 1 ? raw[0] : raw);
+
 /**
- * `f`, safe to sample: NaN (or a NaN vector) wherever `f` throws or gives the
- * wrong shape, so a bad sample is a gap, not a scene that fails to draw. The
- * first bad sample is recorded as the function's fault.
+ * The first component of `out` that is NaN though `raw`'s isn't a number, or
+ * -1. As for a number: see `toSafeFunction`.
+ */
+const faultyComponent = (raw: unknown[], out: number[]) => {
+  for (let i = 0; i < out.length; i += 1) {
+    if (Number.isNaN(out[i]) && !isScalarComponent(raw[i])) return i;
+  }
+  return -1;
+};
+
+/**
+ * `f`, safe to sample: NaN (or a NaN vector) wherever `f` gives the wrong
+ * shape, so a bad sample is a gap, not a scene that fails to draw. Once `f`
+ * throws it isn't called again until `resetSampleFault`: a throw costs a
+ * hundred times what a sample does, or more. The function's fault is the
+ * sample where it threw, or else the first with the wrong shape.
  */
 const toSafeFunction = (
   f: (...args: unknown[]) => unknown,
   toDim: Dim,
 ): ((...args: unknown[]) => unknown) => {
+  const samples: Samples = { stopped: false };
   const ff = (...args: unknown[]) => {
+    if (samples.stopped) return undefinedOutput(toDim);
     let raw: unknown;
     let out: unknown;
     try {
       raw = f(...args);
       out = coerceOutput(raw);
     } catch (error) {
-      recordSampleFault(ff, args, () =>
+      recordThrow(
+        samples,
+        args,
         error instanceof Error ? error : new Error(String(error)),
       );
       return undefinedOutput(toDim);
@@ -147,14 +169,26 @@ const toSafeFunction = (
       if (typeof out === "number" && (isScalar(raw) || !Number.isNaN(out))) {
         return out;
       }
-    } else if (Array.isArray(out) && out.length === toDim) {
-      return out;
+    } else if (Array.isArray(raw) && raw.length === toDim) {
+      const components = out as number[];
+      const i = faultyComponent(raw, components);
+      if (i < 0) return components;
+      recordWrongShape(
+        samples,
+        args,
+        () =>
+          new Error(
+            `Expected a number as component ${i + 1}, got ${describeOutput(raw[i])}`,
+          ),
+      );
+      return undefinedOutput(toDim);
     } else if (isUndefinedNumber(raw)) {
       return undefinedOutput(toDim);
     }
-    recordSampleFault(ff, args, () => shapeError(raw, toDim));
+    recordWrongShape(samples, args, () => shapeError(raw, toDim));
     return undefinedOutput(toDim);
   };
+  trackSamples(ff, samples);
   return Object.defineProperty(ff, "length", { value: f.length });
 };
 
@@ -167,7 +201,7 @@ const realFunc =
   (f: unknown) => {
     if (typeof f !== "function" || f.length !== fromDim) {
       throw new Error(
-        `Expected a function from R^${fromDim} -> R^${toDim} (or C^${toDim}). This is not a function from R^${fromDim}.`,
+        `Expected a function of ${fromDim} input${fromDim === 1 ? "" : "s"}.`,
       );
     }
     return toSafeFunction(
