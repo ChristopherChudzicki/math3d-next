@@ -283,15 +283,14 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     share of a pixel, much more at a grazing angle, and a thinner zone sends
     part of the fragment to the blend, which shows as light dots along the
     mesh's edges.
-  - A fragment of another mark gets 0.16 widths of a pixel at that depth
-    (`OTHER_MARK_ZONE`), but never less than 0.001 scene radii
-    (`OTHER_MARK_FLOOR`). Two items drawn on one shape with different meshes,
-    as math3d's washer and shell examples draw a slice on a solid, disagree
-    by a fixed distance in the scene, so a pixel zone alone stripes them when
-    zoomed in. In a default view the floor decides: at 2000×1400 two items
-    crossing at about 3° as drawn, or touching along a line, show a line
-    about 2 pixels wide (with the same-mark zone, 6 for the crossing and 28
-    for the touch), and zoomed in the line widens with the zoom.
+  - A fragment of another mark gets 0.001 scene radii (`OTHER_MARK_ZONE`).
+    Two items drawn on one shape with different meshes, as math3d's washer
+    and shell examples draw a slice on a solid, disagree by a fixed distance
+    in the scene, so a zone sized in pixels stripes them when zoomed in. At
+    2000×1400 in a default view, two items crossing at about 3° as drawn, or
+    touching along a line, show a line about 2 pixels wide (with the
+    same-mark zone, 6 for the crossing and 28 for the touch), and zoomed in
+    the line widens with the zoom.
   - Sizing the zone between marks by each mesh's largest chord sag would keep
     such slices whole and crossings thin, but widens it wherever a mesh
     curves strongly anywhere, as deep as `SAME_MARK_ZONE` where three items

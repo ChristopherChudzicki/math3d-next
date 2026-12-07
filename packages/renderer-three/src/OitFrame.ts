@@ -61,15 +61,13 @@ const ORTHO_EYE = 128;
 
 /**
  * How far behind a pixel's nearest translucent depth a fragment leaves the
- * front layer for the blend: its zone. A fragment of the mark nearest there
- * gets `SAME_MARK_ZONE` scene radii, deep enough for the disagreement of its
- * own triangles at a grazing angle. Any other gets `OTHER_MARK_ZONE` widths
- * of a pixel at that depth, but at least `OTHER_MARK_FLOOR` scene radii, so
+ * front layer for the blend, in scene radii: its zone. A fragment of the mark
+ * nearest there gets `SAME_MARK_ZONE`, deep enough for the disagreement of
+ * its own triangles at a grazing angle. Any other gets `OTHER_MARK_ZONE`, so
  * two marks drawn on one shape don't stripe where their triangles disagree.
  */
 const SAME_MARK_ZONE = 0.004;
-const OTHER_MARK_ZONE = 0.16;
-const OTHER_MARK_FLOOR = 0.001;
+const OTHER_MARK_ZONE = 0.001;
 
 /** The share of its zone a fragment lies behind before it starts to leave. */
 const ZONE_FROM = 0.25;
@@ -111,9 +109,10 @@ covered.blendDst = OneMinusSrcColorFactor;
 /**
  * Splits a fragment's alpha between the front layer and the blend, by how far
  * it lies `behind` the pixel's nearest translucent depth, in its zones:
- * wholly front at that depth, wholly blend a zone or more behind it, and
- * (1 - front)(1 - blend) = 1 - alpha throughout. `weight` is the front
- * part's color weight (`FRONT_SHARPNESS`).
+ * wholly front at that depth or nearer (as where nothing translucent covers
+ * the pixel's center, whose depth reads the cleared 1), wholly blend a zone
+ * or more behind it, and (1 - front)(1 - blend) = 1 - alpha throughout.
+ * `weight` is the front part's color weight (`FRONT_SHARPNESS`).
  */
 const splitAlpha = (
   behind: Node<"float">,
@@ -209,43 +208,20 @@ class NearestDepth {
     renderer.setMRT(this.outputs);
     const { mask } = camera.layers;
     camera.layers.set(ACCUMULATING_LAYER);
-    // Accumulating materials write no depth in the main draw; turn it on for
-    // this draw alone.
+    // Accumulating materials write no depth (`shader/material.ts`); turn it
+    // on for this draw alone.
     const previous = renderer.getRenderObjectFunction();
-    const drawObject = previous ?? renderer.renderObject.bind(renderer);
-    renderer.setRenderObjectFunction(
-      (
-        object,
-        objectScene,
-        objectCamera,
-        geometry,
-        material,
-        group,
-        lightsNode,
-        clippingContext,
-        passId,
-      ) => {
-        const { depthWrite } = material;
-        // eslint-disable-next-line no-param-reassign
-        material.depthWrite = true;
-        try {
-          drawObject(
-            object,
-            objectScene,
-            objectCamera,
-            geometry,
-            material,
-            group,
-            lightsNode,
-            clippingContext,
-            passId,
-          );
-        } finally {
-          // eslint-disable-next-line no-param-reassign
-          material.depthWrite = depthWrite;
-        }
-      },
-    );
+    renderer.setRenderObjectFunction((...args) => {
+      const material = args[4];
+      const { depthWrite } = material;
+      material.depthWrite = true;
+      try {
+        if (previous) previous.call(renderer, ...args);
+        else renderer.renderObject(...args);
+      } finally {
+        material.depthWrite = depthWrite;
+      }
+    });
     try {
       renderer.render(scene, camera);
     } finally {
@@ -302,15 +278,6 @@ export class OitFrame {
 
   /** Scales a fragment's depth in front of the eye to 1 at the far plane. */
   private readonly recordScale = uniform(1);
-
-  /** 1 for a perspective view, 0 for an orthographic one. */
-  private readonly perspective = uniform(1);
-
-  /**
-   * A pixel's width in view units, at distance 1 from the eye for a
-   * perspective view, anywhere for an orthographic one.
-   */
-  private readonly pixelWidth = uniform(1);
 
   private readonly size = new Vector2();
 
@@ -395,22 +362,15 @@ export class OitFrame {
         this.nearestDepth.markAndAlphaTexture,
       ).load(here);
       const nearestMark = nearestMarkAndAlpha.x;
-      // A pixel's width at the nearest depth, in the record's units.
-      const pixel = mix(this.recordScale, nearest, this.perspective).mul(
-        this.pixelWidth,
-      );
-      // A scene radius in the record's units.
-      const radius = this.radius.mul(this.recordScale);
-      const zone = abs(nearestMark.sub(mark))
-        .lessThan(0.5)
-        .select(
-          radius.mul(SAME_MARK_ZONE),
-          pixel.mul(OTHER_MARK_ZONE).max(radius.mul(OTHER_MARK_FLOOR)),
+      // In the record's units.
+      const zone = this.radius
+        .mul(this.recordScale)
+        .mul(
+          abs(nearestMark.sub(mark))
+            .lessThan(0.5)
+            .select(SAME_MARK_ZONE, OTHER_MARK_ZONE),
         );
-      // Below the cleared 1, a translucent fragment covered the pixel's center.
-      const behind = nearest
-        .lessThan(1)
-        .select(record.sub(nearest).div(zone.max(1e-30)), float(0));
+      const behind = record.sub(nearest).div(zone);
       split = splitAlpha(behind, alpha, nearestMarkAndAlpha.y);
     }
 
@@ -489,8 +449,6 @@ export class OitFrame {
     const eyeZ = perspective ? 0 : Math.max(ORTHO_EYE / yScale, farSide);
     this.eyeZ.value = eyeZ;
     this.recordScale.value = 1 / (eyeZ + camera.far);
-    this.perspective.value = perspective ? 1 : 0;
-    this.pixelWidth.value = 2 / (yScale * size.y);
     // With nothing to accumulate the composite would only copy `output`.
     if (!markAccumulating(scene)) {
       renderer.render(scene, camera);
