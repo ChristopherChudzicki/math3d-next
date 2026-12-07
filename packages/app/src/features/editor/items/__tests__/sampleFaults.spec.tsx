@@ -43,7 +43,8 @@ const expectDescribedBy = async (input: HTMLElement, text: string) => {
 
 /**
  * Each sets up a field whose function has a fault from a sample, as a
- * renderer takes one. `mistype` then gives the field text that doesn't parse.
+ * renderer takes one. `mistype`, where a test needs it, then gives the field
+ * text that doesn't parse.
  */
 const fields = {
   expression: async () => {
@@ -65,7 +66,6 @@ const fields = {
     await sample(() => lhs(1, 2, 3));
     return {
       input: within(form).getByLabelText("Left-hand side"),
-      mistype: () => patch(store, item, "/lhs", func(["x", "y", "z"], "x +")),
     };
   },
   range: async () => {
@@ -155,7 +155,7 @@ test.each([
   },
 );
 
-test("a range that the other parameter doesn't change shows its fault without a sample", async () => {
+test("a range that the other parameter doesn't change shows its fault without naming a point", async () => {
   const { item, form, store } = await setupItemTest(MIT.ParametricSurface, {
     domain: {
       type: "array",

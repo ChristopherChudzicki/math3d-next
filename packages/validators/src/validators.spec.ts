@@ -39,7 +39,7 @@ describe("realFunc", () => {
       evaluate("f(x, y, z)=[cos(x*y),sin(x*y),tan(x*y)]")(x, y, z);
     const v23 = validators.realFunc[2][3];
     expectFuncsEqual(v23(f23), f23);
-    expect(() => v23(f33)).toThrow("Expected a function of 2 inputs.");
+    expect(() => v23(f33)).toThrow("Expected a function of 2 inputs");
   });
 
   test("does not call the function", () => {
@@ -207,7 +207,7 @@ describe("a validated function at a bad sample", () => {
     expect(sampleFault(component)).toBeUndefined();
   });
 
-  test("keeps the first fault until reset", () => {
+  test("keeps the first wrong shape until reset", () => {
     const f = validators.realFunc[1][3]((t: number) => [t] as never);
     f(30);
     f(40);

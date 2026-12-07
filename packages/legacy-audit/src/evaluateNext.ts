@@ -341,8 +341,8 @@ const legacyColorLayout = (
     if (min === undefined || max === undefined) return t;
     return add(min, multiply(t, subtract(max, min)));
   };
-  // An item's function isn't called after a point where it throws, until
-  // it is reset.
+  // `fingerprint` resets the function it calls, which here is the wrapper
+  // below, not `fn`.
   const color: Fn = (...args) => {
     resetSampleFault(fn);
     return fn(...args);

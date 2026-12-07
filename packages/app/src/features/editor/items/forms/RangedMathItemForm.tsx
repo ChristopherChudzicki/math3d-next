@@ -46,8 +46,8 @@ const RangedMathItemForm = ({
   const errors = useMathErrors(mathScope, item.id, errorNames);
   const faults = useSampleFaultErrors(item, exprNames);
   const domainFault = useDomainFaultError(item);
-  // An error wins: it means the field has no value, and a fault is about a
-  // value it has.
+  // An error wins: while it shows, the fault belongs to the last function
+  // that parsed.
   const shown = useMemo(() => ({ ...faults, ...errors }), [faults, errors]);
   const exprProps = useExpressionsAndParameters(
     item,

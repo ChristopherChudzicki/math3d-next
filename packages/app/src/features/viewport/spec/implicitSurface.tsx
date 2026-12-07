@@ -33,8 +33,8 @@ const ImplicitSurface: SpecComponent<MIT.ImplicitSurface> = ({ item }) => {
   // style-only change it gets the `value` it has already sampled, and a new
   // one exactly when it samples again.
   const field = useMemo(() => {
-    // Forget earlier faults: one recorded from here on is among the samples
-    // taken from this `value`, and a hidden graphic has none.
+    // Reset before sampling, and while hidden: a function that threw isn't
+    // called again until reset, and an earlier fault isn't about these samples.
     resetSampleFault(lhs);
     resetSampleFault(rhs);
     if (!visible || !lhs || !rhs || !domain) return null;

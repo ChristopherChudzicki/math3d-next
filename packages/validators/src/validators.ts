@@ -126,8 +126,8 @@ const isScalarComponent = (raw: unknown) =>
   isScalar(Array.isArray(raw) && raw.length === 1 ? raw[0] : raw);
 
 /**
- * The first component of `out` that is NaN though `raw`'s isn't a number, or
- * -1. As for a number: see `toSafeFunction`.
+ * The index of the first component that is NaN from coercing something that
+ * isn't a number, or -1.
  */
 const faultyComponent = (raw: unknown[], out: number[]) => {
   for (let i = 0; i < out.length; i += 1) {
@@ -139,8 +139,8 @@ const faultyComponent = (raw: unknown[], out: number[]) => {
 /**
  * `f`, safe to sample: NaN (or a NaN vector) wherever `f` gives the wrong
  * shape, so a bad sample is a gap, not a scene that fails to draw. Once `f`
- * throws it isn't called again until `resetSampleFault`: a throw costs a
- * hundred times what a sample does, or more. The function's fault is the
+ * throws it isn't called again until `resetSampleFault`: a throw costs
+ * hundreds of times what a sample does. The function's fault is the
  * sample where it threw, or else the first with the wrong shape.
  */
 const toSafeFunction = (
@@ -201,7 +201,7 @@ const realFunc =
   (f: unknown) => {
     if (typeof f !== "function" || f.length !== fromDim) {
       throw new Error(
-        `Expected a function of ${fromDim} input${fromDim === 1 ? "" : "s"}.`,
+        `Expected a function of ${fromDim} input${fromDim === 1 ? "" : "s"}`,
       );
     }
     return toSafeFunction(

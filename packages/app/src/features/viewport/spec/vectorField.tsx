@@ -38,8 +38,8 @@ const VectorField: SpecComponent<MIT.VectorField> = ({ item }) => {
   // Apart from the style memo so a style-only change doesn't sample the
   // field again.
   const paths = useMemo(() => {
-    // Forget an earlier fault: one recorded below is among these samples,
-    // and a hidden graphic has none.
+    // Reset before sampling, and while hidden: a function that threw isn't
+    // called again until reset, and an earlier fault isn't about these samples.
     resetSampleFault(expr);
     if (!visible || !expr || !domain) return null;
     // MathBox rounds sample counts; a missing count acts as 0.

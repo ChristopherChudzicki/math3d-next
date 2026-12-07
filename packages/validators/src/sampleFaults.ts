@@ -42,9 +42,8 @@ export const sampleFault = (f: unknown): SampleFault | undefined =>
   typeof f === "function" ? samplesOf.get(f)?.fault : undefined;
 
 /**
- * Forgets `f`'s fault, so that the next one is recorded, and has `f` called
- * again if it had thrown. For a caller about to sample `f` somewhere new: a
- * fault outside the new samples says nothing about them.
+ * Call before sampling `f` again: after a throw `f` isn't called until then,
+ * and an earlier fault says nothing about new samples.
  */
 export const resetSampleFault = (f: unknown): void => {
   const samples = typeof f === "function" ? samplesOf.get(f) : undefined;

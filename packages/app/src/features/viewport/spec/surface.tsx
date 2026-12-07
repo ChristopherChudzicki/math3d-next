@@ -108,8 +108,8 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
   // color- or style-only change keeps `position`, and it is new exactly when
   // a renderer samples positions again.
   const parametric = useMemo(() => {
-    // Forget earlier faults: one recorded from here on is among the samples
-    // taken from this `position`, and a hidden graphic has none.
+    // Reset before sampling, and while hidden: a function that threw isn't
+    // called again until reset, and an earlier fault isn't about these samples.
     resetSampleFault(expr);
     domain?.value.forEach(resetSampleFault);
     const func = toParametric(item.type, expr);

@@ -89,8 +89,8 @@ export const ParametricCurve: SpecComponent<MIT.ParametricCurve> = ({
   );
   const style = useLineStyle(scope, item);
   const spec = useMemo<GraphicSpec | null>(() => {
-    // Forget an earlier fault: one recorded below is among these samples,
-    // and a hidden graphic has none.
+    // Reset before sampling, and while hidden: a function that threw isn't
+    // called again until reset, and an earlier fault isn't about these samples.
     resetSampleFault(expr);
     if (!visible || !expr || !domain) return null;
     const [t1, t2] = domain[0];
