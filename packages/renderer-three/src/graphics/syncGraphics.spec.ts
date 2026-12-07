@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { Group, Object3D } from "three/webgpu";
 import type { PointSpec, ViewportGraphic } from "@math3d/viewport-spec";
-import { markId } from "../marks";
+import { itemId } from "../items";
 import type { Graphic, GraphicBuilders } from "./builders";
 import { syncGraphics } from "./syncGraphics";
 import type { DrawnGraphics } from "./syncGraphics";
@@ -88,7 +88,7 @@ test("a graphic that leaves the spec is removed and disposed", () => {
   expect(built[0].dispose).toHaveBeenCalledOnce();
 });
 
-test("an item's parts share a mark id, which no other item has", () => {
+test("an item's parts share an id, which no other item has", () => {
   const { world, sync } = setup();
   sync([
     { id: "a", spec: point(1) },
@@ -100,6 +100,6 @@ test("an item's parts share a mark id, which no other item has", () => {
   const [first, nested] = a.children;
   const [inNested] = nested.children;
 
-  expect(markId(first)).toBe(markId(inNested));
-  expect(markId(first)).not.toBe(markId(b.children[0]));
+  expect(itemId(first)).toBe(itemId(inNested));
+  expect(itemId(first)).not.toBe(itemId(b.children[0]));
 });

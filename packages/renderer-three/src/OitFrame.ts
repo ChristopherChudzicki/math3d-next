@@ -39,7 +39,7 @@ import {
   vec4,
 } from "three/tsl";
 import { accumulatingLast } from "./drawOrder";
-import { markId } from "./marks";
+import { itemId } from "./items";
 import { biasedViewZ } from "./shader/depthStyle";
 import { accumulates } from "./shader/material";
 
@@ -61,13 +61,13 @@ const ORTHO_EYE = 128;
 
 /**
  * How far behind a pixel's nearest translucent depth a fragment leaves the
- * front layer for the blend, in scene radii: its zone. A fragment of the mark
- * nearest there gets `SAME_MARK_ZONE`, deep enough for the disagreement of
- * its own triangles at a grazing angle. Any other gets `OTHER_MARK_ZONE`, so
- * two marks drawn on one shape don't stripe where their triangles disagree.
+ * front layer for the blend, in scene radii: its zone. A fragment of the item
+ * nearest there gets `SAME_ITEM_ZONE`, deep enough for the disagreement of
+ * its own triangles at a grazing angle. Any other gets `OTHER_ITEM_ZONE`, so
+ * two items drawn on one shape don't stripe where their triangles disagree.
  */
-const SAME_MARK_ZONE = 0.004;
-const OTHER_MARK_ZONE = 0.001;
+const SAME_ITEM_ZONE = 0.004;
+const OTHER_ITEM_ZONE = 0.001;
 
 /** The share of its zone a fragment lies behind before it starts to leave. */
 const ZONE_FROM = 0.25;
@@ -153,7 +153,7 @@ const markAccumulating = (scene: Scene): boolean => {
 /**
  * The first draw: the marks that accumulate, alone, into a depth buffer of
  * their own, one sample per pixel, which keeps the nearest `record` at each
- * pixel's center, and that fragment's mark id and alpha. The buffer clears to
+ * pixel's center, and that fragment's item id and alpha. The buffer clears to
  * 1, which no record in front of the far plane reaches.
  */
 class NearestDepth {
@@ -164,23 +164,23 @@ class NearestDepth {
   private readonly outputs: ReturnType<typeof mrt>;
 
   /**
-   * `record`: the value a fragment writes as its depth, in [0, 1]; `mark`:
-   * its mark's id; `alpha`: its alpha.
+   * `record`: the value a fragment writes as its depth, in [0, 1]; `item`:
+   * its item's id; `alpha`: its alpha.
    */
   constructor(
     record: Node<"float">,
-    mark: Node<"float">,
+    item: Node<"float">,
     alpha: Node<"float">,
   ) {
     this.target.depthTexture = this.depth;
-    const [markAndAlpha] = this.target.textures;
-    markAndAlpha.name = "markAndAlpha";
-    markAndAlpha.format = RGFormat;
-    markAndAlpha.type = HalfFloatType;
+    const [itemAndAlpha] = this.target.textures;
+    itemAndAlpha.name = "itemAndAlpha";
+    itemAndAlpha.format = RGFormat;
+    itemAndAlpha.type = HalfFloatType;
     // The depth test keeps the nearest fragment's id and alpha, unblended.
-    this.outputs = mrt({ markAndAlpha: vec2(mark, alpha), depth: record })
-      .setBlendMode("markAndAlpha", new BlendMode(NoBlending))
-      .setClearColor("markAndAlpha", 0x000000, 0);
+    this.outputs = mrt({ itemAndAlpha: vec2(item, alpha), depth: record })
+      .setBlendMode("itemAndAlpha", new BlendMode(NoBlending))
+      .setClearColor("itemAndAlpha", 0x000000, 0);
   }
 
   /** After a `draw`: the nearest record at each pixel, or 1 for none. */
@@ -189,10 +189,10 @@ class NearestDepth {
   }
 
   /**
-   * After a `draw`: the nearest fragment's mark id and alpha at each pixel,
+   * After a `draw`: the nearest fragment's item id and alpha at each pixel,
    * or 0 and 0.
    */
-  get markAndAlphaTexture(): RenderTarget["texture"] {
+  get itemAndAlphaTexture(): RenderTarget["texture"] {
     return this.target.texture;
   }
 
@@ -350,28 +350,28 @@ export class OitFrame {
       // Both draws compute a fragment's record from the same nodes, so the
       // nearest fragment finds its own value exactly.
       const record = this.eyeZ.sub(biasedViewZ).mul(this.recordScale).max(0);
-      const mark = uniform(0).onObjectUpdate(({ object }) =>
-        object ? markId(object) : 0,
+      const item = uniform(0).onObjectUpdate(({ object }) =>
+        object ? itemId(object) : 0,
       );
-      this.nearestDepth = new NearestDepth(record, mark, alpha);
+      this.nearestDepth = new NearestDepth(record, item, alpha);
       // On WebGL2 three flips y twice here, in `screenCoordinate` and in
       // `load` from a render target, and the two cancel.
       const here = ivec2(screenCoordinate);
       const nearest = texture(this.nearestDepth.depthTexture).load(here).x;
-      const nearestMarkAndAlpha = texture(
-        this.nearestDepth.markAndAlphaTexture,
+      const nearestItemAndAlpha = texture(
+        this.nearestDepth.itemAndAlphaTexture,
       ).load(here);
-      const nearestMark = nearestMarkAndAlpha.x;
+      const nearestItem = nearestItemAndAlpha.x;
       // In the record's units.
       const zone = this.radius
         .mul(this.recordScale)
         .mul(
-          abs(nearestMark.sub(mark))
+          abs(nearestItem.sub(item))
             .lessThan(0.5)
-            .select(SAME_MARK_ZONE, OTHER_MARK_ZONE),
+            .select(SAME_ITEM_ZONE, OTHER_ITEM_ZONE),
         );
       const behind = record.sub(nearest).div(zone);
-      split = splitAlpha(behind, alpha, nearestMarkAndAlpha.y);
+      split = splitAlpha(behind, alpha, nearestItemAndAlpha.y);
     }
 
     // A mark writes zeros to the attachments that aren't its own. Blended,

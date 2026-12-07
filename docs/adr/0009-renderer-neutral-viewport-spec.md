@@ -277,23 +277,22 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     more opaque one. Behind a nearly opaque layer the floor is near 0 and the
     nearer color wins across the zone.
   - The zone depends on whose fragment it is. The first draw also records
-    which mark (an item's group of meshes) is nearest at each pixel. A
-    fragment of that mark gets 0.004 scene radii (`SAME_MARK_ZONE`): its own
-    triangles, each extended to a pixel's center, disagree there by up to a
-    share of a pixel, much more at a grazing angle, and a thinner zone sends
-    part of the fragment to the blend, which shows as light dots along the
-    mesh's edges.
-  - A fragment of another mark gets 0.001 scene radii (`OTHER_MARK_ZONE`).
+    which item is nearest at each pixel. A fragment of that item gets 0.004
+    scene radii (`SAME_ITEM_ZONE`): its own triangles, each extended to a
+    pixel's center, disagree there by up to a share of a pixel, much more at
+    a grazing angle, and a thinner zone sends part of the fragment to the
+    blend, which shows as light dots along the mesh's edges.
+  - A fragment of another item gets 0.001 scene radii (`OTHER_ITEM_ZONE`).
     Two items drawn on one shape with different meshes, as math3d's washer
     and shell examples draw a slice on a solid, disagree by a fixed distance
     in the scene, so a zone sized in pixels stripes them when zoomed in. At
     2000×1400 in a default view, two items crossing at about 3° as drawn, or
     touching along a line, show a line about 2 pixels wide (with the
-    same-mark zone, 6 for the crossing and 28 for the touch), and zoomed in
+    same-item zone, 6 for the crossing and 28 for the touch), and zoomed in
     the line widens with the zoom.
-  - Sizing the zone between marks by each mesh's largest chord sag would keep
+  - Sizing the zone between items by each mesh's largest chord sag would keep
     such slices whole and crossings thin, but widens it wherever a mesh
-    curves strongly anywhere, as deep as `SAME_MARK_ZONE` where three items
+    curves strongly anywhere, as deep as `SAME_ITEM_ZONE` where three items
     meet.
   - Flooring a front-layer fragment's color weight at its own 1 - alpha,
     rather than the nearest fragment's, composites two layers exactly only
@@ -319,7 +318,7 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   depth in front of the eye as its depth (three's `mrt` output `depth`),
   turning on depth writes for its marks alone, so each pixel's depth buffer
   keeps the record of the nearest translucent fragment at its center, and a
-  half-float color attachment keeps that fragment's mark id and alpha. The
+  half-float color attachment keeps that fragment's item id and alpha. The
   main draw computes the same value from the same nodes and compares, so the
   nearest fragment finds itself exactly. A float is precise to about 10⁻⁷ of
   its value, so the precision doesn't depend on where layers sit: what is in
