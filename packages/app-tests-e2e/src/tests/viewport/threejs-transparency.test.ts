@@ -12,6 +12,7 @@ import {
   NEAR_LAYERS_COLOR,
   PAIR_OVER_RED_COLOR,
   RED_OVER_BLUE_COLOR,
+  TOUCHING_COLOR,
   blueFirstOverRed,
   blueOverRedAt,
   coincidentPlanes,
@@ -26,11 +27,11 @@ import {
   frontOverBackBehindOrthographic,
   frontOverBackFarAway,
   frontOverBackNear,
+  frontOverBackTouching,
   underRed,
   lonePlane,
   narrowWindow,
   nearLayersOfOneItem,
-  nearLayersOfTwoItems,
   opaqueAmongAxes,
   overlapColor,
   pixelGap,
@@ -170,6 +171,16 @@ test("three.js order-independent transparency on WebGL2 composites the nearer of
   expect(errors).toEqual([]);
 });
 
+test("three.js order-independent transparency on WebGL2 ignores zIndex in finding the nearer translucent layer", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, frontOverBack({ zIndex: "1" }), "oit");
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
 test("three.js order-independent transparency on WebGL2 composites two layers exactly far outside the axes' box", async ({
   page,
   prepareScene,
@@ -219,6 +230,16 @@ test("three.js order-independent transparency on WebGL2 composites two items 0.0
     "oit",
   );
   expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 mixes two items evenly where they nearly touch", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, frontOverBackTouching(), "oit");
+  expectSameColor(await overlapColor(page), TOUCHING_COLOR);
   expect(errors).toEqual([]);
 });
 
@@ -275,17 +296,13 @@ test("three.js order-independent transparency on WebGL2 blends two sheets of one
   page,
   prepareScene,
 }) => {
-  // It loads two scenes.
-  test.slow();
   const errors = collectPageErrors(page);
-  await openOnWebGL2(page, prepareScene, nearLayersOfTwoItems(), "oit");
-  const twoItems = await overlapColor(page);
-  expectSameColor(twoItems, NEAR_LAYERS_COLOR);
   await openOnWebGL2(page, prepareScene, nearLayersOfOneItem(), "oit");
-  // A limit, not a goal: an item's own triangles disagree by more than the
-  // zone between items, so its sheets get the deeper same-item zone, share
-  // the front layer and don't composite exactly.
-  expectDifferentColor(await overlapColor(page), twoItems);
+  // A limit, not a goal: one item's sheets get the same-item zone, deeper
+  // than their gap, so they share the front layer and don't composite
+  // exactly as two items do (`frontOverBackNear`). On WebGL2 this alone
+  // fails if the item id reads 0.
+  expectDifferentColor(await overlapColor(page), NEAR_LAYERS_COLOR);
   expect(errors).toEqual([]);
 });
 

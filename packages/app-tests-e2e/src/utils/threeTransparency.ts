@@ -150,9 +150,9 @@ export const PAIR_OVER_RED_COLOR = over(
   over([0, 255, 0], 0.8, RED_RGB),
 );
 
-/** A blue plane at opacity 0.5 over a red one at 0.8. */
-export const frontOverBack = () =>
-  planesOnly(plane(1, BLUE, "0.5"), plane(-1, RED, "0.8"));
+/** A blue plane at opacity 0.5 over a red one at 0.8, with `back` on the red one. */
+export const frontOverBack = (back: object = {}) =>
+  planesOnly(plane(1, BLUE, "0.5"), plane(-1, RED, "0.8", back));
 
 /**
  * `frontOverBack`'s planes far outside the axes' box, at z = 200 and 160,
@@ -194,6 +194,26 @@ export const frontOverBackNear = () =>
   planesOnly(plane(NEAR, BLUE, "0.5"), plane(-NEAR, RED, "0.8")).camera(
     aboveNear,
   );
+
+/**
+ * `frontOverBack`'s planes a thousandth of a zone between items apart. The
+ * weight barely falls across that gap, so both count fully in the front layer.
+ */
+export const frontOverBackTouching = () =>
+  planesOnly(
+    plane(NEAR / 200, BLUE, "0.5"),
+    plane(-NEAR / 200, RED, "0.8"),
+  ).camera(aboveNear);
+
+/**
+ * Where `frontOverBackTouching`'s planes overlap: their colors mixed by alpha,
+ * over the white background at their joint coverage.
+ */
+export const TOUCHING_COLOR = over(
+  [(0.8 * 255) / 1.3, 0, (0.5 * 255) / 1.3],
+  1 - 0.5 * 0.2,
+  WHITE_RGB,
+);
 
 const fn = (params: string[], rhs: string) => ({
   type: "function" as const,

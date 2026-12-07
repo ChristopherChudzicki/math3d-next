@@ -106,10 +106,10 @@ test("three.js order-independent transparency on WebGPU blends two sheets of one
   };
   const twoItems = await overlapOf(nearLayersOfTwoItems());
   expectSameColor(twoItems, NEAR_LAYERS_COLOR);
-  // A limit, not a goal: an item's own triangles disagree by more than the
-  // zone between items, so its sheets get the deeper same-item zone, share
-  // the front layer and don't composite exactly. It also fails if the item
-  // id isn't read, which no other WebGPU case checks.
+  // A limit, not a goal: one item's sheets get the same-item zone, deeper
+  // than their gap, so they share the front layer and don't composite
+  // exactly as two items do. On WebGPU this alone fails if the item id
+  // reads 0.
   expectDifferentColor(await overlapOf(nearLayersOfOneItem()), twoItems);
   expect(errors).toEqual([]);
 });
@@ -118,6 +118,9 @@ test("three.js order-independent transparency on WebGPU composites two crossing 
   page,
   prepareScene,
 }) => {
+  // It fails if the nearest record, id and alpha are read mirrored top to
+  // bottom, as a change in how three flips y on one backend would read them;
+  // for the id and alpha alone it is the only WebGPU case that does.
   const errors = collectPageErrors(page);
   const key = await prepareScene(crossing().json());
   await page.goto(`/${key}?renderer=threejs&controls=0`);
