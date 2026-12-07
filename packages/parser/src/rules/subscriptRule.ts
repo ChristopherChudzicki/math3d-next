@@ -1,6 +1,5 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
-import { findNestedExpression } from "./util";
-import { unwrapDecorativeText } from "./decorativeTextRule";
+import { findNestedExpression, unwrapDecorativeText } from "./util";
 
 const removeSubscriptBraces = (tex: string): string => {
   const sub = "_{";

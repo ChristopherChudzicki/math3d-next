@@ -1,17 +1,5 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
-import { CommandReplacer, replaceAllTexCommand } from "./util";
-
-const commands = ["operatorname", "mathrm"];
-
-const replaceDecorativeText = (text: string, replacer: CommandReplacer) =>
-  commands.reduce(
-    (acc, command) => replaceAllTexCommand(acc, command, 1, replacer),
-    text,
-  );
-
-/** `\operatorname{…}` and `\mathrm{…}` become their text, unspaced. */
-const unwrapDecorativeText = (text: string) =>
-  replaceDecorativeText(text, (command) => command.params[0]);
+import { replaceDecorativeText } from "./util";
 
 /**
  * `\operatorname{…}` and `\mathrm{…}` become their text, spaced off from a
@@ -28,5 +16,4 @@ const decorativeTextRule: TextParserRule = {
     }),
 };
 
-export { unwrapDecorativeText };
 export default decorativeTextRule;

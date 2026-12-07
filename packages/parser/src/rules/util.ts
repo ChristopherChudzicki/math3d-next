@@ -122,6 +122,19 @@ const replaceAllTexCommand = (
   return withReplacements;
 };
 
+const DECORATIVE_COMMANDS = ["operatorname", "mathrm"];
+
+/** Replace each `\operatorname{…}`, then each `\mathrm{…}`. */
+const replaceDecorativeText = (text: string, replacer: CommandReplacer) =>
+  DECORATIVE_COMMANDS.reduce(
+    (acc, command) => replaceAllTexCommand(acc, command, 1, replacer),
+    text,
+  );
+
+/** `\operatorname{…}` and `\mathrm{…}` become their text, unspaced. */
+const unwrapDecorativeText = (text: string) =>
+  replaceDecorativeText(text, (command) => command.params[0]);
+
 // Commands that stand for a name: Greek letters, and the unit vectors the
 // on-screen keyboard inserts.
 const NAME_COMMANDS =
@@ -151,5 +164,7 @@ export {
   findNestedExpression,
   findTexCommand,
   replaceAllTexCommand,
+  replaceDecorativeText,
+  unwrapDecorativeText,
 };
 export type { CommandReplacer, TexCommand };
