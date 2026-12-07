@@ -188,7 +188,7 @@
           "lhs": "h\\left(r\\right)",
           "rhs": "\\begin{cases}2 & r<1\\\\ 4-2r & r<2\\\\ 0 & \\text{otherwise}\\end{cases}"
         },
-        "description": "Piecewise Function\nA mesa: a flat top, sloping sides and flat ground, by distance r from the center. Each piece is a value, then its condition, and the first true condition wins: on the top, r<2 holds too, but r<1 comes first. \"otherwise\" catches everything left.\nTo write one, type \"cases\". Tab moves between cells, and Enter adds a piece. More in the menu, under Function Reference → Logic & Piecewise."
+        "description": "Piecewise Function\nA mesa: a flat top, sloping sides and flat ground, by distance r from the center.\n\nCases are checked from top to bottom. Below, h(0.5) matches both the first and second case, but the first case wins—it is checked first.\n\nTo write, type \"cases\". See Function Reference for more (Logic & Piecewise)."
       }
     },
     {
