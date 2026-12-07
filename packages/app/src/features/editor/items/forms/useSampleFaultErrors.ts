@@ -11,23 +11,16 @@ const formatArg = (arg: unknown) =>
 
 /**
  * The error to show for `fault` on the field of a function with these
- * `params`: "At t = 0.31: …". A `$` parameter is a stand-in the user can't
- * read, so it is left out.
+ * `params`: "At t = 0.31: …".
  */
 export const sampleFaultError = (
   fault: SampleFault,
   params: readonly string[],
 ): Error => {
-  const inputs = params
-    .map((param, i) => ({
-      name: param.replaceAll("\\", ""),
-      value: formatArg(fault.args[i]),
-    }))
-    .filter(({ name }) => !name.startsWith("$"));
-  const names = inputs.map(({ name }) => name).join(", ");
-  const values = inputs.map(({ value }) => value).join(", ");
+  const names = params.map((param) => param.replaceAll("\\", "")).join(", ");
+  const values = params.map((_, i) => formatArg(fault.args[i])).join(", ");
   const at =
-    inputs.length === 1 ? `${names} = ${values}` : `(${names}) = (${values})`;
+    params.length === 1 ? `${names} = ${values}` : `(${names}) = (${values})`;
   return new Error(`At ${at}: ${fault.error.message}`);
 };
 
@@ -74,16 +67,21 @@ export const useDomainFaultError = (item: {
 }): AggregateError | undefined => {
   const scope = useMathScope();
   const { domain } = useMathResults(scope, item.id, DOMAIN);
-  const ranges = (domain as { value?: unknown[] } | undefined)?.value;
+  const { value: ranges, order } =
+    (domain as { value?: unknown[]; order?: number[] } | undefined) ?? {};
   const faults = useSampleFaults(ranges ?? NO_FUNCTIONS);
   const { items } = item.properties.domain;
+  const constant = order?.[0];
   return useMemo(() => {
     if (!faults.some(Boolean)) return undefined;
     return new AggregateError(
       faults.map((fault, i) => {
         const params = paramsOf(items[i]);
-        return fault && params ? sampleFaultError(fault, params) : undefined;
+        if (!fault || !params) return undefined;
+        // The other parameter doesn't change this range, so a surface
+        // samples it once, at a stand-in for that parameter.
+        return i === constant ? fault.error : sampleFaultError(fault, params);
       }),
     );
-  }, [faults, items]);
+  }, [faults, items, constant]);
 };

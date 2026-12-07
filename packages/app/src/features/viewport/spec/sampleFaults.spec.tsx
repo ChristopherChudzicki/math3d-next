@@ -158,6 +158,7 @@ describe("a surface, which a renderer samples", () => {
     return {
       store,
       specs,
+      sample,
       expr: result(store, "s", "expr"),
       colorExpr: result(store, "s", "colorExpr"),
       range,
@@ -186,6 +187,15 @@ describe("a surface, which a renderer samples", () => {
     expect(sampleFault(expr)).toBeUndefined();
     expect(sampleFault(range())).toBeUndefined();
     expect(result(store, "s", "expr")).toBe(expr);
+  });
+
+  test("has its position faults again once it is shown and sampled again", () => {
+    const { store, sample, expr, range } = setup();
+    setVariable(store, "v", "0");
+    setVariable(store, "v", "1");
+    sample();
+    expect(sampleFault(expr)).toBeDefined();
+    expect(sampleFault(range())).toBeDefined();
   });
 });
 
@@ -247,9 +257,8 @@ test("a fault recorded while a graphic renders reaches a reader that is already 
   const { scene, folder } = sceneWithVariables();
   folder.parametricCurve(
     {
-      opacity: "b",
       expr: itemFunction(["t"], "t > 0 ? 1 : [t, t, t]"),
-      domain: ranges("[-1, 1]"),
+      domain: ranges("[-1, a]"),
     },
     "c",
   );
@@ -276,8 +285,7 @@ test("a fault recorded while a graphic renders reaches a reader that is already 
   await waitFor(() => expect(seen.at(-1)).toBeDefined());
   const first = seen.at(-1);
 
-  // The curve samples again as it renders, recording a new fault.
-  setVariable(store, "b", "0.5");
-  await waitFor(() => expect(seen.at(-1)).not.toBe(first));
-  expect(seen.at(-1)).toEqual(first);
+  // The curve samples again as it renders, and its first bad sample moves.
+  setVariable(store, "a", "2");
+  await waitFor(() => expect(seen.at(-1)?.args).not.toEqual(first?.args));
 });

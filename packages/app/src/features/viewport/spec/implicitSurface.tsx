@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { resetSampleFault } from "@math3d/validators";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
@@ -33,7 +33,11 @@ const ImplicitSurface: SpecComponent<MIT.ImplicitSurface> = ({ item }) => {
   // style-only change it gets the `value` it has already sampled, and a new
   // one exactly when it samples again.
   const field = useMemo(() => {
-    if (!lhs || !rhs || !domain) return null;
+    // Forget earlier faults: one recorded from here on is among the samples
+    // taken from this `value`, and a hidden graphic has none.
+    resetSampleFault(lhs);
+    resetSampleFault(rhs);
+    if (!visible || !lhs || !rhs || !domain) return null;
     const values = implicitValues(lhs, rhs);
     return {
       domain,
@@ -41,23 +45,16 @@ const ImplicitSurface: SpecComponent<MIT.ImplicitSurface> = ({ item }) => {
       value: (x: number, y: number, z: number) => lhs(x, y, z) - rhs(x, y, z),
       ...(values && { values }),
     };
-  }, [lhs, rhs, domain, samples]);
+  }, [visible, lhs, rhs, domain, samples]);
   const spec = useMemo<GraphicSpec | null>(() => {
-    if (!visible || !field) return null;
+    if (!field) return null;
     return {
       kind: "implicit",
       ...field,
       ...baseStyle({ opacity, zBias, zIndex }, color),
       shaded: shaded ?? true,
     };
-  }, [visible, field, color, opacity, shaded, zBias, zIndex]);
-  // Forget faults from samples a renderer no longer holds: it samples again
-  // on a new `field`, and holds none while hidden. Before the report hands
-  // it the spec.
-  useLayoutEffect(() => {
-    resetSampleFault(lhs);
-    resetSampleFault(rhs);
-  }, [lhs, rhs, field, visible]);
+  }, [field, color, opacity, shaded, zBias, zIndex]);
   useReportSpec(item.id, spec);
   return null;
 };

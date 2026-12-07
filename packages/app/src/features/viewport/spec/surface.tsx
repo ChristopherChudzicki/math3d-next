@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo } from "react";
+import { useMemo } from "react";
 import {
   MathItemType as MIT,
   gradients,
@@ -108,8 +108,12 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
   // color- or style-only change keeps `position`, and it is new exactly when
   // a renderer samples positions again.
   const parametric = useMemo(() => {
+    // Forget earlier faults: one recorded from here on is among the samples
+    // taken from this `position`, and a hidden graphic has none.
+    resetSampleFault(expr);
+    domain?.value.forEach(resetSampleFault);
     const func = toParametric(item.type, expr);
-    if (!func || !domain) return null;
+    if (!visible || !func || !domain) return null;
     const uv = domainMap(domain);
     const position: XYZ = (U, V) => func(...uv(U, V));
     const samples: [number, number] = [
@@ -117,9 +121,11 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
       sampleCount(samples2, 64),
     ];
     return { uv, samples, position, positions: POSITIONS[item.type](expr, uv) };
-  }, [item.type, expr, domain, samples1, samples2]);
+  }, [item.type, visible, expr, domain, samples1, samples2]);
   const spec = useMemo<GraphicSpec | null>(() => {
-    if (!visible || !parametric) return null;
+    // A renderer samples colors again from every new spec.
+    resetSampleFault(colorExpr);
+    if (!parametric) return null;
     const { uv, samples, position, positions } = parametric;
 
     const gradient = isGradientName(color) ? gradients[color] : null;
@@ -172,7 +178,6 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     };
   }, [
     item.type,
-    visible,
     parametric,
     colorExpr,
     grid1,
@@ -185,14 +190,6 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     zIndex,
     color,
   ]);
-  // Forget faults from samples a renderer no longer holds: it samples
-  // positions again on a new `position` and colors on any new spec, and holds
-  // none while hidden. Before the report hands it the spec.
-  useLayoutEffect(() => {
-    resetSampleFault(expr);
-    domain?.value.forEach(resetSampleFault);
-  }, [expr, domain, parametric, visible]);
-  useLayoutEffect(() => resetSampleFault(colorExpr), [colorExpr, spec]);
   useReportSpec(item.id, spec);
   return null;
 };

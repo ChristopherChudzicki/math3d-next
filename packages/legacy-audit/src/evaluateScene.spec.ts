@@ -69,14 +69,14 @@ describe("evaluateScene", () => {
     expect(r.a.value).toMatchObject({ status: "ok", value: 1 });
     expect(r.p.coords).toMatchObject({ status: "eval", deps: ["a-value"] });
     expect(r.q.coords.status).toBe("parse");
-    // Validation doesn't call a function, so one that throws wherever it is
-    // sampled (here diff(h)·t, a function times a number) has a value.
-    expect(r.c.expr).toMatchObject({
-      status: "ok",
-      value: {
-        at: expect.arrayContaining([Array(3).fill({ nonfinite: "NaN" })]),
-      },
-    });
+    // A limit, not a goal: math3d-react reports an error for a function that
+    // throws wherever it is sampled (here diff(h)·t, a function times a
+    // number). Validation doesn't call a function, so this one has a value.
+    const points = (r.c.expr as { value: { at: unknown[] } }).value.at;
+    expect(r.c.expr.status).toBe("ok");
+    expect(points).toEqual(
+      points.map(() => Array(3).fill({ nonfinite: "NaN" })),
+    );
     expect(r.big.samples1.status).toBe("validate");
   });
 
@@ -173,6 +173,15 @@ describe("evaluateScene's surface colors", () => {
 
   it("traces a color through rescale to its axis's bounds", () => {
     expect(parametric(rescaleZ).deps).toEqual(["axis-z-min", "axis-z-max"]);
+  });
+
+  it("samples a color at every point after one where it throws", () => {
+    // mod throws where log(u) is complex: first at the third point's u = -2.
+    const { at: values } = parametric(
+      "\\operatorname{mod}\\left(\\log\\left(u\\right), 1\\right)",
+    ).value as { at: unknown[] };
+    expect(points[5][3]).toBe(0.5);
+    expect(values[5]).toBeCloseTo(1 + Math.log(0.5), 9);
   });
 
   it("samples a Rainbow color's body inside the translator's mod(…, 1)", () => {
