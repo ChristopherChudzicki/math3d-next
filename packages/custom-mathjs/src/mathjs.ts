@@ -266,6 +266,16 @@ mathjs.import({
   unitB: createUnitB,
   curl: createCurl,
   div: createDivergence,
+  // The Heaviside step, ½ at 0. It refuses vectors and complex numbers, and
+  // a condition, which as a number would give ½ where it is false.
+  theta_H: mathjs.typed("theta_H", {
+    number: (x: number) => (1 + Math.sign(x)) / 2,
+    boolean: () => {
+      throw new Error(
+        "theta_H takes a number, not a condition. For a condition c, write c ? 1 : 0.",
+      );
+    },
+  }),
 });
 
 /** mathjs's own pow. */

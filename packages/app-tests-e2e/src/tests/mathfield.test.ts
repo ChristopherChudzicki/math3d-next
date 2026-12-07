@@ -55,6 +55,7 @@ test.describe("Typing a function name inserts the bare function", () => {
     ["arcsinh", String.raw`\operatorname{arcsinh}`],
     ["abs(x)", String.raw`\operatorname{\mathrm{abs}}\left(x\right)`],
     ["sin 2x", String.raw`\sin2x`],
+    ["heaviside(x)", String.raw`\theta_{H}\left(x\right)`],
   ];
   cases.forEach(([typed, expected]) => {
     test(typed, async ({ page, prepareScene }) => {

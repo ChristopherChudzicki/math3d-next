@@ -47,6 +47,7 @@ export const inlineShortcuts = {
   identity: "\\operatorname{identity}",
   dotMultiply: "\\operatorname{dotMultiply}",
   rescale: "\\operatorname{rescale}",
+  heaviside: "\\theta_{H}",
   // sqrt
   sqrt: "\\sqrt{#?}",
   // exp
