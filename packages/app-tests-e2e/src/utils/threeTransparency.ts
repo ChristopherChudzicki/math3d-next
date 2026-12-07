@@ -167,7 +167,7 @@ export const frontOverBackFarAway = () =>
 /**
  * `frontOverBack` seen orthographically from under both planes, looking down
  * and zoomed far in: they lie behind the camera, where an orthographic view
- * still draws, and farther back than 128 of its visible half-heights.
+ * still draws, and inside the scene's radius.
  */
 export const frontOverBackBehindOrthographic = () =>
   frontOverBack().camera({

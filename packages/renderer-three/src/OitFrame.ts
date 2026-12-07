@@ -52,15 +52,6 @@ import { accumulates } from "./shader/material";
 const NEARNESS_GAIN = 4;
 
 /**
- * An orthographic view draws behind the camera too, so its records measure
- * depth from a point this many visible half-heights behind the camera, or
- * from the scene's far side if that is farther back. A float is precise to a
- * share of its value, so the point sits no farther back than it needs to; a
- * fragment behind it records 0.
- */
-const ORTHO_EYE = 128;
-
-/**
  * How far behind a pixel's nearest translucent depth a fragment has wholly
  * left the front layer for the blend, in scene radii: its zone.
  * `SAME_ITEM_ZONE` for a fragment of the item nearest there, `OTHER_ITEM_ZONE`
@@ -289,7 +280,11 @@ export class OitFrame {
   /** The scene's radius around the origin, in view units. */
   private readonly radius = uniform(1);
 
-  /** The eye's view z: 0, or behind an orthographic camera (`ORTHO_EYE`). */
+  /**
+   * The eye's view z: 0, or for an orthographic view, which draws behind the
+   * camera too, the scene's far side if that lies behind the camera. A
+   * fragment behind the eye records 0.
+   */
   private readonly eyeZ = uniform(0);
 
   /** Scales a fragment's depth in front of the eye to 1 at the far plane. */
@@ -462,8 +457,6 @@ export class OitFrame {
       return;
     }
     renderer.getDrawingBufferSize(size);
-    // A projection's y scale: 1 / tan(fov / 2), or 1 / the half-height.
-    const yScale = camera.projectionMatrix.elements[5];
     const perspective = camera instanceof PerspectiveCamera;
     camera.updateMatrixWorld();
     // The view z of the scene's far side behind the camera, if it reaches
@@ -471,7 +464,7 @@ export class OitFrame {
     const farSide =
       camera.matrixWorldInverse.elements[14] +
       this.radius.value * (1 + BIAS_CAP * BIAS_UNIT);
-    const eyeZ = perspective ? 0 : Math.max(ORTHO_EYE / yScale, farSide);
+    const eyeZ = perspective ? 0 : Math.max(farSide, 0);
     this.eyeZ.value = eyeZ;
     this.recordScale.value = 1 / (eyeZ + camera.far);
     target.setSize(size.x, size.y);

@@ -330,8 +330,10 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   value, so the record is precise to about 10⁻⁷ of a layer's distance from
   the eye, finer than the zone between items out to about 10⁴ scene radii
   away. An orthographic view draws behind the camera too, so its eye sits
-  128 visible half-heights behind the camera, or farther if the scene
-  reaches farther back; only a layer farther back than that averages.
+  at the scene's far side when that lies behind the camera. A translucent
+  layer behind the camera and outside the scene's radius (half the axes
+  box's diagonal, which items can exceed) records 0, so two such layers
+  average.
   - One sample, not the main draw's four: WebGL2 can't read a multisampled
     depth buffer per sample, and a fragment's depth is computed at the
     pixel's center whichever samples it covers. Where a surface covers part
