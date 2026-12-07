@@ -61,11 +61,10 @@ const NEARNESS_GAIN = 4;
 const ORTHO_EYE = 128;
 
 /**
- * How far behind a pixel's nearest translucent depth a fragment leaves the
- * front layer for the blend, in scene radii: its zone. A fragment of the item
- * nearest there gets `SAME_ITEM_ZONE`, deep enough for the disagreement of
- * its own triangles at a grazing angle. Any other gets `OTHER_ITEM_ZONE`, so
- * two items drawn on one shape don't stripe where their triangles disagree.
+ * How far behind a pixel's nearest translucent depth a fragment has wholly
+ * left the front layer for the blend, in scene radii: its zone.
+ * `SAME_ITEM_ZONE` for a fragment of the item nearest there, `OTHER_ITEM_ZONE`
+ * for any other (ADR-0009 has why).
  */
 const SAME_ITEM_ZONE = 0.004;
 const OTHER_ITEM_ZONE = 0.001;
