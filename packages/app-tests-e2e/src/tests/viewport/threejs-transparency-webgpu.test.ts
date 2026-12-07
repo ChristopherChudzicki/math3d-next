@@ -5,20 +5,20 @@ import { collectPageErrors } from "@/utils/collectPageErrors";
 import { expectThreeViewport } from "@/utils/threeViewport";
 import {
   FRONT_OVER_BACK_COLOR,
-  NEAR_LAYERS_COLOR,
   crossing,
   expectDifferentColor,
   expectExactCrossing,
   expectRedToHideBlue,
   expectSameColor,
   frontOverBack,
+  frontOverBackNear,
   narrowWindow,
-  nearLayersOfOneItem,
-  nearLayersOfTwoItems,
   opaqueAmongAxes,
   overlapColor,
   pixelGap,
   redOverBlue,
+  threeLayersOfOneItem,
+  threeLayersOfThreeItems,
   translucentPair,
   underRed,
 } from "@/utils/threeTransparency";
@@ -87,7 +87,23 @@ test("three.js order-independent transparency on WebGPU composites the nearer of
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGPU blends two sheets of one item 0.0002 scene radii apart, unlike two items", async ({
+test("three.js order-independent transparency on WebGPU composites two items 0.0002 scene radii apart exactly", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  const key = await prepareScene(frontOverBackNear().json());
+  await page.goto(`/${key}?renderer=threejs&controls=0`);
+  await expectThreeViewport(page);
+  await expect(page.getByTestId("scene").locator("canvas")).toHaveAttribute(
+    "data-backend",
+    "webgpu",
+  );
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGPU blends three sheets of one item 0.0005 scene radii apart, unlike three items", async ({
   page,
   prepareScene,
 }) => {
@@ -104,13 +120,12 @@ test("three.js order-independent transparency on WebGPU blends two sheets of one
     );
     return overlapColor(page);
   };
-  const twoItems = await overlapOf(nearLayersOfTwoItems());
-  expectSameColor(twoItems, NEAR_LAYERS_COLOR);
+  const threeItems = await overlapOf(threeLayersOfThreeItems());
   // A limit, not a goal: one item's sheets get the same-item zone, deeper
-  // than their gap, so they share the front layer and don't composite
-  // exactly as two items do. On WebGPU this alone fails if the item id
+  // than their gaps, so all three share the front layer, where the third
+  // weighs as much as the second. On WebGPU this alone fails if the item id
   // reads 0.
-  expectDifferentColor(await overlapOf(nearLayersOfOneItem()), twoItems);
+  expectDifferentColor(await overlapOf(threeLayersOfOneItem()), threeItems);
   expect(errors).toEqual([]);
 });
 

@@ -179,10 +179,10 @@ export const frontOverBackBehindOrthographic = () =>
 /**
  * Half the gap between the near layers, in z: drawn at half the scale of x
  * and y, they lie 0.0002 scene radii apart, a fifth of the zone between two
- * items (0.001 radii) and a twentieth of the zone within one (0.004). Behind
- * a front layer at opacity 0.5 or 0.6, as the cases use, two items that far
- * apart composite exactly (up to about 0.8) and one item's two sheets don't
- * (from about 0.33): `FRONT_SHARPNESS` in `OitFrame`.
+ * items (0.001 radii) and a twentieth of the zone within one (0.004). Two
+ * layers that far apart composite exactly behind a front layer at opacity up
+ * to about 0.8, as at 0.5 or 0.6 in the cases: `FRONT_SHARPNESS` in
+ * `OitFrame`.
  */
 const NEAR = 0.0015;
 
@@ -256,20 +256,9 @@ export const RED_OVER_BLUE_COLOR = over(
 /** Colors from the Blue to Red map, blue at 0.05 and red at 0.95. */
 const BLUE_TO_RED = "bluered";
 
-/** Two items at opacity 0.6: a blue plane `NEAR` over z = 0, a red one under. */
-export const nearLayersOfTwoItems = () => {
-  const layer = (height: number, value: string) =>
-    plane(height, BLUE_TO_RED, "0.6", {
-      colorExpr: fn(["x", "y", "z"], value),
-    });
-  return planesOnly(layer(NEAR, "0.05"), layer(-NEAR, "0.95")).camera(
-    aboveNear,
-  );
-};
-
 /**
- * `nearLayersOfTwoItems`' layers as the top and bottom of one item: a tube
- * flattened to `NEAR` above and below z = 0, blue on top and red below.
+ * One item at opacity 0.6: a tube flattened to `NEAR` above and below z = 0,
+ * blue on top and red below.
  */
 export const nearLayersOfOneItem = () => {
   const scene = planesOnly().camera(aboveNear);
@@ -288,12 +277,58 @@ export const nearLayersOfOneItem = () => {
   return scene;
 };
 
-/** Where `nearLayersOfTwoItems`' layers overlap, the blue one over the red. */
+/** Where `nearLayersOfOneItem`'s sheets overlap, the blue one over the red. */
 export const NEAR_LAYERS_COLOR = over(
   [0.05 * 255, 0, 0.95 * 255],
   0.6,
   over([0.95 * 255, 0, 0.05 * 255], 0.6, WHITE_RGB),
 );
+
+/**
+ * The gap between neighbouring layers of `threeLayersOfThreeItems`, in z:
+ * 0.0005 scene radii, half the zone between items and an eighth of the zone
+ * within one.
+ */
+const LAYER_GAP = 5 * NEAR;
+
+/** Three items at opacity 0.6, `LAYER_GAP` apart: blue over purple over red. */
+export const threeLayersOfThreeItems = () => {
+  const layer = (height: number, value: string) =>
+    plane(height, BLUE_TO_RED, "0.6", {
+      colorExpr: fn(["x", "y", "z"], value),
+    });
+  return planesOnly(
+    layer(LAYER_GAP, "0.05"),
+    layer(0, "0.5"),
+    layer(-LAYER_GAP, "0.95"),
+  ).camera(aboveNear);
+};
+
+/**
+ * `threeLayersOfThreeItems`' layers as three sheets of one item: a strip
+ * folded back on itself twice, whose sheets cross z = 0's middle at
+ * v = -π/3, 0 and π/3.
+ */
+export const threeLayersOfOneItem = () => {
+  const scene = planesOnly().camera(aboveNear);
+  const tilt = ((3 * LAYER_GAP) / Math.PI).toFixed(6);
+  scene.folder().parametricSurface({
+    color: BLUE_TO_RED,
+    opacity: "0.6",
+    shaded: "false",
+    gridOpacity: "0",
+    expr: fn(["u", "v"], `[u, 5\\sin(3v), -${tilt}v]`),
+    domain: {
+      type: "array" as const,
+      items: [
+        fn(["v"], "[-5, 5]"),
+        fn(["u"], "[-\\frac{\\pi}{2}, \\frac{\\pi}{2}]"),
+      ],
+    },
+    colorExpr: fn(["x", "y", "z", "u", "v"], "0.5 + \\frac{1.35v}{\\pi}"),
+  });
+  return scene;
+};
 
 /**
  * A blue plane over a red one, both at `opacity`. Close together, so the

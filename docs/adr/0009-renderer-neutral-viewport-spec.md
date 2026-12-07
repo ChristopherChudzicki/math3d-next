@@ -269,14 +269,15 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   - So two layers more than a zone apart composite exactly, whatever their
     alphas, and a layer whose opacity nears 1 hides what is behind it as an
     opaque one does. Where two surfaces meet, both are in the front layer.
-    There a fragment's color weight falls by e⁸ per zone behind the nearest
-    depth (`FRONT_SHARPNESS`), so the nearer one's color wins, but never below
-    1 minus the nearest fragment's alpha, which the first draw also records.
-    That is the weight an over-composite gives the layer behind, so two layers
-    composite exactly except in the inner part of the zone, where the weight
-    is still above it: a tenth of the zone behind a 0.5 layer, more behind a
-    more opaque one. Behind a nearly opaque layer the floor is near 0 and the
-    nearer color wins across the zone.
+    There a fragment's color weight falls by e⁸ every 0.001 scene radii
+    behind the nearest depth (`FRONT_SHARPNESS`), whichever item it belongs
+    to, so the nearer one's color wins, but never below 1 minus the nearest
+    fragment's alpha, which the first draw also records. That is the weight
+    an over-composite gives the layer behind, so two layers composite exactly
+    except within about 0.0001 scene radii of each other behind a 0.5 layer,
+    more behind a more opaque one, where the weight is still above it. Behind
+    a nearly opaque layer the floor is near 0 (10⁻⁴ at least, which a half
+    float holds) and the nearer color wins across the zone.
   - The zone depends on whose fragment it is. The first draw also records
     which item is nearest at each pixel. A fragment of that item gets 0.004
     scene radii (`SAME_ITEM_ZONE`): its own triangles, each extended to a

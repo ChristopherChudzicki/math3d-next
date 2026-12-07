@@ -85,11 +85,12 @@ const BIAS_UNIT = BIAS_STEP * OTHER_ITEM_ZONE;
 const ZONE_FROM = 0.25;
 
 /**
- * A front-layer fragment's color weight falls by e^FRONT_SHARPNESS per zone
- * behind the nearest depth, so the nearer surface wins, but never below 1 -
- * the nearest alpha, where two layers composite exactly.
+ * A front-layer fragment's color weight is e^(-FRONT_SHARPNESS d), d the
+ * scene radii it lies behind the nearest depth, so the nearer surface wins,
+ * but never below 1 - the nearest alpha, the weight an over-composite gives
+ * the layer behind.
  */
-const FRONT_SHARPNESS = 8;
+const FRONT_SHARPNESS = 8000;
 
 /** The layer of the marks that accumulate, which alone draw the nearest depth. */
 const ACCUMULATING_LAYER = 1;
@@ -120,24 +121,27 @@ covered.blendDst = OneMinusSrcColorFactor;
 
 /**
  * Splits a fragment's alpha between the front layer and the blend, by how far
- * it lies `behind` the pixel's nearest translucent depth, in its zones:
+ * it lies `behind` the pixel's nearest translucent depth, in scene radii:
  * wholly front at that depth or nearer (as where nothing translucent covers
- * the pixel's center, whose depth reads the cleared 1), wholly blend a zone
- * or more behind it, and (1 - front)(1 - blend) = 1 - alpha throughout.
- * `weight` is the front part's color weight (`FRONT_SHARPNESS`).
+ * the pixel's center, whose depth reads the cleared 1), wholly blend its
+ * `zone` or more behind it, and (1 - front)(1 - blend) = 1 - alpha
+ * throughout. `weight` is the front part's color weight (`FRONT_SHARPNESS`).
  */
 const splitAlpha = (
   behind: Node<"float">,
+  zone: Node<"float">,
   alpha: Node<"float">,
   nearestAlpha: Node<"float">,
 ) => {
-  const frontShare = float(1).sub(smoothstep(ZONE_FROM, 1, behind));
+  const frontShare = float(1).sub(smoothstep(ZONE_FROM, 1, behind.div(zone)));
   const clear = float(1).sub(alpha).max(1e-6);
   return {
     front: float(1).sub(pow(clear, frontShare)),
     blend: float(1).sub(pow(clear, float(1).sub(frontShare))),
+    // 1e-4, where the nearest alpha reads back as 1, keeps the weight
+    // representable in the half-float `front` attachment.
     weight: exp(behind.max(0).mul(-FRONT_SHARPNESS)).max(
-      float(1).sub(nearestAlpha),
+      float(1).sub(nearestAlpha).max(1e-4),
     ),
   };
 };
@@ -382,16 +386,11 @@ export class OitFrame {
         this.nearestDepth.itemAndAlphaTexture,
       ).load(here);
       const nearestItem = nearestItemAndAlpha.x;
-      // In the record's units.
-      const zone = this.radius
-        .mul(this.recordScale)
-        .mul(
-          abs(nearestItem.sub(item))
-            .lessThan(0.5)
-            .select(SAME_ITEM_ZONE, OTHER_ITEM_ZONE),
-        );
-      const behind = record.sub(nearest).div(zone);
-      split = splitAlpha(behind, alpha, nearestItemAndAlpha.y);
+      const zone = abs(nearestItem.sub(item))
+        .lessThan(0.5)
+        .select(SAME_ITEM_ZONE, OTHER_ITEM_ZONE);
+      const behind = record.sub(nearest).div(this.radius.mul(this.recordScale));
+      split = splitAlpha(behind, zone, alpha, nearestItemAndAlpha.y);
     }
 
     // A mark writes zeros to the attachments that aren't its own. Blended,
@@ -458,6 +457,11 @@ export class OitFrame {
 
   render(camera: PerspectiveCamera | OrthographicCamera): void {
     const { renderer, scene, target, size } = this;
+    // With nothing to accumulate the composite would only copy `output`.
+    if (!markAccumulating(scene)) {
+      renderer.render(scene, camera);
+      return;
+    }
     renderer.getDrawingBufferSize(size);
     // A projection's y scale: 1 / tan(fov / 2), or 1 / the half-height.
     const yScale = camera.projectionMatrix.elements[5];
@@ -471,11 +475,6 @@ export class OitFrame {
     const eyeZ = perspective ? 0 : Math.max(ORTHO_EYE / yScale, farSide);
     this.eyeZ.value = eyeZ;
     this.recordScale.value = 1 / (eyeZ + camera.far);
-    // With nothing to accumulate the composite would only copy `output`.
-    if (!markAccumulating(scene)) {
-      renderer.render(scene, camera);
-      return;
-    }
     target.setSize(size.x, size.y);
     this.nearestDepth?.draw(renderer, scene, camera, size);
     renderer.setRenderTarget(target);
