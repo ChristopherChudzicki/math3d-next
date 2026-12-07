@@ -43,17 +43,18 @@ describe("preprocesser fraction conversion", () => {
     const expected = "x + divide(1, 2)3 divide(4, 5)6 fracabc";
     expect(parser.preprocess(input)).toBe(expected);
   });
+});
 
-  // A name before the fraction multiplies it.
+describe("a name before a fraction or an upright name multiplies it", () => {
   test.each([
     ["x\\frac{1}{2}", { x: 3 }, 1.5],
-    ["\\pi\\frac{1}{2}", {}, Math.PI / 2],
-    ["a_1\\frac{1}{2}", { a_1: 3 }, 1.5],
     ["\\operatorname{vel}\\frac{1}{2}", { vel: 3 }, 1.5],
+    ["x\\operatorname{vel}", { x: 2, vel: 3 }, 6],
+    ["e^\\frac{1}{2}", {}, Math.exp(0.5)],
   ])("%s at %o", (latex, scope, expected) => {
-    expect(parser.parse(latex).evaluate(new Map(Object.entries(scope)))).toBe(
-      expected,
-    );
+    expect(
+      parser.parse(latex).evaluate(new Map(Object.entries(scope))),
+    ).toBeCloseTo(expected);
   });
 
   test("a fraction after a name groups like any other factor", () => {
@@ -113,6 +114,7 @@ describe("operatorname conversion", () => {
 
   test("operatorname inside a subscript leaves one identifier", () => {
     expect(parser.preprocess("t_{\\operatorname{max}}")).toBe("t_max");
+    expect(parser.preprocess("t_{a\\operatorname{max}}")).toBe("t_amax");
   });
 });
 

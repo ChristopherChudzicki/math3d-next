@@ -99,7 +99,8 @@ const findTexCommand = (
   };
 };
 
-type CommandReplacer = (command: TexCommand) => string;
+/** `text` is the whole text the command is found in, as replaced so far. */
+type CommandReplacer = (command: TexCommand, text: string) => string;
 
 const replaceAllTexCommand = (
   tex: string,
@@ -111,7 +112,7 @@ const replaceAllTexCommand = (
   let command: TexCommand | null;
   // eslint-disable-next-line no-cond-assign
   while ((command = findTexCommand(withReplacements, name, numArgs))) {
-    const replacement = replacer(command);
+    const replacement = replacer(command, withReplacements);
     withReplacements = [
       withReplacements.slice(0, command.start),
       replacement,

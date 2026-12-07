@@ -72,8 +72,6 @@ const parserRules: ParserRule[] = [
   // Before decorativeTextRule, which would strip `\operatorname` and glue the
   // word to its neighbours.
   logicWordRule,
-  // Early: later rules turn a following command into bare letters
-  // (`\le\frac{1}{2}` → `\ledivide(1, 2)`), which hides the end of `\le`.
   relationRule,
   functionCommandSpacingRule,
   fractionRule,
