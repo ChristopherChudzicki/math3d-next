@@ -258,8 +258,8 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     of their own) and keeps each pixel's nearest translucent depth.
   - The second splits each translucent fragment's alpha between a front layer
     and a blend: a fragment at the nearest depth goes wholly to the front,
-    one its zone (a depth set below) or more behind it wholly to the blend,
-    and the two parts multiply back to its alpha. The blend is weighted,
+    a fragment its zone (below) or more behind it wholly to the blend, and
+    the two parts multiply back to its alpha. The blend is weighted,
     blended OIT (McGuire and Bavoil): a fragment's share falls with its depth
     relative to the scene (`NEARNESS_GAIN`). The front layer composites over
     the blend at its own alpha. The idea is hybrid transparency (Maule,
@@ -291,9 +291,9 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     same-item zone, 6 for the crossing and 28 for the touch), and zoomed in
     the line widens with the zoom.
   - Sizing the zone between items by each mesh's largest chord sag would keep
-    such slices whole and crossings thin, but widens it wherever a mesh
-    curves strongly anywhere, as deep as `SAME_ITEM_ZONE` where three items
-    meet.
+    such slices whole and crossings thin, but widens it for every crossing
+    with a strongly curved mesh, as deep as `SAME_ITEM_ZONE` where three
+    items meet.
   - Flooring a front-layer fragment's color weight at its own 1 - alpha,
     rather than the nearest fragment's, composites two layers exactly only
     when their opacities match: a 0.75 layer shows through a nearly opaque
@@ -319,13 +319,15 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   turning on depth writes for its marks alone, so each pixel's depth buffer
   keeps the record of the nearest translucent fragment at its center, and a
   half-float color attachment keeps that fragment's item id and alpha. The
-  main draw computes the same value from the same nodes and compares, so the
-  nearest fragment finds itself exactly. A float is precise to about 10⁻⁷ of
-  its value, so the precision doesn't depend on where layers sit: what is in
-  view composites exactly however near or far. An orthographic view draws
-  behind the camera too, so its eye sits 128 visible half-heights behind
-  the camera, or farther if the scene reaches farther back; only a layer
-  farther back than that averages.
+  main draw computes the same value from the same nodes and compares. The
+  two shaders may round differently, so the nearest fragment finds itself
+  only a rounding error behind the nearest depth, well inside `ZONE_FROM`,
+  which is all the split needs. A float is precise to about 10⁻⁷ of its
+  value, so the record is precise to about 10⁻⁷ of a layer's distance from
+  the eye, finer than the zone between items out to about 10⁴ scene radii
+  away. An orthographic view draws behind the camera too, so its eye sits
+  128 visible half-heights behind the camera, or farther if the scene
+  reaches farther back; only a layer farther back than that averages.
   - One sample, not the main draw's four: WebGL2 can't read a multisampled
     depth buffer per sample, and a fragment's depth is computed at the
     pixel's center whichever samples it covers. Where a surface covers part
@@ -365,8 +367,9 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     against 4 ms at 2200×1420), by inference mostly clearing and resolving
     multisampled attachments.
   - With translucent marks, `oit` draws them a second time and adds
-    attachments: 1.56 to 1.78 times `blend`'s frame time on WebGL2 at
-    2000×1400, and 1.44 to 1.58 times on WebGPU.
+    attachments: 1.3 to 1.6 times `blend`'s frame time on WebGL2 at
+    2000×1400, and 1.5 to 1.7 times on WebGPU, where `blend` takes under
+    1 ms.
   - With no mark that accumulates, `OitFrame` skips its targets and draws
     straight to the canvas, at no more than `ordered` costs. On WebGL2 its
     antialiased edges can differ from the composite's by one level, and the

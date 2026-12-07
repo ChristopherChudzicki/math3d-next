@@ -52,10 +52,11 @@ import { accumulates } from "./shader/material";
 const NEARNESS_GAIN = 4;
 
 /**
- * An orthographic view's eye, in half-heights behind the camera, or farther
- * if the scene reaches farther back. A float is precise to a share of the
- * depth in front of the eye, so the eye stays near; a fragment farther back
- * than the eye records 0.
+ * An orthographic view draws behind the camera too, so its records measure
+ * depth from a point this many visible half-heights behind the camera, or
+ * from the scene's far side if that is farther back. A float is precise to a
+ * share of its value, so the point sits no farther back than it needs to; a
+ * fragment behind it records 0.
  */
 const ORTHO_EYE = 128;
 
@@ -151,10 +152,11 @@ const markAccumulating = (scene: Scene): boolean => {
 };
 
 /**
- * The first draw: the marks that accumulate, alone, into a depth buffer of
- * their own, one sample per pixel, which keeps the nearest `record` at each
- * pixel's center, and that fragment's item id and alpha. The buffer clears to
- * 1, which no record in front of the far plane reaches.
+ * The first draw: the marks that accumulate, alone, one sample per pixel. A
+ * depth buffer of their own keeps the nearest `record` at each pixel's
+ * center, and a color attachment keeps that fragment's item id and alpha.
+ * The depth buffer clears to 1, which no record in front of the far plane
+ * reaches.
  */
 class NearestDepth {
   private readonly target = new RenderTarget(1, 1);
@@ -347,8 +349,9 @@ export class OitFrame {
     if (front) {
       frontColor.name = "front";
       frontColor.type = HalfFloatType;
-      // Both draws compute a fragment's record from the same nodes, so the
-      // nearest fragment finds its own value exactly.
+      // Both draws compute a fragment's record from the same nodes, in two
+      // shaders, so the nearest fragment finds its own value to within
+      // rounding: a `behind` of about 0, all `splitAlpha` needs.
       const record = this.eyeZ.sub(biasedViewZ).mul(this.recordScale).max(0);
       const item = uniform(0).onObjectUpdate(({ object }) =>
         object ? itemId(object) : 0,
