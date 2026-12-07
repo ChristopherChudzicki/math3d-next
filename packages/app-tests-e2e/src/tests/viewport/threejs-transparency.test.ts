@@ -195,12 +195,29 @@ test("three.js order-independent transparency on WebGL2 composites two layers ex
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGL2 composites two items exactly even close together", async ({
+test("three.js order-independent transparency on WebGL2 composites two items 0.0002 scene radii apart exactly", async ({
   page,
   prepareScene,
 }) => {
   const errors = collectPageErrors(page);
   await openOnWebGL2(page, prepareScene, frontOverBackNear(), "oit");
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites two items 0.0002 scene radii apart exactly in an orthographic view", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  // Its eye sits `ORTHO_EYE` half-heights behind the camera; at the near
+  // plane, 10⁴ back, the record couldn't tell these layers apart.
+  await openOnWebGL2(
+    page,
+    prepareScene,
+    frontOverBackNear().camera({ isOrthographic: "true" }),
+    "oit",
+  );
   expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
   expect(errors).toEqual([]);
 });
@@ -229,7 +246,7 @@ test("three.js order-independent transparency on WebGL2 composites the item with
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGL2 blends two sheets of one item that close together, unlike two items", async ({
+test("three.js order-independent transparency on WebGL2 blends two sheets of one item 0.0002 scene radii apart, unlike two items", async ({
   page,
   prepareScene,
 }) => {
@@ -240,8 +257,9 @@ test("three.js order-independent transparency on WebGL2 blends two sheets of one
   const twoItems = await overlapColor(page);
   expectSameColor(twoItems, NEAR_LAYERS_COLOR);
   await openOnWebGL2(page, prepareScene, nearLayersOfOneItem(), "oit");
-  // An item's own triangles disagree by more than the zone between items, so
-  // its sheets share the front layer and don't composite exactly.
+  // A limit, not a goal: an item's own triangles disagree by more than the
+  // zone between items, so its sheets get the deeper same-item zone, share
+  // the front layer and don't composite exactly.
   expectDifferentColor(await overlapColor(page), twoItems);
   expect(errors).toEqual([]);
 });

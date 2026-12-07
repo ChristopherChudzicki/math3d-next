@@ -90,11 +90,12 @@ test("a graphic that leaves the spec is removed and disposed", () => {
 
 test("an item's parts share an id, which no other item has", () => {
   const { world, sync } = setup();
+  // `a` at a place other than 0, so its id differs from an unset object's.
   sync([
-    { id: "a", spec: point(1) },
     { id: "b", spec: point(2) },
+    { id: "a", spec: point(1) },
   ]);
-  const [a, b] = world.children;
+  const [b, a] = world.children;
   a.add(new Object3D(), new Group().add(new Object3D()));
   b.add(new Object3D());
   const [first, nested] = a.children;
