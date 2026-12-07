@@ -176,12 +176,12 @@ describe("evaluateScene's surface colors", () => {
   });
 
   it("samples a color at every point after one where it throws", () => {
-    // mod throws where log(u) is complex: first at the third point's u = -2.
-    const { at: values } = parametric(
-      "\\operatorname{mod}\\left(\\log\\left(u\\right), 1\\right)",
-    ).value as { at: unknown[] };
+    // The sum throws where u < 0: first at the third point's u = -2.
+    const { at: values } = parametric("u < 0 ? [1, 2] + [1, 2, 3] : u")
+      .value as { at: unknown[] };
+    expect(values[2]).toEqual({ nonfinite: "NaN" });
     expect(points[5][3]).toBe(0.5);
-    expect(values[5]).toBeCloseTo(1 + Math.log(0.5), 9);
+    expect(values[5]).toBe(0.5);
   });
 
   it("samples a Rainbow color's body inside the translator's mod(…, 1)", () => {
