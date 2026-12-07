@@ -1,6 +1,7 @@
 import type { VirtualKeyboardLayout } from "mathlive";
 // Loading mathlive defines window.mathVirtualKeyboard.
 import "./mathlive";
+import { CASES_TEMPLATE } from "./options";
 
 const { mathVirtualKeyboard } = window;
 
@@ -151,6 +152,8 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         { label: "and", insert: "\\operatorname{and}", class: "small" },
         { label: "or", insert: "\\operatorname{or}", class: "small" },
         { label: "not", insert: "\\operatorname{not}", class: "small" },
+        "[separator-5]",
+        { label: "cases", insert: CASES_TEMPLATE, class: "small" },
       ],
       [
         { latex: "e^{#0}" },

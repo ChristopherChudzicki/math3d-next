@@ -7,7 +7,9 @@ const isNotNull = <T>(x: T | null): x is T => {
 const scalarToLaTeX = (value: unknown): string | null => {
   const valType = typeof value;
   if (valType === "number") {
-    return `${value}`;
+    // NaN is what an undefined value evaluates to: 0/0, or a cases that
+    // matches no piece.
+    return Number.isNaN(value) ? String.raw`\text{undefined}` : `${value}`;
   }
   if (valType === "function") return null;
   if (valType === "boolean") return `${value}`;

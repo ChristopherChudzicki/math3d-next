@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { MathItemType as MIT } from "@math3d/mathitem-configs";
 import { renderTestApp, screen, user, within } from "@/test_util";
 
 test("Add Object offers every addable type, in order", async () => {
@@ -20,8 +21,29 @@ test("Add Object offers every addable type, in order", async () => {
     "Implicit Surface",
     "Vector Field",
     "Variable or Function",
+    "Piecewise Function",
     "Variable Slider",
     "Toggle Switch",
     "Folder",
   ]);
+});
+
+test("Piecewise Function adds a Variable holding a two-piece cases", async () => {
+  const { store } = await renderTestApp("/");
+  await user.click(await screen.findByRole("button", { name: "Add Object" }));
+  await user.click(
+    await screen.findByRole("menuitem", { name: "Piecewise Function" }),
+  );
+  const { items, activeItemId } = store.getState().scene;
+  expect(items[activeItemId!]).toMatchObject({
+    type: MIT.Variable,
+    properties: {
+      description: "Piecewise Function",
+      value: {
+        type: "assignment",
+        lhs: "f(x)",
+        rhs: String.raw`\begin{cases}\placeholder{} & \placeholder{} \\ \placeholder{} & \text{otherwise}\end{cases}`,
+      },
+    },
+  });
 });

@@ -1,6 +1,16 @@
 import React from "react";
 
+import composeRefs from "@/util/composeRefs";
 import { MathfieldProps } from "@/ui/MathLive";
+
+/**
+ * The piece toolbar's focus and selection sync, and the Tab/Enter handler,
+ * ask a field where its caret is through `getElementInfo`; on this mock,
+ * which holds no `cases`, it answers nothing.
+ */
+const addElementInfo = (el: HTMLTextAreaElement | null) => {
+  if (el) Object.assign(el, { getElementInfo: () => undefined });
+};
 
 const MockMathField = (
   props: MathfieldProps & {
@@ -16,12 +26,18 @@ const MockMathField = (
     },
     className,
     options,
+    ref,
     ...others
   } = props;
+  const composedRef = React.useMemo(
+    () => composeRefs(ref, addElementInfo),
+    [ref],
+  );
   return (
     // eslint-disable-next-line jsx-a11y/role-supports-aria-props
     <textarea
       {...others}
+      ref={composedRef}
       // Real fields are role=group; specs find this mock by role "math".
       // eslint-disable-next-line jsx-a11y/no-interactive-element-to-noninteractive-role
       role="math"

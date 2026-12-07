@@ -23,6 +23,11 @@ describe("toLaTeX", () => {
 \\end{bmatrix}`);
   });
 
+  it("Shows NaN as undefined, alone or in a vector", () => {
+    expect(toLaTeX(NaN)).toBe(String.raw`\text{undefined}`);
+    expect(toLaTeX([NaN, 1])).toBe(String.raw`[\text{undefined}, 1]`);
+  });
+
   it("Converts unsupported values to null", () => {
     expect(toLaTeX(null)).toBe(null);
     expect(toLaTeX(undefined)).toBe(null);

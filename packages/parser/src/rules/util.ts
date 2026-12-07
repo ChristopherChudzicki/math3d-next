@@ -121,5 +121,34 @@ const replaceAllTexCommand = (
   return withReplacements;
 };
 
-export { findNestedExpression, findTexCommand, replaceAllTexCommand };
+// Commands that stand for a name: Greek letters, and the unit vectors the
+// on-screen keyboard inserts.
+const NAME_COMMANDS =
+  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|uniti|unitj|unitk|unitx|unity|unitz";
+
+/**
+ * A name at the end of text: a letter that doesn't end a command, a subscript
+ * (MathLive braces a multi-letter one as `_{\operatorname{max}}`), or one of
+ * NAME_COMMANDS.
+ */
+const ENDS_IN_NAME = new RegExp(
+  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_\{(?:[^{}]|\{[^{}]*\})*\}|_[a-zA-Z0-9]|\\(?:${NAME_COMMANDS}))\s*$`,
+);
+
+/**
+ * Whether `text` before `end` ends in a name. A rule that writes a
+ * parenthesized group, or a function call, right after a name needs to know:
+ * the name would read as a call, `x(…)`, and should multiply instead. Only the
+ * last 64 characters are read: no plausible name is that long, and testing all
+ * of a long text against a pattern ending in `$` is quadratic.
+ */
+const endsInName = (text: string, end = text.length): boolean =>
+  ENDS_IN_NAME.test(text.slice(Math.max(0, end - 64), end));
+
+export {
+  endsInName,
+  findNestedExpression,
+  findTexCommand,
+  replaceAllTexCommand,
+};
 export type { CommandReplacer, TexCommand };

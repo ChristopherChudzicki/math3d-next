@@ -25,6 +25,25 @@ type OnMathFieldChange = NonNullable<MathfieldProps["onChange"]>;
 const withoutEscapeToLatex = (keybindings: readonly Keybinding[]) =>
   keybindings.filter((kb) => !(kb.key === "[Escape]" && kb.ifMode !== "latex"));
 
+let textSizeSheet: CSSStyleSheet | undefined;
+
+/**
+ * Sets `\text{}` in the app's text size. Math is 1.25 times that
+ * (globals.css), and MathLive offers no hook for text size, only for its font
+ * (`--text-font-family`), so this goes into the field's shadow root. MathLive
+ * measures the rendered text, so the caret and selection still fit it.
+ */
+const addTextSizeSheet = (mf: MathfieldElement) => {
+  const root = mf.shadowRoot;
+  if (!root) return;
+  if (!textSizeSheet) {
+    textSizeSheet = new CSSStyleSheet();
+    textSizeSheet.replaceSync(".ML__text { font-size: 0.8em; }");
+  }
+  if (root.adoptedStyleSheets.includes(textSizeSheet)) return;
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, textSizeSheet];
+};
+
 /**
  * A React component for MathLive's MathField.
  *
@@ -47,6 +66,7 @@ const MathField = (props: MathfieldProps) => {
 
   useEffect(() => {
     if (!mf) return undefined;
+    addTextSizeSheet(mf);
     const apply = () => {
       mf.keybindings = withoutEscapeToLatex(mf.keybindings);
     };

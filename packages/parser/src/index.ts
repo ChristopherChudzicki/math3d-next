@@ -9,3 +9,4 @@ export type {
 } from "./interfaces";
 export { ParameterErrors, FUNCTION_ARITY } from "./rules";
 export { DetailedAssignmentError } from "./MathJsParser";
+export { isOtherwiseCondition } from "./rules/casesRule";
