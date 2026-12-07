@@ -239,9 +239,34 @@ test("three.js order-independent transparency on WebGL2 composites the item with
   // It loads two scenes.
   test.slow();
   const errors = collectPageErrors(page);
-  await openOnWebGL2(page, prepareScene, coincidentPlanes("blue"), "oit");
+  await openOnWebGL2(
+    page,
+    prepareScene,
+    coincidentPlanes({ blue: 1, red: 0 }),
+    "oit",
+  );
   expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
-  await openOnWebGL2(page, prepareScene, coincidentPlanes("red"), "oit");
+  await openOnWebGL2(
+    page,
+    prepareScene,
+    coincidentPlanes({ blue: 0, red: 1 }),
+    "oit",
+  );
+  expectSameColor(await overlapColor(page), RED_OVER_BLUE_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites a zBias of 2 in front of a coincident zBias of 1", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(
+    page,
+    prepareScene,
+    coincidentPlanes({ blue: 1, red: 2 }),
+    "oit",
+  );
   expectSameColor(await overlapColor(page), RED_OVER_BLUE_COLOR);
   expect(errors).toEqual([]);
 });

@@ -215,16 +215,16 @@ export const crossing = () =>
   ).camera(aboveNear);
 
 /**
- * `frontOverBack`'s planes, both at z = 0, seen from above, with a `zBias` of
- * 4 on the `biased` one only.
+ * `frontOverBack`'s planes, both at z = 0, seen from above, with these
+ * `zBias`es. Each unit of bias moves a plane's record 1.5 zones between items
+ * (0.0015 scene radii) toward the viewer, so a plane one unit behind lies past
+ * its zone, wholly in the blend, and the two composite exactly.
  */
-export const coincidentPlanes = (biased: "blue" | "red") => {
-  const bias = (name: string) => (name === biased ? { zBias: "4" } : {});
-  return planesOnly(
-    plane(0, BLUE, "0.5", bias("blue")),
-    plane(0, RED, "0.8", bias("red")),
+export const coincidentPlanes = (zBias: { blue: number; red: number }) =>
+  planesOnly(
+    plane(0, BLUE, "0.5", { zBias: String(zBias.blue) }),
+    plane(0, RED, "0.8", { zBias: String(zBias.red) }),
   ).camera(aboveNear);
-};
 
 /** `FRONT_OVER_BACK_COLOR` with the red plane in front. */
 export const RED_OVER_BLUE_COLOR = over(

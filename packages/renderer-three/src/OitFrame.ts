@@ -40,7 +40,7 @@ import {
 } from "three/tsl";
 import { accumulatingLast } from "./drawOrder";
 import { itemId } from "./items";
-import { biasedViewZ } from "./shader/depthStyle";
+import { viewZ, zBiasOf } from "./shader/depthStyle";
 import { accumulates } from "./shader/material";
 
 /**
@@ -69,6 +69,17 @@ const ORTHO_EYE = 128;
  */
 const SAME_ITEM_ZONE = 0.004;
 const OTHER_ITEM_ZONE = 0.001;
+
+/**
+ * In the record, each unit of `zBias` moves a fragment this many of
+ * `OTHER_ITEM_ZONE` toward the viewer, up to `BIAS_CAP` units either way: a
+ * fixed distance in the scene, so a bias orders coincident items at any zoom.
+ */
+const BIAS_STEP = 1.5;
+const BIAS_CAP = 4;
+
+/** The scene radii a unit of `zBias` moves a record. */
+const BIAS_UNIT = BIAS_STEP * OTHER_ITEM_ZONE;
 
 /** The share of its zone a fragment lies behind before it starts to leave. */
 const ZONE_FROM = 0.25;
@@ -338,7 +349,7 @@ export class OitFrame {
     // The blend's weight is relative to the scene, so a layer's share of the
     // color is the same at any zoom and projection.
     const origin = cameraViewMatrix.mul(vec4(0, 0, 0, 1)).z;
-    const relativeDepth = biasedViewZ.sub(origin).div(this.radius);
+    const relativeDepth = viewZ.sub(origin).div(this.radius);
     const nearness = clamp(relativeDepth, -1.5, 1.5);
     const gain = exp(nearness.mul(NEARNESS_GAIN));
     // `output.a` reads 1 in the first draw, whose `output` takes the type of
@@ -352,7 +363,13 @@ export class OitFrame {
       // Both draws compute a fragment's record from the same nodes, in two
       // shaders, so the nearest fragment finds its own value to within
       // rounding: a `behind` of about 0, all `splitAlpha` needs.
-      const record = this.eyeZ.sub(biasedViewZ).mul(this.recordScale).max(0);
+      const step = clamp(zBiasOf, -BIAS_CAP, BIAS_CAP)
+        .mul(BIAS_UNIT)
+        .mul(this.radius);
+      const record = this.eyeZ
+        .sub(viewZ.add(step))
+        .mul(this.recordScale)
+        .max(0);
       const item = uniform(0).onObjectUpdate(({ object }) =>
         object ? itemId(object) : 0,
       );
@@ -447,8 +464,10 @@ export class OitFrame {
     const perspective = camera instanceof PerspectiveCamera;
     camera.updateMatrixWorld();
     // The view z of the scene's far side behind the camera, if it reaches
-    // back that far.
-    const farSide = camera.matrixWorldInverse.elements[14] + this.radius.value;
+    // back that far, plus the largest `zBias` step toward the camera.
+    const farSide =
+      camera.matrixWorldInverse.elements[14] +
+      this.radius.value * (1 + BIAS_CAP * BIAS_UNIT);
     const eyeZ = perspective ? 0 : Math.max(ORTHO_EYE / yScale, farSide);
     this.eyeZ.value = eyeZ;
     this.recordScale.value = 1 / (eyeZ + camera.far);

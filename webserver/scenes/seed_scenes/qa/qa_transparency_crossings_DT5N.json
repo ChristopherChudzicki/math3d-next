@@ -418,14 +418,14 @@
       "id": "6",
       "type": "EXPLICIT_SURFACE",
       "properties": {
-        "description": "The shape again, 192 samples, Z-Bias 4",
+        "description": "The shape again, 192 samples, Z-Bias 1",
         "color": "#33cc33",
         "visible": true,
         "calculatedVisibility": "",
         "useCalculatedVisibility": false,
         "opacity": "0.75",
         "zIndex": "0",
-        "zBias": "4",
+        "zBias": "1",
         "zOrder": "",
         "shaded": "true",
         "expr": {

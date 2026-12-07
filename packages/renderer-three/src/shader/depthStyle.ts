@@ -22,12 +22,17 @@ const ndcZ = (depth: Node<"float">) => {
   return clip.z.div(clip.w);
 };
 
+// Both are set by `projectWithDepthStyle`, which every mark's vertex must go
+// through.
+
 /**
- * A fragment's view-space z moved by `zBias` but not by `zIndex`. In a
- * material with a `vertexNode`, three's `positionView` has both applied. Set
- * by `projectWithDepthStyle`, which every mark's vertex must go through.
+ * A fragment's view-space z, moved by neither `zBias` nor `zIndex`. In a
+ * material with a `vertexNode`, three's `positionView` has both moves applied.
  */
-export const biasedViewZ = varyingProperty("float", "v_biasedViewZ");
+export const viewZ = varyingProperty("float", "v_viewZ");
+
+/** A fragment's mark's `zBias`. */
+export const zBiasOf = varyingProperty("float", "v_zBias");
 
 /**
  * Projects a view-space position with MathBox's `zBias` and `zIndex`.
@@ -56,7 +61,8 @@ export const projectWithDepthStyle = (
       max(epsilon.oneMinus().add(epsilon.mul(BIAS_RATE).mul(from)), 1e-6),
     );
     const shift = from.sub(to);
-    biasedViewZ.assign(view.z.add(shift));
+    viewZ.assign(view.z);
+    zBiasOf.assign(zBias);
     const biased = ndcZ(depth.sub(shift));
     const layer = max(zIndex.round(), 0);
     const z = mix(ndcZ(cameraNear), biased, float(1).div(layer.add(1)));

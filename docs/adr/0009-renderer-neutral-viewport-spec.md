@@ -190,8 +190,9 @@ parent, so anything sized in pixels is built in the shader, in view space:
   mark. `zBias` reproduces MathBox's under its perspective camera, stated as
   a change in view depth so it is the same on WebGPU and WebGL2 and in both
   projections; MathBox's own orthographic (a dolly) lets any `zBias` win
-  outright. Order-independent transparency sees the `zBias` move and not
-  `zIndex`'s (Transparency, below).
+  outright. Among translucent items, order-independent transparency uses a
+  fixed step per unit of `zBias` instead, and ignores `zIndex`
+  (Transparency, below).
 - **Colors are output unconverted** (`outputColorSpace` is linear and
   `ColorManagement` is off), so they blend in sRGB as MathBox's do. three's
   default pipeline blends in linear space, which lightens every translucent
@@ -298,18 +299,28 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     rather than the nearest fragment's, composites two layers exactly only
     when their opacities match: a 0.75 layer shows through a nearly opaque
     one in front of it.
-  - The depths are the ones after `zBias` and before `zIndex`, so a bias
-    decides which of two coincident translucent items is in front, as it
-    decides occlusion. `zIndex` pulls depth almost to the camera; in the
-    composite it would put a far item in front of everything. A bias's move
-    in view depth grows with the square of the distance to the camera, while
-    the zone between items is fixed in the scene, so with the camera close
-    enough a bias no longer orders coincident items: math3d's washer example
-    needs a `zBias` of 4 to stay in front from its default view to 8× closer.
+  - A translucent item's order against other translucent items uses a fixed
+    step for its `zBias`, while its occlusion by opaque marks uses MathBox's
+    move, since it is depth-tested against them on the clip depth
+    `projectWithDepthStyle` returns, as every mark is in MathBox. Each unit of
+    `zBias` moves the record 1.5 zones between items (0.0015 scene radii)
+    toward the viewer, up to 4 units either way (`BIAS_STEP`, `BIAS_CAP`);
+    the blend's weight uses the true depth. MathBox's move grows with the
+    square of the distance to the camera while the zone is fixed in the
+    scene: close up it is too small to order coincident items, and far out
+    it lifts an item over a translucent surface well in front of it
+    (math3d's washer at `zBias` 4, from 4× farther). A step of a zone or more
+    sends a coincident item wholly to the blend, so the biased one composites
+    over it exactly at any zoom, a bias of 2 over a bias of 1. The cap bounds
+    the move: a bias lifts an item over a translucent one at most 0.006 scene
+    radii in front of it, so a curve on a coarse surface whose mesh sags
+    further from it than that mixes or sinks in places. `zIndex` pulls depth
+    almost to the camera; in the composite it would put a far item in front
+    of everything, so the record ignores it.
 - **`blend`**: the weighted blend alone, in one draw. Layers average by a
   depth weight that ignores how opaque the front one is, so a surface at
-  opacity 0.99999 still shows what is behind it. It costs less (below),
-  which is why it stays selectable.
+  opacity 0.99999 still shows what is behind it, and ignores `zBias`. It
+  costs less (below), which is why it stays selectable.
 - **`ordered`**: MathBox's way, for like-for-like comparison. Every material
   blends and writes depth, in the spec's order, with three's back-then-front
   draw of translucent meshes whose triangles face both ways.
