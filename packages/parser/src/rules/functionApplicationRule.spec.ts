@@ -51,7 +51,7 @@ test.each([String.raw`\sin(x)`, String.raw`\sin\left(x\right)`])(
 
 test("a subscripted command keeps its subscript", () => {
   expect(() => evaluate(String.raw`\log_{2}x`)).toThrow(
-    "Undefined symbol log_2x",
+    "Undefined symbol log_2",
   );
 });
 

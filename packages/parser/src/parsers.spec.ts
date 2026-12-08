@@ -107,7 +107,21 @@ describe("subscript conversion", () => {
     const input = "x_{12foo_{bar123_{evenlower}}}";
     const expected = "x_12foo_bar123_evenlower";
     expect(parser.preprocess(input)).toBe(expected);
+    expect(parser.preprocess("x_{a_1b}")).toBe("x_a_1b");
   });
+
+  // An unbraced subscript is one character, as MathLive draws it.
+  test.each([
+    ["a_12x", { a_1: 2, x: 3 }, 12],
+    ["x_{12}y", { x_12: 2, y: 3 }, 6],
+  ])(
+    "a letter or digit after a subscript multiplies: %s",
+    (latex, scope, expected) => {
+      expect(parser.parse(latex).evaluate(new Map(Object.entries(scope)))).toBe(
+        expected,
+      );
+    },
+  );
 });
 
 describe("operatorname conversion", () => {
