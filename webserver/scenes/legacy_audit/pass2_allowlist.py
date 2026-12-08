@@ -245,6 +245,17 @@ ALLOWLIST: list[Entry] = (
         )
         for item_type, next_field in _SAMPLE_FIELDS
     ]
+    + [
+        Entry(
+            "differ",
+            "react_error_only",
+            "math3d-next has a value or NaN at each point where math3d-react threw, "
+            "as `next_only_ok` accepts for a whole field; owner decision 2026-12-08, "
+            "following the decisions of 2026-12-06 that a bad sample is not an error "
+            "(PR 1627) and that a real-only function of a complex number is NaN "
+            "(PR 1631)",
+        )
+    ]
 )
 
 REPLAYS: dict[str, str] = {

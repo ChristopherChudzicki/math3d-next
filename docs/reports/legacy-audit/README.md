@@ -85,6 +85,7 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
   - In math3d-next before #1631: `nthRoot(-4, 2)` and a 0th root threw, now NaN; `x^0.5 * x^0.5 < 0` at `x = -2.5` was false, now true; a plain value such as `a = max(sqrt(-1), 0)` showed an error, now "undefined", and as a Calculated Visibility condition it hides the item, where the error showed it.
   - Fingerprints: a Variable's function point that threw (`{error: true}`) is now NaN. An item's function is fingerprinted after `toSafeFunction`, so a thrown point was NaN already; a vector-valued one goes from `[NaN, NaN, NaN]` to `[t, NaN, 0]`. Pass 2 compares a Rainbow color's body without its `mod(…, 1)`, so those fields don't change.
   - A drawn graph changes where every sample threw (an error before; now no error, and a color is black, not the flat color), where a nearly real complex number meets these functions or a comparison, and where NaN meets something that doesn't pass it on: `mod(log(x), 1) < 0.5 ? 1 : 2` at `x < 0` was a gap, now 2. Not measured.
+- **Pass 2 accepts a value where math3d-react threw, point by point** (owner decision 2026-12-08). A `differ` pair in which every differing fingerprint point is an error in math3d-react (`react_error_only`) is accepted, as `next_only_ok` accepts a whole field.
 
 ## Running pass 3
 
