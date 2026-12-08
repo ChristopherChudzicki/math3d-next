@@ -61,6 +61,7 @@ describe("evaluateScene", () => {
         make(MathItemType.Point, "q", { coords: "\\left[1,2" }),
         make(MathItemType.ExplicitSurface, "e"),
         make(MathItemType.ExplicitSurface, "big", { samples1: "2000" }),
+        make(MathItemType.ExplicitSurface, "neg", { samples1: "-3" }),
       ],
     });
 
@@ -77,7 +78,11 @@ describe("evaluateScene", () => {
     expect(points).toEqual(
       points.map(() => Array(3).fill({ nonfinite: "NaN" })),
     );
-    expect(r.big.samples1.status).toBe("validate");
+    expect(r.neg.samples1.status).toBe("validate");
+  });
+
+  it("reports a count over its cap as the cap, which the app draws", () => {
+    expect(result().big.samples1).toMatchObject({ status: "ok", value: 1024 });
   });
 
   it("keeps deps on an assignment whose right-hand side fails to parse", () => {

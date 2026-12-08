@@ -11,6 +11,7 @@ import { LATEX_SPAN, latexParser } from "@math3d/parser";
 import type { Parseable, ValidatedParseable } from "@math3d/parser";
 import { resetSampleFault } from "@math3d/validators";
 import {
+  ClampedError,
   MathItemType,
   WidgetType,
   mathItemConfigs,
@@ -502,12 +503,18 @@ const evaluateScene = (migrated: Migrated): SceneResult => {
         : [],
       features: features(parseable),
     };
-    const err = scope.errors.get(id);
+    const scopeErr = scope.errors.get(id);
+    // The app draws a clamped field at the clamp (app mathScope's extractResults).
+    const clamped = scopeErr && unwrap(scopeErr);
+    const err = clamped instanceof ClampedError ? undefined : scopeErr;
     if (err) {
       result.status = stage(err, parseFailed.has(id));
       result.message = message(err);
     } else {
-      const value = reportedValue(field, scope.results.get(id));
+      const value = reportedValue(
+        field,
+        clamped instanceof ClampedError ? clamped.value : scope.results.get(id),
+      );
       const type = typeOf.get(itemId);
       if (field === "colorExpr" && type && SURFACES.has(type) && isFn(value)) {
         const use = colorUse(parseable);

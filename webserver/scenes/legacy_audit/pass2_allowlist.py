@@ -233,10 +233,12 @@ ALLOWLIST: list[Entry] = (
         Entry(
             "differ",
             "",
-            "math3d-next rejects a count above its cap, so the translator clamps a "
-            "literal one to the cap (scenes/legacy_scene_utils/translate.py "
-            "`capped_samples`) and the item draws at the cap; owner decision "
-            "2026-11-21 (tk-a-sample-count-of-infinity-for-example-1-0-throw-99ff1b)",
+            "math3d-next draws a count above its cap at the cap, with an error on "
+            "the field (next:mathitem-configs/src/shared.ts); the translator clamps "
+            "a literal count, which leaves no error (scenes/legacy_scene_utils/"
+            "translate.py `capped_samples`); owner decisions 2026-11-21 "
+            "(tk-a-sample-count-of-infinity-for-example-1-0-throw-99ff1b) and "
+            "2026-12-06 (PR 1622)",
             item_type,
             next_field,
             values=_capped_samples(MAX_SAMPLES[item_type]),
