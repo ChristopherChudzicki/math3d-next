@@ -7,9 +7,10 @@ from fractions import Fraction
 from typing import Any, Literal, cast
 
 import scenes.legacy_scene_utils.legacy_data as old
-from scenes.legacy_scene_utils import definitions, operators, pdiff
+from scenes.legacy_scene_utils import definitions, mathquill, operators, pdiff
 from scenes.legacy_scene_utils.color_expr import SurfaceKind, translate_color_expr
 from scenes.legacy_scene_utils.issue_log import IssueLog
+from scenes.legacy_scene_utils.latex_tokens import NAME
 from scenes.legacy_scene_utils.symbols import depends_on
 from scenes.schemas.math_items import (
     AssignmentObj,
@@ -196,8 +197,10 @@ class ItemMigrator:
             )
         return cls(**{k: v for k, v in props.items() if k in fields})
 
-    # Legacy properties that are text, not expressions.
-    NOT_MATH = frozenset({"description", "color", "label", "axis", "axes", "name"})
+    # Legacy properties that are plain text. `name` isn't: the parser reads it.
+    PLAIN_TEXT = frozenset({"description", "color", "label", "axis", "axes"})
+    # Legacy properties pdiff and operators skip: plain text, and `name`.
+    NOT_MATH = PLAIN_TEXT | {"name"}
 
     def rewrite_math(
         self, props: dict, rewrite: Callable[[str], tuple[str, list[str]]], kept: str
@@ -212,6 +215,14 @@ class ItemMigrator:
                     self.log.warning(kept.format(key=key, expr=expr))
             rewritten[key] = value
         return rewritten
+
+    def rewrite_mathquill(self, props: dict) -> dict:
+        return {
+            key: mathquill.rewrite(value)
+            if isinstance(value, str) and key not in self.PLAIN_TEXT
+            else value
+            for key, value in props.items()
+        }
 
     def rewrite_pdiff(self, props: dict) -> dict:
         return self.rewrite_math(
@@ -330,7 +341,7 @@ class ItemMigrator:
             return "10", "10", "5"
         # Any other expression, e.g. a variable, is indexed per direction.
         name = arr.strip()
-        if not re.fullmatch(r"\\?[A-Za-z]\w*(?:_\{\w*\})?", name):
+        if not NAME.fullmatch(name):
             name = f"\\left({name}\\right)"
         first, second, third = (f"{name}\\left[{i}\\right]" for i in (1, 2, 3))
         return first, second, third
@@ -744,7 +755,7 @@ class ItemMigrator:
         self.log.set_prefix(item_id)
         self.item_id = item_id
         self.item_type = item_type
-        copy = self.rewrite_operators(self.rewrite_pdiff(copy))
+        copy = self.rewrite_operators(self.rewrite_pdiff(self.rewrite_mathquill(copy)))
 
         if item_type == "AXIS":
             return AxisItem(

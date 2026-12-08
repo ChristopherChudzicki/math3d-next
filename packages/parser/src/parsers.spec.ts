@@ -45,6 +45,32 @@ describe("preprocesser fraction conversion", () => {
   });
 });
 
+describe("a name next to a fraction or an upright name multiplies it", () => {
+  test.each([
+    ["x\\frac{1}{2}", { x: 3 }, 1.5],
+    ["\\operatorname{vel}\\frac{1}{2}", { vel: 3 }, 1.5],
+    ["x\\operatorname{vel}", { x: 2, vel: 3 }, 6],
+    ["\\operatorname{vel}x", { x: 2, vel: 3 }, 6],
+    ["x_{12}\\operatorname{vel}", { x_12: 2, vel: 3 }, 6],
+    ["\\mathrm{v}\\operatorname{w}", { v: 2, w: 3 }, 6],
+  ])("%s at %o", (latex, scope, expected) => {
+    expect(
+      parser.parse(latex).evaluate(new Map(Object.entries(scope))),
+    ).toBeCloseTo(expected);
+  });
+
+  test("a fraction after a name groups like any other factor", () => {
+    const scope = new Map(Object.entries({ x: 2 }));
+    expect(parser.parse("1/x\\frac{\\pi}{1}").evaluate(scope)).toBe(
+      parser.parse("1/x\\pi").evaluate(scope),
+    );
+  });
+});
+
+test("an unbraced fraction exponent", () => {
+  expect(parser.parse("e^\\frac{1}{2}").evaluate()).toBeCloseTo(Math.exp(0.5));
+});
+
 test("Unbraced single-digit square roots", () => {
   const input = "x + \\sqrt23 + \\sqrt{y}";
   const expected = "x + sqrt(2)3 + sqrt(y)";
@@ -81,7 +107,20 @@ describe("subscript conversion", () => {
     const input = "x_{12foo_{bar123_{evenlower}}}";
     const expected = "x_12foo_bar123_evenlower";
     expect(parser.preprocess(input)).toBe(expected);
+    expect(parser.preprocess("x_{a_1b}")).toBe("x_a_1b");
   });
+
+  test.each([
+    ["a_12x", { a_1: 2, x: 3 }, 12],
+    ["x_{12}y", { x_12: 2, y: 3 }, 6],
+  ])(
+    "a letter or digit after a subscript multiplies: %s",
+    (latex, scope, expected) => {
+      expect(parser.parse(latex).evaluate(new Map(Object.entries(scope)))).toBe(
+        expected,
+      );
+    },
+  );
 });
 
 describe("operatorname conversion", () => {
@@ -94,6 +133,8 @@ describe("operatorname conversion", () => {
 
   test("operatorname inside a subscript leaves one identifier", () => {
     expect(parser.preprocess("t_{\\operatorname{max}}")).toBe("t_max");
+    expect(parser.preprocess("t_{a\\operatorname{max}}")).toBe("t_amax");
+    expect(parser.preprocess("t_\\operatorname{max}")).toBe("t_max");
   });
 });
 

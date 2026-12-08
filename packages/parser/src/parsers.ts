@@ -69,11 +69,8 @@ const parserRules: ParserRule[] = [
   // First: later rules rewrite the `\\`, braces, `\left` and `\text{…}` it
   // reads.
   casesRule,
-  // Before decorativeTextRule, which would strip `\operatorname` and glue the
-  // word to its neighbours.
+  // Before decorativeTextRule, which strips the `\operatorname` this rule reads.
   logicWordRule,
-  // Early: later rules turn a following command into bare letters
-  // (`\le\frac{1}{2}` → `\ledivide(1, 2)`), which hides the end of `\le`.
   relationRule,
   functionCommandSpacingRule,
   fractionRule,

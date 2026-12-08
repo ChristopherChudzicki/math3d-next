@@ -54,8 +54,8 @@ def test_pdiff_becomes_partial_derivative_notation(legacy, expected):
             "\\operatorname{diff}\\left(f,x,2x\\right)\\left[1\\right]",
         ),
         (
-            f"{PDIFF}\\left(f,x_{{12}},x_12+y,1\\right)",
-            "\\operatorname{diff}\\left(f,x_{12},x_12+y\\right)\\left[1\\right]",
+            f"{PDIFF}\\left(f,x_{{1}},x_1+y,1\\right)",
+            "\\operatorname{diff}\\left(f,x_{1},x_1+y\\right)\\left[1\\right]",
         ),
         (
             f"{PDIFF}\\left(f\\left(z\\right),x,y,1\\right)",

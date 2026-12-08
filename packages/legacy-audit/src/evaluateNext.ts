@@ -54,7 +54,7 @@ const MATH_WIDGETS = new Set([
 
 // Copied from app/src/store/scene/evaluation/axisHelpers.ts.
 const APP_OWNED_PREFIX = "app:";
-const axisBoundName = (axis: string, bound: string) => `$$${axis}_${bound}`;
+const axisBoundName = (axis: string, bound: string) => `$$${axis}_{${bound}}`;
 const AXIS_HELPERS = ["x", "y", "z"].flatMap((axis) => {
   const min = axisBoundName(axis, "min");
   const max = axisBoundName(axis, "max");
@@ -72,7 +72,7 @@ const AXIS_HELPERS = ["x", "y", "z"].flatMap((axis) => {
       id: `${APP_OWNED_PREFIX}${axis}_${bound}`,
       parseable: {
         type: "assignment" as const,
-        lhs: `${axis}_${bound}`,
+        lhs: `${axis}_{${bound}}`,
         rhs: axisBoundName(axis, bound),
         appWritten: "all" as const,
       },
@@ -462,7 +462,7 @@ const evaluateScene = (migrated: Migrated): SceneResult => {
   // An axis helper's dependents depend on its axis's bounds.
   ["x", "y", "z"].forEach((axis) => {
     const bounds = ["min", "max"].flatMap(
-      (bound) => idsByName.get(axisBoundName(axis, bound)) ?? [],
+      (bound) => idsByName.get(`$$${axis}_${bound}`) ?? [],
     );
     [`rescale_${axis}`, `${axis}_min`, `${axis}_max`].forEach((name) => {
       if (!idsByName.has(name)) idsByName.set(name, bounds);
@@ -471,7 +471,7 @@ const evaluateScene = (migrated: Migrated): SceneResult => {
   // `$$x_min` etc., which `rescale_x` reads, not `x_min`, which a user can override.
   const axisBounds = ["x", "y", "z"].map((axis) =>
     ["min", "max"].map((bound) => {
-      const ids = idsByName.get(axisBoundName(axis, bound)) ?? [];
+      const ids = idsByName.get(`$$${axis}_${bound}`) ?? [];
       return ids.length === 1 ? scope.results.get(ids[0]) : undefined;
     }),
   );

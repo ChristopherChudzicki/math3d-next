@@ -99,7 +99,8 @@ const findTexCommand = (
   };
 };
 
-type CommandReplacer = (command: TexCommand) => string;
+/** `text` is the whole text the command is found in, as replaced so far. */
+type CommandReplacer = (command: TexCommand, text: string) => string;
 
 const replaceAllTexCommand = (
   tex: string,
@@ -111,7 +112,7 @@ const replaceAllTexCommand = (
   let command: TexCommand | null;
   // eslint-disable-next-line no-cond-assign
   while ((command = findTexCommand(withReplacements, name, numArgs))) {
-    const replacement = replacer(command);
+    const replacement = replacer(command, withReplacements);
     withReplacements = [
       withReplacements.slice(0, command.start),
       replacement,
@@ -120,6 +121,19 @@ const replaceAllTexCommand = (
   }
   return withReplacements;
 };
+
+const DECORATIVE_COMMANDS = ["operatorname", "mathrm"];
+
+/** Replace each `\operatorname{…}`, then each `\mathrm{…}`. */
+const replaceDecorativeText = (text: string, replacer: CommandReplacer) =>
+  DECORATIVE_COMMANDS.reduce(
+    (acc, command) => replaceAllTexCommand(acc, command, 1, replacer),
+    text,
+  );
+
+/** `\operatorname{…}` and `\mathrm{…}` become their text, unspaced. */
+const unwrapDecorativeText = (text: string) =>
+  replaceDecorativeText(text, (command) => command.params[0]);
 
 // Commands that stand for a name: Greek letters, and the unit vectors the
 // on-screen keyboard inserts.
@@ -150,5 +164,7 @@ export {
   findNestedExpression,
   findTexCommand,
   replaceAllTexCommand,
+  replaceDecorativeText,
+  unwrapDecorativeText,
 };
 export type { CommandReplacer, TexCommand };

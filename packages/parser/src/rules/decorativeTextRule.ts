@@ -1,21 +1,20 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
-import { replaceAllTexCommand } from "./util";
-
-const commands = ["operatorname", "mathrm"];
+import { replaceDecorativeText } from "./util";
 
 /**
- * Transform LaTeX fractions to division, \frac{a+b}{x+y} --> ((a+b)/(x+y))
+ * `\operatorname{…}` and `\mathrm{…}` become their text, spaced off from a
+ * letter or digit on either side so `x\operatorname{vel}y` doesn't read as the
+ * name `xvely`. subscriptRule has already unwrapped those inside a braced
+ * subscript. A `}` before may close a `\mathrm{…}` not yet replaced.
  */
-const fractionRule: TextParserRule = {
+const decorativeTextRule: TextParserRule = {
   type: ParserRuleType.Text,
-  transform: (text) => {
-    return commands.reduce((acc, command) => {
-      const normalized = replaceAllTexCommand(acc, command, 1, (match) => {
-        return match.params[0];
-      });
-      return normalized;
-    }, text);
-  },
+  transform: (text) =>
+    replaceDecorativeText(text, (command, current) => {
+      const before = /[a-zA-Z0-9}]/.test(current[command.start - 1] ?? "");
+      const after = /[a-zA-Z0-9]/.test(current[command.end] ?? "");
+      return `${before ? " " : ""}${command.params[0]}${after ? " " : ""}`;
+    }),
 };
 
-export default fractionRule;
+export default decorativeTextRule;
