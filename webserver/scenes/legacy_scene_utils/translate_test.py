@@ -646,6 +646,11 @@ def test_variable():
             {"speedMultiplier": "1", "duration": "\\frac{8}{3}"},
         ),
         ({"speedMultiplier": "fast"}, {"speedMultiplier": "1"}),
+        # A name is math: MathQuill's subscript run is braced, as in its uses.
+        (
+            {"name": "g_xslider"},
+            {"value": {"lhs": "g_{xslider}", "rhs": "None", "type": "assignment"}},
+        ),
     ],
 )
 def test_variable_slider(in_patch, out_patch):
@@ -843,7 +848,7 @@ def test_a_definition_in_a_value_is_removed_with_a_warning():
         ("\\left[0,y_{1}\\right]", "y_{1}", True),
         ("\\theta+1", "\\theta", True),
         ("x_1", "x", False),
-        # A subscript is one character or one braced group.
+        # A subscript is one letter or digit or one braced group.
         ("x_1y", "x_1", True),
         ("x_{12}y", "x_{12}", True),
     ],
