@@ -9,9 +9,9 @@ import ItemSettings from "@/utils/pages/ItemSettings";
 import {
   FRONT_OVER_BACK_COLOR,
   LONE_PLANE_COLOR,
-  NEAR_LAYERS_COLOR,
   PAIR_OVER_RED_COLOR,
   RED_OVER_BLUE_COLOR,
+  THREE_LAYERS_COLOR,
   TOUCHING_COLOR,
   blueFirstOverRed,
   blueOverRedAt,
@@ -31,10 +31,8 @@ import {
   underRed,
   lonePlane,
   narrowWindow,
-  nearLayersOfOneItem,
   opaqueAmongAxes,
-  threeLayersOfOneItem,
-  threeLayersOfThreeItems,
+  threeLayers,
   overlapColor,
   pixelGap,
   redOverBlue,
@@ -284,31 +282,15 @@ test("three.js order-independent transparency on WebGL2 composites a zBias of 2 
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGL2 composites two sheets of one item 0.0002 scene radii apart exactly, as two items", async ({
+test("three.js order-independent transparency on WebGL2 weighs two layers within the zone behind the nearest alike", async ({
   page,
   prepareScene,
 }) => {
   const errors = collectPageErrors(page);
-  await openOnWebGL2(page, prepareScene, nearLayersOfOneItem(), "oit");
-  expectSameColor(await overlapColor(page), NEAR_LAYERS_COLOR);
-  expect(errors).toEqual([]);
-});
-
-test("three.js order-independent transparency on WebGL2 blends three sheets of one item 0.0005 scene radii apart, unlike three items", async ({
-  page,
-  prepareScene,
-}) => {
-  // It loads two scenes.
-  test.slow();
-  const errors = collectPageErrors(page);
-  await openOnWebGL2(page, prepareScene, threeLayersOfThreeItems(), "oit");
-  const threeItems = await overlapColor(page);
-  await openOnWebGL2(page, prepareScene, threeLayersOfOneItem(), "oit");
-  // A limit, not a goal: one item's sheets get the same-item zone, deeper
-  // than their gaps, so all three share the front layer, where the third
-  // weighs as much as the second. On WebGL2 this alone fails if the item id
-  // reads 0.
-  expectDifferentColor(await overlapColor(page), threeItems);
+  await openOnWebGL2(page, prepareScene, threeLayers(), "oit");
+  // A limit, not a goal: all three share the front layer, where the third
+  // weighs as much as the second. Nothing else fails for a thinner zone.
+  expectSameColor(await overlapColor(page), THREE_LAYERS_COLOR);
   expect(errors).toEqual([]);
 });
 

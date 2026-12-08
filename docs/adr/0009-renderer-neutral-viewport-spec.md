@@ -259,7 +259,7 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     of their own) and keeps each pixel's nearest translucent depth.
   - The second splits each translucent fragment's alpha between a front layer
     and a blend: a fragment at the nearest depth goes wholly to the front,
-    a fragment its zone (below) or more behind it wholly to the blend, and
+    a fragment `ZONE` (below) or more behind it wholly to the blend, and
     the two parts multiply back to its alpha. The blend is weighted,
     blended OIT (McGuire and Bavoil): a fragment's share falls with its depth
     relative to the scene (`NEARNESS_GAIN`). The front layer composites over
@@ -278,18 +278,15 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     more behind a more opaque one, where the weight is still above it. Behind
     a nearly opaque layer the floor is near 0 (10⁻⁴ at least, which a half
     float holds) and the nearer color wins across the zone.
-  - The zone depends on whose fragment it is: the first draw also records
-    which item is nearest at each pixel. That makes the line where three
-    translucent surfaces meet about a third as wide as with `SAME_ITEM_ZONE`
-    for every fragment (6 pixels against 18 at 2000×1400). With two layers
-    the zone matters only where the weight is above its floor; at the floor
-    they composite exactly however a fragment's alpha is split.
-  - A fragment of the nearest item gets 0.004 scene radii
-    (`SAME_ITEM_ZONE`): its own triangles, each extended to a pixel's
-    center, disagree there by up to a share of a pixel, much more at a
-    grazing angle, and a thinner zone sends part of the fragment to the
-    blend, which shows as light dots along the mesh's edges.
-  - A fragment of another item gets 0.001 scene radii (`OTHER_ITEM_ZONE`).
+  - With two layers the zone matters only where the weight is above its
+    floor; at the floor they composite exactly however a fragment's alpha
+    is split. Where three or more layers lie within it, the ones behind the
+    nearest weigh alike, so the line where three translucent surfaces meet
+    measured about 18 pixels wide at 2000×1400.
+  - The zone is 0.004 scene radii (`ZONE`). One surface's own triangles,
+    each extended to a pixel's center, disagree by up to a share of a pixel,
+    much more at a grazing angle, and a thinner zone sends part of the
+    fragment to the blend, which shows as light dots along the mesh's edges.
     Two items drawn on one shape with different meshes, as math3d's washer
     and shell examples draw a slice on a solid, disagree by a fixed distance
     in the scene, so a zone sized in pixels stripes them when zoomed in. At
@@ -300,7 +297,7 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     step for its `zBias`, while its occlusion by opaque marks uses MathBox's
     move, since it is depth-tested against them on the clip depth
     `projectWithDepthStyle` returns, as every mark is in MathBox. Each unit of
-    `zBias` moves the record 1.5 zones between items (0.0015 scene radii)
+    `zBias` moves the record 0.0015 scene radii
     toward the viewer, up to 4 units either way (`BIAS_STEP`, `BIAS_CAP`);
     the blend's weight uses the true depth. A step of a zone or more sends a
     coincident item wholly to the blend, so the biased one composites over it
@@ -322,27 +319,31 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   depth in front of the eye as its depth (three's `mrt` output `depth`),
   turning on depth writes for its marks alone, so each pixel's depth buffer
   keeps the record of the nearest translucent fragment at its center, and a
-  half-float color attachment keeps that fragment's item id and alpha. The
+  one-channel half-float color attachment keeps that fragment's alpha. The
   main draw computes the same value from the same nodes and compares. The
   two shaders may round differently, so the nearest fragment finds itself
   only a rounding error behind the nearest depth, well inside `ZONE_FROM`,
   which is all the split needs. A float is precise to about 10⁻⁷ of its
   value, so the record is precise to about 10⁻⁷ of a layer's distance from
-  the eye, finer than the zone between items out to about 10⁴ scene radii
-  away. An orthographic view draws behind the camera too, so its eye sits
-  at the scene's far side when that lies behind the camera. A translucent
-  layer behind the camera and outside the scene's radius (half the axes
-  box's diagonal, which items can exceed) records 0, so two such layers
-  average.
+  the eye, finer than the weight's e⁸ step (0.001 scene radii) out to about
+  10⁴ scene radii away. An orthographic view draws behind the camera too,
+  so its eye sits at the scene's far side when that lies behind the camera.
+  A translucent layer behind the camera and outside the scene's radius
+  (half the axes box's diagonal, which items can exceed) records 0, so two
+  such layers average.
   - One sample, not the main draw's four: WebGL2 can't read a multisampled
     depth buffer per sample, and a fragment's depth is computed at the
     pixel's center whichever samples it covers. Where a surface covers part
     of a pixel but not its center, it is compared with what covers the
     center, or goes to the front layer if nothing translucent does.
 - **Not taken**, for `oit`:
+  - A thinner zone, 0.001 scene radii, between fragments of different items,
+    which takes an item id per fragment in the first draw: the line where
+    three translucent surfaces meet measured 6 pixels wide against 18, for
+    about 180 lines of source and tests.
   - The zone between items sized by each mesh's chord sag: deeper at every
-    crossing with a strongly curved mesh, to `SAME_ITEM_ZONE` where three
-    items meet.
+    crossing with a strongly curved mesh, to the full zone where three items
+    meet.
   - A weight floored at a fragment's own 1 - alpha, not the nearest one's:
     a 0.75 layer shows through a nearly opaque one in front of it.
   - MathBox's `zBias` move in the composite: it grows with the square of the
@@ -386,8 +387,8 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     straight to the canvas, at no more than `ordered` costs. On WebGL2 its
     antialiased edges can differ from the composite's by one level, and the
     first switch between the two paths compiles each material once more.
-  - Its targets take 53 bytes a pixel more GPU memory than `blend`'s with 4
-    samples, about 150 MB at 2000×1400 and roughly 3× that at 4K.
+  - Its targets take 51 bytes a pixel more GPU memory than `blend`'s with 4
+    samples, about 140 MB at 2000×1400 and roughly 3× that at 4K.
   - From a cold start under SwiftShader WebGL2, a scene with translucent marks
     reaches `data-scene-ready` about 1.1 s later than with `blend` (4.14 s
     against 3.07 s, the median at 1000×700). Weaker GPUs and the Chrome where

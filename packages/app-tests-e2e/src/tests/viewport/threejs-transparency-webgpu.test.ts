@@ -1,12 +1,10 @@
 import { expect } from "@playwright/test";
 import { test } from "@/fixtures/users";
-import type { SceneBuilder } from "@math3d/mock-api";
 import { collectPageErrors } from "@/utils/collectPageErrors";
 import { expectThreeViewport } from "@/utils/threeViewport";
 import {
   FRONT_OVER_BACK_COLOR,
   crossing,
-  expectDifferentColor,
   expectExactCrossing,
   expectRedToHideBlue,
   expectSameColor,
@@ -17,8 +15,6 @@ import {
   overlapColor,
   pixelGap,
   redOverBlue,
-  threeLayersOfOneItem,
-  threeLayersOfThreeItems,
   translucentPair,
   underRed,
 } from "@/utils/threeTransparency";
@@ -103,39 +99,13 @@ test("three.js order-independent transparency on WebGPU composites two items 0.0
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGPU blends three sheets of one item 0.0005 scene radii apart, unlike three items", async ({
-  page,
-  prepareScene,
-}) => {
-  // It loads two scenes.
-  test.slow();
-  const errors = collectPageErrors(page);
-  const overlapOf = async (scene: SceneBuilder) => {
-    const key = await prepareScene(scene.json());
-    await page.goto(`/${key}?renderer=threejs&controls=0`);
-    await expectThreeViewport(page);
-    await expect(page.getByTestId("scene").locator("canvas")).toHaveAttribute(
-      "data-backend",
-      "webgpu",
-    );
-    return overlapColor(page);
-  };
-  const threeItems = await overlapOf(threeLayersOfThreeItems());
-  // A limit, not a goal: one item's sheets get the same-item zone, deeper
-  // than their gaps, so all three share the front layer, where the third
-  // weighs as much as the second. On WebGPU this alone fails if the item id
-  // reads 0.
-  expectDifferentColor(await overlapOf(threeLayersOfOneItem()), threeItems);
-  expect(errors).toEqual([]);
-});
-
 test("three.js order-independent transparency on WebGPU composites two crossing layers exactly close to where they cross", async ({
   page,
   prepareScene,
 }) => {
-  // It fails if the nearest record, id and alpha are read mirrored top to
+  // It fails if the nearest record and alpha are read mirrored top to
   // bottom, as a change in how three flips y on one backend would read them;
-  // for the id and alpha alone it is the only WebGPU case that does.
+  // for the alpha alone it is the only WebGPU case that does.
   const errors = collectPageErrors(page);
   const key = await prepareScene(crossing().json());
   await page.goto(`/${key}?renderer=threejs&controls=0`);
