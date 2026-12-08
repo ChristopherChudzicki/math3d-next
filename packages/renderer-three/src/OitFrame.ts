@@ -62,9 +62,6 @@ const ZONE = 0.004;
  */
 const BIAS_CAP = 2;
 
-/** The share of `ZONE` a fragment lies behind before it starts to leave. */
-const ZONE_FROM = 0.25;
-
 /**
  * A front-layer fragment's color weight is e^(-FRONT_SHARPNESS d), d the
  * scene radii it lies behind the nearest depth, so the nearer surface wins,
@@ -113,7 +110,7 @@ const splitAlpha = (
   alpha: Node<"float">,
   nearestAlpha: Node<"float">,
 ) => {
-  const frontShare = float(1).sub(smoothstep(ZONE_FROM, 1, behind.div(ZONE)));
+  const frontShare = float(1).sub(smoothstep(0, 1, behind.div(ZONE)));
   const clear = float(1).sub(alpha).max(1e-6);
   return {
     front: float(1).sub(pow(clear, frontShare)),
@@ -356,7 +353,8 @@ export class OitFrame {
       const nearestAlpha = texture(this.nearestDepth.alphaTexture).load(here).x;
       // Both draws compute a fragment's record from the same nodes, in two
       // shaders, so the nearest fragment finds its own value to within
-      // rounding: a `behind` of about 0, all `splitAlpha` needs.
+      // rounding: a `behind` of about 0, where `splitAlpha`'s smoothstep is
+      // flat and keeps it in front.
       const behind = record.sub(nearest).div(this.radius.mul(this.recordScale));
       split = splitAlpha(behind, alpha, nearestAlpha);
     }

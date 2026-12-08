@@ -272,18 +272,18 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     does, and two layers composite exactly, whatever their alphas: more than a
     zone apart, the nearer in the front layer over the other in the blend;
     within a zone, as where two surfaces meet, the nearer wholly in the front
-    layer and the other wholly or partly. There a fragment's color weight
-    falls by e⁸ every 0.001 scene radii behind the nearest depth
-    (`FRONT_SHARPNESS`), so the nearer color wins, but never below 1 minus the
-    nearest fragment's alpha, which the first draw also records: the weight an
-    over-composite gives the layer behind, at which any split of a fragment's
-    alpha composites alike. The exceptions: two layers within about 0.0001
-    scene radii of each other behind a 0.5 layer, more behind a more opaque
-    one, where the weight is still above its floor (behind a nearly opaque
-    layer the floor is near 0, 10⁻⁴ at least, which a half float holds, and
-    the nearer color wins across the zone); and three or more layers within a
+    layer and the other partly. There a fragment's color weight falls by e⁸
+    every 0.001 scene radii behind the nearest depth (`FRONT_SHARPNESS`), so
+    the nearer color wins, but never below 1 minus the nearest fragment's
+    alpha, which the first draw also records: the weight an over-composite
+    gives the layer behind, at which any split of a fragment's alpha
+    composites alike. The exceptions: two layers within about 0.0001 scene
+    radii of each other behind a 0.5 layer, more behind a more opaque one,
+    where the weight is still above its floor (behind a nearly opaque layer
+    the floor is near 0, 10⁻⁴ at least, which a half float holds, and the
+    nearer color wins across the zone); and three or more layers within a
     zone, where the ones behind the nearest weigh alike, so the line where
-    three translucent surfaces meet measured about 18 pixels wide at
+    three translucent surfaces meet measured about 13 pixels wide at
     2000×1400.
   - The zone is 0.004 scene radii (`ZONE`). One surface's own triangles,
     each extended to a pixel's center, disagree by up to a share of a pixel,
@@ -331,12 +331,14 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   of the nearest translucent fragment at its center, and a one-channel
   half-float color attachment keeps that fragment's alpha. The main draw
   computes the same value from the same nodes and compares. The two shaders
-  may round differently, so the nearest fragment finds itself only a
-  rounding error behind the nearest depth, well inside `ZONE_FROM`, which
-  is all the split needs. A float is precise to about 10⁻⁷ of its
+  may round differently, so the nearest fragment finds itself a rounding
+  error behind the nearest depth. A float is precise to about 10⁻⁷ of its
   value, so the record is precise to about 10⁻⁷ of a layer's distance from
-  the eye, finer than the weight's e⁸ step (0.001 scene radii) out to about
-  10⁴ scene radii away. An orthographic view draws behind the camera too,
+  the eye. Within about 10³ scene radii of the eye that is finer than the
+  weight's e⁸ step (0.001 scene radii), and the split's smoothstep, flat at
+  the nearest depth, takes about 3x² of the nearest fragment's front share,
+  x its rounding error as a share of the zone: under 0.2%. At 10⁴ scene
+  radii it takes 16%. An orthographic view draws behind the camera too,
   so its eye sits at the scene's point farthest behind the camera, when any
   of the scene lies behind it. A translucent layer behind the camera and
   outside the scene's radius (half the axes box's diagonal, which items can
@@ -349,8 +351,9 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
 - **Not taken**, for `oit`:
   - A thinner zone, 0.001 scene radii, between fragments of different items,
     which takes an item id per fragment in the first draw: the line where
-    three translucent surfaces meet measured 6 pixels wide against 18, for
-    about 180 lines of source and tests.
+    three translucent surfaces meet measured a third as wide as with one zone
+    (6 pixels against 18, both with the split starting a quarter of the zone
+    behind the nearest depth), for about 180 lines of source and tests.
   - A `zBias` step smaller than a zone: it splits the item behind a
     coincident one between the front layer and the blend, whose part mixes
     with any layer further behind instead of lying over it, and edge pixels

@@ -298,8 +298,8 @@ test("three.js order-independent transparency on WebGL2 weighs two layers within
 }) => {
   const errors = collectPageErrors(page);
   await openOnWebGL2(page, prepareScene, threeLayers(), "oit");
-  // A limit, not a goal: all three share the front layer, where the third
-  // weighs as much as the second. Nothing else fails for a thinner zone.
+  // A limit, not a goal: the three share the front layer, mostly, where the
+  // third weighs as much as the second. Nothing else fails for a thinner zone.
   expectSameColor(await overlapColor(page), THREE_LAYERS_COLOR);
   expect(errors).toEqual([]);
 });

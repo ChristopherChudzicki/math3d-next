@@ -280,15 +280,48 @@ export const threeLayers = () =>
     plane(-LAYER_GAP, RED, "0.6"),
   ).camera(aboveNear);
 
+/** `OitFrame`'s split of `alpha`, `x` zones behind the nearest depth. */
+const splitAt = (alpha: number, x: number) => {
+  const front = 1 - x * x * (3 - 2 * x);
+  return {
+    front: 1 - (1 - alpha) ** front,
+    blend: 1 - (1 - alpha) ** (1 - front),
+  };
+};
+
+/** `colors` averaged by `weights`. */
+const weighted = (colors: Rgb[], weights: number[]): Rgb => {
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  return [0, 1, 2].map(
+    (i) => colors.reduce((sum, c, k) => sum + c[i] * weights[k], 0) / total,
+  ) as Rgb;
+};
+
+/** The coverage of layers at `alphas`. */
+const covered = (alphas: number[]) =>
+  1 - alphas.reduce((rest, alpha) => rest * (1 - alpha), 1);
+
 /**
- * Where `threeLayers`' planes overlap: all three in the front layer, the
- * green and red ones each weighed at the floor, 1 - 0.6.
+ * Where `threeLayers`' planes overlap, as `OitFrame` composites them: green
+ * and red lie an eighth and a quarter of the zone behind blue, so the split
+ * keeps most of each in the front layer, weighed at the floor (1 - 0.6), and
+ * blends the rest, weighed by its alpha.
  */
-export const THREE_LAYERS_COLOR = over(
-  [(0.4 * 255) / 1.8, (0.4 * 255) / 1.8, 255 / 1.8],
-  1 - 0.4 ** 3,
-  WHITE_RGB,
-);
+export const THREE_LAYERS_COLOR = (() => {
+  const parts = [0, 1 / 8, 1 / 4].map((x) => splitAt(0.6, x));
+  const colors = [BLUE_RGB, [0, 255, 0] as Rgb, RED_RGB];
+  const fronts = parts.map((part) => part.front);
+  const blends = parts.map((part) => part.blend);
+  const front = weighted(
+    colors,
+    fronts.map((alpha, i) => alpha * (i ? 0.4 : 1)),
+  );
+  const blend = weighted(
+    colors,
+    blends.map((alpha) => alpha * alpha),
+  );
+  return over(front, covered(fronts), over(blend, covered(blends), WHITE_RGB));
+})();
 
 /**
  * A blue plane over a red one, both at `opacity`. Close together, so the
