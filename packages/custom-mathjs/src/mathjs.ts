@@ -116,7 +116,7 @@ import type { Internals } from "./internals";
 import { createUserMapTransform } from "./mapTransform";
 import type { RawArgsTransform } from "./mapTransform";
 import { realRootSign } from "./realRootSign";
-import { realOnly, realValues } from "./realValues";
+import { nearlyRealAsReal, realOnly, realValues } from "./realValues";
 
 const normalTrig = {
   sinDependencies,
@@ -287,36 +287,46 @@ const principalPow = mathjs.pow;
 const { nthRoot, mod: mathjsMod, atan2: mathjsAtan2 } = mathjs;
 const { expression, typed } = mathjs as unknown as Internals;
 
+type Comparison =
+  | "smaller"
+  | "larger"
+  | "smallerEq"
+  | "largerEq"
+  | "equal"
+  | "unequal";
+
 /**
- * In expressions, an ordering comparison of complex numbers as `realValues`
- * makes them, where mathjs throws "No ordering relation". A condition like
- * `sqrt(x) < 2` is then false at x < 0, as a comparison with NaN is. mathjs's
- * own `max` and `min` don't use this transform, so they are wrapped
- * separately below.
+ * In expressions, mathjs's comparison `name` of its operands as `prepare`
+ * makes them. A transform: mathjs's own `max` and `min` don't use it, so they
+ * are wrapped separately below.
  */
-const realOrdering = (name: "smaller" | "larger" | "smallerEq" | "largerEq") =>
+const comparison = (name: Comparison, prepare: (x: unknown) => unknown) =>
   factory(
     name,
     ["typed", name],
-    (deps: Record<string, unknown>) =>
-      mathjs.typed(name, {
-        // One signature: separate Complex signatures would also catch numbers,
-        // which typed-function converts to Complex.
-        "any, any": (x: unknown, y: unknown) => {
-          const compare = deps[name] as (a: unknown, b: unknown) => unknown;
-          return typeof x === "number" && typeof y === "number"
-            ? compare(x, y)
-            : compare(realValues(x), realValues(y));
-        },
-      }),
+    (deps: Record<string, unknown>) => {
+      const compare = deps[name] as (a: unknown, b: unknown) => unknown;
+      return mathjs.typed(name, {
+        // mathjs's own, which fastCompile then calls without a dispatch.
+        "number, number": typed.resolve(compare, [0, 0])!.implementation,
+        // Complex operands, vectors and the rest.
+        "any, any": (x: unknown, y: unknown) => compare(prepare(x), prepare(y)),
+      });
+    },
     { isTransformFunction: true },
   );
 
 mathjs.import([
-  realOrdering("smaller"),
-  realOrdering("larger"),
-  realOrdering("smallerEq"),
-  realOrdering("largerEq"),
+  // A complex operand that isn't real is NaN, where mathjs throws "No
+  // ordering relation": `sqrt(x) < 2` is false at x < 0.
+  ...(["smaller", "larger", "smallerEq", "largerEq"] as const).map((name) =>
+    comparison(name, realValues),
+  ),
+  // mathjs compares a complex number's imaginary part with 0 at its own,
+  // tighter tolerance; one that isn't real stays complex, so I == I.
+  ...(["equal", "unequal"] as const).map((name) =>
+    comparison(name, nearlyRealAsReal),
+  ),
 ]);
 
 // In [0, y) for y > 0 (in (y, 0] for y < 0). mathjs's number mod is

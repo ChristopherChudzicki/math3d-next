@@ -80,7 +80,7 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
   - Size in the same pass 2: 3 items (1 Implicit Surface, 2 Parametric Surfaces) go from an error to drawn, and 303 fields keep a value whose fingerprint points that threw are now NaN. No field goes from a value to an error.
 - **A real-only function of a complex number is NaN** (owner decision 2026-12-06, `tk-real-only-math-functions-give-nan-for-a-complex--1cc42e`).
   - `mod`, `%`, `max`, `min`, `atan2`, two-argument `arctan`, `root` and `nthRoot` take a complex argument as NaN, or as its real part when its imaginary part is below `1e-10`, the tolerance a shown value already uses (`packages/custom-mathjs/src/realValues.ts`). mathjs 15 throws for these; math3d-react's mathjs 3 is believed to throw too (not verified).
-  - `nthRoot` is `root`: `nthRoot(-4, 2)` and a 0th root are NaN where they threw. Ordering comparisons compare a nearly real complex number's real part: `x^0.5 * x^0.5 < 0` at `x = -2.5` was false, now true.
+  - `nthRoot` is `root`: `nthRoot(-4, 2)` and a 0th root are NaN where they threw. Comparisons, `==` and `!=` included, compare a nearly real complex number's real part: `x^0.5 * x^0.5 < 0` at `x = -2.5` was false, now true.
   - A Variable's function: a fingerprint point that threw (`{error: true}`) is now NaN. An item's function is fingerprinted after `toSafeFunction`, so a thrown point was NaN already; a vector-valued one goes from `[NaN, NaN, NaN]` to `[t, NaN, 0]`.
   - A plain value such as `a = max(sqrt(-1), 0)` shows "undefined" where it showed an error.
   - Calculated Visibility: the same expression was an error, which shows the item; it is now NaN, which hides it, as `sqrt(a) < 2` already does at `a < 0`.

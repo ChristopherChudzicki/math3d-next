@@ -223,14 +223,15 @@ describe("mathjs instance", () => {
       { expr: "max(x^0.5 * x^0.5, -5)", expected: -2.5 },
       { expr: "theta_H(x^0.5 * x^0.5)", expected: 0 },
     ])(
-      "a complex number within 1e-10 of the reals is real: $expr",
+      "a complex number that is real up to rounding is real: $expr",
       ({ expr, expected }) => {
         expect(math.evaluate(expr, { x: -2.5 })).toBeCloseTo(expected);
       },
     );
 
-    test("an imaginary part of 1e-9 is not rounding error", () => {
-      const z = math.complex(2.5, 1e-9);
+    // A limit, not a goal: where rounding ends is the app's choice.
+    test("an imaginary part of 0.001 is not rounding", () => {
+      const z = math.complex(2.5, 0.001);
       expect(math.evaluate("mod(z, 1)", { z })).toBeNaN();
     });
   });
@@ -275,9 +276,17 @@ describe("comparisons and logic", () => {
     expect(math.evaluate("min(1 < 0, 0.5)")).toBe(false);
   });
 
-  test("a complex number within 1e-10 of the reals compares as real", () => {
+  test("a complex number that is real up to rounding compares as real", () => {
     // -2.5 + 3.1e-16i
     expect(math.evaluate("x^0.5 * x^0.5 < 0", { x: -2.5 })).toBe(true);
+    // -250 + 3.1e-14i
+    expect(math.evaluate("x^0.5 * x^0.5 == x", { x: -250 })).toBe(true);
+    expect(math.evaluate("x^0.5 * x^0.5 != x", { x: -250 })).toBe(false);
+  });
+
+  test("== keeps a complex number that isn't real", () => {
+    expect(math.evaluate("I == I")).toBe(true);
+    expect(math.evaluate("I != 2 I")).toBe(true);
   });
 
   test("a comparison with NaN is false", () => {

@@ -5,16 +5,16 @@ import type { Complex } from "mathjs";
 const isNearlyReal = (z: Complex): boolean => Math.abs(z.im) < 1e-10;
 
 /**
- * `x` with each complex number, alone or as an entry, replaced by its real
- * part if nearly real, else NaN. `x` itself when it has no complex number.
+ * `x` with each complex number, alone or as an entry, replaced by `f` of it.
+ * `x` itself when nothing changes.
  */
-const realValues = (x: unknown): unknown => {
+const mapComplex = (x: unknown, f: (z: Complex) => unknown): unknown => {
   if (typeof x === "number") return x;
-  if (isComplex(x)) return isNearlyReal(x) ? x.re : NaN;
+  if (isComplex(x)) return f(x);
   if (Array.isArray(x)) {
     let out: unknown[] | undefined;
     for (let i = 0; i < x.length; i += 1) {
-      const value = realValues(x[i]);
+      const value = mapComplex(x[i], f);
       if (!Object.is(value, x[i])) {
         out ??= x.slice();
         out[i] = value;
@@ -24,10 +24,18 @@ const realValues = (x: unknown): unknown => {
   }
   if (isMatrix(x)) {
     const data = x.valueOf();
-    return realValues(data) === data ? x : x.map((v) => realValues(v));
+    return mapComplex(data, f) === data ? x : x.map((v) => mapComplex(v, f));
   }
   return x;
 };
+
+/** `x` with each complex number its real part if nearly real, else NaN. */
+const realValues = (x: unknown): unknown =>
+  mapComplex(x, (z) => (isNearlyReal(z) ? z.re : NaN));
+
+/** `x` with each nearly real complex number its real part. */
+const nearlyRealAsReal = (x: unknown): unknown =>
+  mapComplex(x, (z) => (isNearlyReal(z) ? z.re : z));
 
 /**
  * A function with no complex form, where mathjs's throws for a complex
@@ -50,4 +58,4 @@ const realOnly =
       : (other as (...a: unknown[]) => unknown)(...real);
   };
 
-export { isNearlyReal, realOnly, realValues };
+export { isNearlyReal, nearlyRealAsReal, realOnly, realValues };
