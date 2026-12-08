@@ -36,7 +36,7 @@ IS_DEPLOYMENT=False DATABASE_URL=postgresql://docker:docker@localhost:5431/math3
 IS_DEPLOYMENT=False uv run python manage.py audit_legacy_migration --legacy $D/legacy.jsonl --rehydrated $D/rehydrated.jsonl --defaults $D/react_defaults.json --out-dir $D/pass1 --meta "Snapshot=prod, pulled <date>" --meta "math3d-next=$(git rev-parse --short HEAD)" --meta "math3d-react=<commit>"
 ```
 
-Scenes created locally after the snapshot was pulled get higher ids and would join the export; `--limit 101142` keeps the 2026-10-22 snapshot's scenes, since the export is ordered by id.
+Scenes created locally get ids of their own and would join the export. A pull rewrites every row it copies, so the local ones are those with the oldest `xmin` (`select id, key from scenes_legacyscene order by xmin::text::bigint`); skip their ids with `--exclude-ids START-END`.
 
 From a worktree, run the worktree's code on the host as shown, not through `docker compose run`, which runs the main checkout's code.
 

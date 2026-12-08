@@ -53,9 +53,16 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--out", required=True, help="Output JSONL path")
         parser.add_argument("--limit", type=int, help="Export only the first N scenes")
+        parser.add_argument(
+            "--exclude-ids",
+            help="Skip an id range, START-END inclusive: scenes created locally",
+        )
 
     def handle(self, *args, **options):
         queryset = LegacyScene.objects.order_by("id")
+        if options["exclude_ids"]:
+            start, end = (int(n) for n in options["exclude_ids"].split("-"))
+            queryset = queryset.exclude(id__range=(start, end))
         if options["limit"]:
             queryset = queryset[: options["limit"]]
         total = queryset.count()
