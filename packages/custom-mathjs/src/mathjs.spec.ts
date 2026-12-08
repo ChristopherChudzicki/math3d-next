@@ -177,7 +177,7 @@ describe("mathjs instance", () => {
       { expr: "0 / x", expected: NaN },
       // Infinity from one side, 0 from the other.
       { expr: "root(4, x)", expected: NaN },
-    ])("a pole: $expr at 0 is $expected", ({ expr, expected }) => {
+    ])("no value at 0: $expr is $expected", ({ expr, expected }) => {
       expect(math.evaluate(expr, { x: 0 })).toBe(expected);
     });
 
