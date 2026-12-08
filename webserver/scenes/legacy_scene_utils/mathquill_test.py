@@ -6,9 +6,13 @@ from scenes.legacy_scene_utils.mathquill import rewrite
 @pytest.mark.parametrize(
     ("legacy", "expected"),
     [
-        # `re` and `im` inside a word rejoin it, called or not.
-        ("th\\operatorname{re}e", "three"),
-        ("\\operatorname{re}shape\\left(f\\right)", "reshape\\left(f\\right)"),
+        # A letter or digit after a word rejoins it, called or not.
+        (
+            "\\operatorname{norm}alize\\left(v\\right)",
+            "normalize\\left(v\\right)",
+        ),
+        ("\\operatorname{div}2", "div2"),
+        # `re` and `im` after a letter rejoin it, even when called.
         ("squa\\operatorname{re}\\left(x\\right)", "square\\left(x\\right)"),
         ("\\operatorname{re}\\left(p\\right)", "\\operatorname{re}\\left(p\\right)"),
         # Any word after a letter is part of a name, unless it's called.

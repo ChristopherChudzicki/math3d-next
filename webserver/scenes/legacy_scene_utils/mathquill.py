@@ -18,12 +18,9 @@ def _ends_in_command(text: str, end: int) -> bool:
 
 
 def _unwrap_upright(latex: str) -> str:
-    """React removed ``\\operatorname``, so an upright word rejoined the letters
-    around it; next spaces it off from them. Unwrap it where it was part of a
-    longer name: ``re`` or ``im`` with a letter before it or a letter or digit
-    after it (``squa\\operatorname{re}\\left(x\\right)``), or any word after a
-    letter and not called (``planeU\\operatorname{norm}``). A command's letters
-    (``\\cdot``) aren't part of a name."""
+    """Unwrap an upright word that React's removal of ``\\operatorname`` made
+    part of a longer name: one with a letter or digit after it, or after a
+    letter (``re`` and ``im`` even when called)."""
     out = []
     last = 0
     for match in _UPRIGHT.finditer(latex):
@@ -31,10 +28,10 @@ def _unwrap_upright(latex: str) -> str:
         after = latex[match.end() :]
         after_command = _ends_in_command(latex, start)
         letter_before = latex[start - 1 : start].isalpha() and not after_command
-        if match[1] in _MID_WORD:
-            unwrap = letter_before or bool(_NAME_CHAR.match(after))
-        else:
-            unwrap = letter_before and not after.startswith(("\\left(", "("))
+        called = after.startswith(("\\left(", "("))
+        unwrap = bool(_NAME_CHAR.match(after)) or (
+            letter_before and (match[1] in _MID_WORD or not called)
+        )
         if unwrap:
             space = " " if after_command else ""
             out.append(f"{latex[last:start]}{space}{match[1]}")
