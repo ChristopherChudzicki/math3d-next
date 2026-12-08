@@ -16,7 +16,10 @@ const removeSubscriptBraces = (tex: string): string => {
   );
 };
 
-/** The subscript after the `_` at `sub`, flattened, and where it ends. */
+/**
+ * The subscript after the `_` at `sub`, flattened, and where it ends; null if
+ * none follows.
+ */
 const readSubscript = (
   tex: string,
   sub: number,
@@ -37,8 +40,8 @@ const readSubscript = (
 };
 
 /**
- * A subscript is `_` and one character or one braced group, as in LaTeX. A
- * braced group joins the name, nested subscripts and upright text included:
+ * A subscript is `_` and one letter or digit or one braced group, as in LaTeX.
+ * A braced group joins the name, nested subscripts and upright text included:
  * `x_{12foo_{bar}}` → `x_12foo_bar`, `t_{a\operatorname{max}}` → `t_amax`.
  * A letter or digit after the subscript is spaced off: `a_12x` is a₁·2·x.
  */

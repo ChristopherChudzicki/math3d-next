@@ -110,7 +110,6 @@ describe("subscript conversion", () => {
     expect(parser.preprocess("x_{a_1b}")).toBe("x_a_1b");
   });
 
-  // An unbraced subscript is one character, as MathLive draws it.
   test.each([
     ["a_12x", { a_1: 2, x: 3 }, 12],
     ["x_{12}y", { x_12: 2, y: 3 }, 6],

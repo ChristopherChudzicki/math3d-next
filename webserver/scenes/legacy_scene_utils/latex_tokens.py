@@ -18,7 +18,7 @@ TOKEN = re.compile(
 )
 
 # An ASCII letter, then ASCII letters or digits, or a LaTeX command such as
-# `\theta`; then an optional subscript: a braced group, or one character.
+# `\theta`; then an optional subscript: a braced group, or one letter or digit.
 NAME = re.compile(r"(?:[A-Za-z][A-Za-z0-9]*|\\[A-Za-z]+)(?:_\{\w+\}|_[A-Za-z0-9])?")
 
 # Leading or trailing spaces.

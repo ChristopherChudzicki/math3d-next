@@ -1,7 +1,7 @@
 import re
 
-# A subscript as math3d-next's parser reads it: one braced group or one
-# character.
+# A subscript as math3d-next's parser reads it: one braced group, or one
+# letter or digit.
 _SUBSCRIPT = re.compile(r"_(?:\{([^{}]*)\}|([A-Za-z0-9]))")
 
 
@@ -12,10 +12,8 @@ def _flatten(match: re.Match[str]) -> str:
 
 
 def symbol_text(latex: str) -> str:
-    """math3d-next's parser drops subscript braces, spaces a letter or digit
-    after a subscript off from it, and turns backslashes into spaces:
-    ``x_{1}`` is the symbol ``x_1``, ``x_12`` is ``x_1`` times 2, ``\\theta``
-    the symbol ``theta``."""
+    """``latex`` with names spelled as math3d-next's parser reads them:
+    ``x_{1}`` is ``x_1``, ``x_12`` is ``x_1`` times 2, ``\\theta`` is ``theta``."""
     return _SUBSCRIPT.sub(_flatten, latex).replace("\\", " ")
 
 
