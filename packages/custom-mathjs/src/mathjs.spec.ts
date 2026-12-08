@@ -201,6 +201,7 @@ describe("mathjs instance", () => {
       "arctan(z, 1)",
       "root(z)",
       "root(z, 3)",
+      "root(0, z)",
       "nthRoot(z, 3)",
       "theta_H(z)",
     ])("a real-only function of a complex number: %s is NaN", (expr) => {
@@ -229,7 +230,8 @@ describe("mathjs instance", () => {
       },
     );
 
-    // A limit, not a goal: where rounding ends is the app's choice.
+    // 0.001 is far from rounding error; where rounding ends is `isNearlyReal`'s
+    // to choose, so no test pins it.
     test("an imaginary part of 0.001 is not rounding", () => {
       const z = math.complex(2.5, 0.001);
       expect(math.evaluate("mod(z, 1)", { z })).toBeNaN();
@@ -264,7 +266,7 @@ describe("comparisons and logic", () => {
   });
 
   test.each(["<", "<=", ">", ">="])(
-    "%s with a complex operand is false",
+    "%s with a non-real complex operand is false",
     (op) => {
       expect(math.evaluate(`sqrt(-1) ${op} 2`)).toBe(false);
       expect(math.evaluate(`2 ${op} sqrt(-1)`)).toBe(false);
@@ -286,6 +288,7 @@ describe("comparisons and logic", () => {
 
   test("== keeps a complex number that isn't real", () => {
     expect(math.evaluate("I == I")).toBe(true);
+    expect(math.evaluate("I != I")).toBe(false);
     expect(math.evaluate("I != 2 I")).toBe(true);
   });
 

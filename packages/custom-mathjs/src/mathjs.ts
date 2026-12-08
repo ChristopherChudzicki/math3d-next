@@ -296,8 +296,8 @@ type Comparison =
   | "unequal";
 
 /**
- * In expressions, mathjs's comparison `name` of its operands as `prepare`
- * makes them. A transform: mathjs's own `max` and `min` don't use it, so they
+ * In expressions, mathjs's comparison `name` applied to its operands after
+ * `prepare`. A transform: mathjs's own `max` and `min` don't use it, so they
  * are wrapped separately below.
  */
 const comparison = (name: Comparison, prepare: (x: unknown) => unknown) =>
@@ -322,8 +322,9 @@ mathjs.import([
   ...(["smaller", "larger", "smallerEq", "largerEq"] as const).map((name) =>
     comparison(name, realValues),
   ),
-  // mathjs compares a complex number's imaginary part with 0 at its own,
-  // tighter tolerance; one that isn't real stays complex, so I == I.
+  // A nearly real complex operand is its real part: mathjs holds the
+  // imaginary part to its own, tighter tolerance. One that isn't real stays
+  // complex, so I == I.
   ...(["equal", "unequal"] as const).map((name) =>
     comparison(name, nearlyRealAsReal),
   ),
@@ -342,10 +343,13 @@ const numberMod = (x: number, y: number) => {
 
 // nthRoot, except that NaN replaces its throw for a negative number with no
 // real root, and for a 0th root: x^(1/n) goes to Infinity on one side of
-// n = 0 and to 0 on the other.
+// n = 0 and to 0 on the other. A NaN index is NaN at x = 0 too, where
+// nthRoot returns 0 without reading it.
 const nthRootNumber = typed.resolve(nthRoot, [0, 0])!.implementation;
 const realRoot = (x: number, n = 2) =>
-  n === 0 || (x < 0 && Math.abs(n % 2) !== 1) ? NaN : nthRootNumber(x, n);
+  n === 0 || Number.isNaN(n) || (x < 0 && Math.abs(n % 2) !== 1)
+    ? NaN
+    : nthRootNumber(x, n);
 const rootSignatures = {
   number: realRoot,
   "number, number": realRoot,
@@ -409,7 +413,7 @@ mathjs.import(
   { override: true },
 );
 
-// In expressions, max and min of complex numbers as `realValues` makes them.
+// In expressions, max and min take their arguments through `realValues`.
 // A plain function: a typed one costs ~80 ns a call, and a "number, number"
 // signature would turn a boolean into a number (max(1 > 0, 0.5) would be 1).
 (["max", "min"] as const).forEach((name) => {

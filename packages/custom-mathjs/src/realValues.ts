@@ -38,7 +38,7 @@ const nearlyRealAsReal = (x: unknown): unknown =>
   mapComplex(x, (z) => (isNearlyReal(z) ? z.re : z));
 
 /**
- * A function with no complex form, where mathjs's throws for a complex
+ * A function with no complex form, where mathjs's own throws for a complex
  * argument. Its arguments go through `realValues`, then to `numbers` if all
  * are numbers, else to `other` (mathjs's function, for vectors and
  * matrices). Why: the "an input with no real value gives a value, not a
