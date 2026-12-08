@@ -15,34 +15,19 @@ import { UNNAMED_FUNCTION } from "./interfaces";
 import { fastCompile, isFastCompiled, numbersOf } from "./fastCompile";
 import { isModOne } from "./outerMod";
 
+/**
+ * An error from calling a user's function. Its message names the innermost
+ * function with a name that failed; an item function has none.
+ */
 class FunctionEvaluationError extends EvaluationError {
-  innerError: Error;
-
-  funcName: string;
-
-  static getErrors(
-    name: string,
-    error: Error,
-  ): { name: string; error: Error }[] {
-    const namedErrors: { error: Error; name: string }[] = [{ name, error }];
-    let e = error;
-    while (e instanceof FunctionEvaluationError) {
-      namedErrors.push({ name: e.funcName, error: e.innerError });
-      e = e.innerError;
-    }
-    namedErrors.reverse();
-    return namedErrors;
-  }
-
   constructor(name: string, error: Error) {
-    const namedErrors = FunctionEvaluationError.getErrors(name, error);
-    const message =
-      name === UNNAMED_FUNCTION
-        ? namedErrors[0].error.message
-        : `Error evaluating ${namedErrors[0].name}: ${namedErrors[0].error.message}.`;
-    super(message);
-    this.innerError = error;
-    this.funcName = name;
+    const keepMessage =
+      error instanceof FunctionEvaluationError || name === UNNAMED_FUNCTION;
+    super(
+      keepMessage
+        ? error.message
+        : `Error evaluating ${name}: ${error.message}.`,
+    );
   }
 }
 
@@ -180,9 +165,9 @@ const getValidatedEvaluate = (
       // Registered now: a batched form reads the scope once, as a function
       // fastCompile built does. It is keyed on the validated function, which
       // gives what the body gives wherever the body gives plain numbers of
-      // the right shape; elsewhere a batched form declines. A body that gives
-      // a plain number has only a number form, and no vector-valued graph
-      // asks for one.
+      // the right shape, until the body throws; where it doesn't give those,
+      // a batched form declines. A body that gives a plain number has only a
+      // number form, and no vector-valued graph asks for one.
       if (typeof result === "function" && isFastCompiled(rawResult)) {
         registerBatch(result, mjsNode, scope ?? new Map());
       }

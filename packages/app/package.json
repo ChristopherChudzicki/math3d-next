@@ -31,6 +31,7 @@
     "@math3d/parser": "workspace:^",
     "@math3d/renderer-three": "workspace:^",
     "@math3d/utils": "workspace:^",
+    "@math3d/validators": "workspace:^",
     "@math3d/viewport-spec": "workspace:^",
     "@reduxjs/toolkit": "^2.13.0",
     "@sentry/react": "^11.21.0",

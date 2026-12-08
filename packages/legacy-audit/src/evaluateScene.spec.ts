@@ -69,9 +69,14 @@ describe("evaluateScene", () => {
     expect(r.a.value).toMatchObject({ status: "ok", value: 1 });
     expect(r.p.coords).toMatchObject({ status: "eval", deps: ["a-value"] });
     expect(r.q.coords.status).toBe("parse");
-    // realFunc calls the function while validating; an error from its body
-    // (here diff(h)·t, a function times a number) is an evaluation error.
-    expect(r.c.expr.status).toBe("eval");
+    // A limit, not a goal: math3d-react reports an error for a function that
+    // throws wherever it is sampled (here diff(h)·t, a function times a
+    // number). Validation doesn't call a function, so this one has a value.
+    const points = (r.c.expr as { value: { at: unknown[] } }).value.at;
+    expect(r.c.expr.status).toBe("ok");
+    expect(points).toEqual(
+      points.map(() => Array(3).fill({ nonfinite: "NaN" })),
+    );
     expect(r.big.samples1.status).toBe("validate");
   });
 
@@ -168,6 +173,15 @@ describe("evaluateScene's surface colors", () => {
 
   it("traces a color through rescale to its axis's bounds", () => {
     expect(parametric(rescaleZ).deps).toEqual(["axis-z-min", "axis-z-max"]);
+  });
+
+  it("samples a color at every point after one where it throws", () => {
+    // The sum throws where u < 0: first at the third point's u = -2.
+    const { at: values } = parametric("u < 0 ? [1, 2] + [1, 2, 3] : u")
+      .value as { at: unknown[] };
+    expect(values[2]).toEqual({ nonfinite: "NaN" });
+    expect(points[5][3]).toBe(0.5);
+    expect(values[5]).toBe(0.5);
   });
 
   it("samples a Rainbow color's body inside the translator's mod(…, 1)", () => {

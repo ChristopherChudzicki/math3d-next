@@ -2,6 +2,11 @@ import { expect, test, describe } from "vitest";
 import * as mathjs from "mathjs";
 import { faker } from "@faker-js/faker/locale/en";
 import { validators } from "./validators";
+import {
+  onSampleFaultChange,
+  resetSampleFault,
+  sampleFault,
+} from "./sampleFaults";
 
 const expectFuncsEqual = (
   f1: (...args: number[]) => void,
@@ -23,34 +28,25 @@ describe("realFunc", () => {
     };
     return f;
   };
-  test("Requires domain to be R^n", () => {
+  test("requires the function to take the right number of inputs", () => {
     const f11 = (x: unknown) => evaluate("f(x)=x^2")(x);
-    const f21 = (x: unknown) => evaluate("f(x,y)=x^y")(x);
-    const f12 = (x: unknown) => evaluate("f(x)=[x,sin(x)]")(x);
     const v11 = validators.realFunc[1][1];
     expectFuncsEqual(v11(f11), f11);
-
-    expect(() => v11(f21)).toThrow(
-      "Too few arguments in function f (expected: any, index: 1)",
-    );
-    expect(() => v11(f12)).toThrow(
-      "Expected a function from R^1 -> R^1 (or C^1). Outputs are not real (or complex)",
-    );
 
     const f23 = (x: unknown, y: unknown) =>
       evaluate("f(x, y)=[y^x,y^3, x^y]")(x, y);
     const f33 = (x: unknown, y: unknown, z: unknown) =>
       evaluate("f(x, y, z)=[cos(x*y),sin(x*y),tan(x*y)]")(x, y, z);
-    const f22 = (x: unknown, y: unknown) => evaluate("f(x,y)=[x^y, y^x]")(x, y);
-
     const v23 = validators.realFunc[2][3];
     expectFuncsEqual(v23(f23), f23);
-    expect(() => v23(f33)).toThrow(
-      "Expected a function from R^2 -> R^3 (or C^3). This is not a function from R^2.",
-    );
-    expect(() => v23(f22)).toThrow(
-      "Expected a function from R^2 -> R^3 (or C^3). Output has wrong number of components (2)",
-    );
+    expect(() => v23(f33)).toThrow("Expected a function of 2 inputs");
+  });
+
+  test("does not call the function", () => {
+    const f = (t: number): number[] => {
+      throw new Error(`no value at ${t}`);
+    };
+    expect(() => validators.realFunc[1][3](f)).not.toThrow();
   });
 
   test("Non-real outputs converted to NaN", () => {
@@ -90,98 +86,43 @@ describe("NaN where a vector is expected", () => {
     expect(f(0.9)).toEqual([0.9, 0, 0]);
   });
 
-  test("a function that is NaN everywhere validates", () => {
-    const allNaN = Object.defineProperty(() => NaN, "length", { value: 1 });
-    expect(validators.realFunc[1][3](allNaN)(0)).toEqual([NaN, NaN, NaN]);
-  });
-
-  test("an infinite number is still not a vector", () => {
-    const infinite = Object.defineProperty(() => Infinity, "length", {
-      value: 1,
-    });
-    expect(() => validators.realFunc[1][3](infinite)).toThrow();
-  });
-
   test("a single vector value can't be NaN", () => {
     expect(() => validators.realVec[3](NaN)).toThrow();
   });
 });
 
-describe("checking a function's outputs", () => {
-  test("rejects a function that is NaN in places and a number elsewhere", () => {
-    // Right for t < 1 and wrong past it, so the check must try inputs past 1.
-    const f = (t: number) => (t < 1 ? NaN : 1);
-    expect(() => validators.realFunc[1][3](f)).toThrow();
-  });
-
-  test("rejects a function that is a vector in places and a number elsewhere", () => {
-    // Right for t < 1 and wrong past it.
-    const f = (t: number) => (t < 1 ? [t, 0, 0] : 1);
-    expect(() => validators.realFunc[1][3](f)).toThrow();
-  });
-
-  test("accepts a function that throws at some inputs", () => {
-    const f = (t: number) => {
-      if (t < 0) throw new Error("no value");
-      return [t, 0, 0];
-    };
-    expect(() => validators.realFunc[1][3](f)).not.toThrow();
-  });
-
-  test("accepts true and false as 1 and 0", () => {
+describe("a validated function's output", () => {
+  test("is 1 or 0 for true or false", () => {
     const f = (x: number, y: number) => y >= 0;
     const g = validators.realFunc[2][1](f);
     expect([g(0, 1), g(0, -1)]).toEqual([1, 0]);
   });
 
-  test("accepts a true or false vector component as 1 or 0", () => {
+  test("has 1 or 0 for a true or false vector component", () => {
     const f = (t: number) => [t, t > 0, 0];
     expect(validators.realFunc[1][3](f)(0.5)).toEqual([0.5, 1, 0]);
   });
 
-  test("accepts a column vector", () => {
-    const f = (t: number) => [[t], [t], [t]];
-    expect(validators.realFunc[1][3](f)(0.5)).toEqual([0.5, 0.5, 0.5]);
-  });
-
-  test("accepts a function defined only where every input is positive", () => {
-    const f = (x: number, y: number) => {
-      if (x < 0 || y < 0) throw new Error("no ordering relation");
-      return x + y;
-    };
-    expect(() => validators.realFunc[2][1](f)).not.toThrow();
-  });
-
-  test("rejects a complex number where a vector is expected", () => {
-    const f = (t: number) => mathjs.complex(t, 1);
-    expect(() => validators.realFunc[1][3](f)).toThrow();
-  });
-
-  test("rejects a function where a vector is expected", () => {
-    const f = (t: number) => (s: number) => s * t;
-    expect(() => validators.realFunc[1][3](f)).toThrow();
-  });
-
-  test("reports the error when every input throws", () => {
-    const f = (t: number): number[] => {
-      throw new Error(`no value at ${t}`);
-    };
-    expect(() => validators.realFunc[1][3](f)).toThrow("no value at");
+  test("is a vector for a column vector, with no fault", () => {
+    const f = validators.realFunc[1][3]((t: number) => [[t], [t], [t]]);
+    expect(f(0.5)).toEqual([0.5, 0.5, 0.5]);
+    expect(sampleFault(f)).toBeUndefined();
   });
 });
 
 describe("a validated function at a bad sample", () => {
-  test("gives a NaN vector where the function throws", () => {
-    const f = (t: number) => {
-      if (t > 20) throw new Error("out of range");
-      return [t, 0, 0];
-    };
-    expect(validators.realFunc[1][3](f)(30)).toEqual([NaN, NaN, NaN]);
-  });
+  const throwsPast20 = (t: number) => {
+    if (t > 20) throw new Error(`out of range at ${t}`);
+    return [t, 0, 0];
+  };
 
-  test("gives a NaN vector where the output has the wrong shape", () => {
-    const f = (t: number) => (t === 20 ? 1 : [t, 0, 0]);
-    expect(validators.realFunc[1][3](f)(20)).toEqual([NaN, NaN, NaN]);
+  test("gives a NaN vector and records the fault where the function throws", () => {
+    const f = validators.realFunc[1][3](throwsPast20);
+    expect(f(30)).toEqual([NaN, NaN, NaN]);
+    expect(sampleFault(f)).toEqual({
+      args: [30],
+      error: new Error("out of range at 30"),
+    });
   });
 
   test("gives NaN where a real-valued function throws", () => {
@@ -190,5 +131,162 @@ describe("a validated function at a bad sample", () => {
       return x + y;
     };
     expect(validators.realFunc[2][1](f)(30, 0)).toBeNaN();
+  });
+
+  test.each([
+    {
+      title: "a number where a vector is expected",
+      validate: validators.realFunc[1][3],
+      output: 1,
+      value: [NaN, NaN, NaN],
+      message: "Expected a vector with 3 components, got a number",
+    },
+    {
+      title: "an infinite number where a vector is expected",
+      validate: validators.realFunc[1][3],
+      output: Infinity,
+      value: [NaN, NaN, NaN],
+      message: "Expected a vector with 3 components, got a number",
+    },
+    {
+      title: "a complex number where a vector is expected",
+      validate: validators.realFunc[1][3],
+      output: mathjs.complex(1, 1),
+      value: [NaN, NaN, NaN],
+      message: "Expected a vector with 3 components, got a number",
+    },
+    {
+      title: "a vector of the wrong length",
+      validate: validators.realFunc[1][3],
+      output: [1, 2],
+      value: [NaN, NaN, NaN],
+      message:
+        "Expected a vector with 3 components, got a vector with 2 components",
+    },
+    {
+      title: "a vector with a component that isn't a number",
+      validate: validators.realFunc[1][3],
+      output: [1, Math.sin, 3],
+      value: [NaN, NaN, NaN],
+      message: "Expected a number as component 2, got a function",
+    },
+    {
+      title: "a vector where a number is expected",
+      validate: validators.realFunc[1][1],
+      output: [1],
+      value: NaN,
+      message: "Expected a number, got a vector with 1 component",
+    },
+    {
+      title: "a function where a number is expected",
+      validate: validators.realFunc[1][1],
+      output: Math.sin,
+      value: NaN,
+      message: "Expected a number, got a function",
+    },
+  ])("records $title", ({ validate, output, value, message }) => {
+    const f = validate((t: number) => (t === 20 ? output : NaN) as never);
+    expect(f(20)).toEqual(value);
+    expect(sampleFault(f)).toEqual({ args: [20], error: new Error(message) });
+  });
+
+  test("records nothing where the output is undefined", () => {
+    const vector = validators.realFunc[1][3]((t: number) => (t * NaN) as never);
+    const number = validators.realFunc[1][1](
+      (t: number) => mathjs.sqrt(t) as number,
+    );
+    // Here in a column vector, whose components are one-entry rows.
+    const component = validators.realFunc[1][3](
+      (t: number) => [[t * NaN], [1], [2]] as never,
+    );
+    vector(1);
+    number(-1);
+    component(1);
+    expect(sampleFault(vector)).toBeUndefined();
+    expect(sampleFault(number)).toBeUndefined();
+    expect(sampleFault(component)).toBeUndefined();
+  });
+
+  test("keeps the first wrong shape until reset", () => {
+    const f = validators.realFunc[1][3]((t: number) => [t] as never);
+    f(30);
+    f(40);
+    expect(sampleFault(f)?.args).toEqual([30]);
+    resetSampleFault(f);
+    expect(sampleFault(f)).toBeUndefined();
+    f(40);
+    expect(sampleFault(f)?.args).toEqual([40]);
+  });
+
+  describe("after a throw", () => {
+    const setup = () => {
+      const calls: number[] = [];
+      const f = validators.realFunc[1][3]((t: number) => {
+        calls.push(t);
+        return throwsPast20(t);
+      });
+      f(30);
+      return { f, calls };
+    };
+
+    test("gives NaN without calling the function again", () => {
+      const { f, calls } = setup();
+      expect(f(1)).toEqual([NaN, NaN, NaN]);
+      expect(calls).toEqual([30]);
+    });
+
+    test("calls the function again once reset", () => {
+      const { f } = setup();
+      resetSampleFault(f);
+      expect(f(1)).toEqual([1, 0, 0]);
+    });
+  });
+
+  test("records a throw in place of an earlier wrong shape", () => {
+    const f = validators.realFunc[1][3]((t: number) =>
+      t < 0 ? (1 as never) : throwsPast20(t),
+    );
+    f(-1);
+    f(30);
+    expect(sampleFault(f)).toEqual({
+      args: [30],
+      error: new Error("out of range at 30"),
+    });
+  });
+
+  test("goes on calling the function after a wrong shape", () => {
+    const f = validators.realFunc[1][3](
+      (t: number) => (t > 20 ? 1 : [t, 0, 0]) as never,
+    );
+    f(30);
+    expect(f(1)).toEqual([1, 0, 0]);
+  });
+
+  test("tells listeners later, once for changes made together, until they leave", async () => {
+    const f = validators.realFunc[1][3](throwsPast20);
+    let changes = 0;
+    const leave = onSampleFaultChange(() => {
+      changes += 1;
+    });
+    f(30);
+    // Not as it happens: that may be while React renders.
+    expect(changes).toBe(0);
+    await Promise.resolve();
+    expect(changes).toBe(1);
+
+    resetSampleFault(f);
+    f(30);
+    await Promise.resolve();
+    expect(changes).toBe(2);
+
+    // Nothing to reset: nothing changed.
+    resetSampleFault(validators.realFunc[1][3](throwsPast20));
+    await Promise.resolve();
+    expect(changes).toBe(2);
+
+    leave();
+    resetSampleFault(f);
+    await Promise.resolve();
+    expect(changes).toBe(2);
   });
 });

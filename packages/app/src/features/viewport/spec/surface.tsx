@@ -5,6 +5,7 @@ import {
   isGradientName,
 } from "@math3d/mathitem-configs";
 import { wrapsAtOne } from "@math3d/parser";
+import { resetSampleFault } from "@math3d/validators";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import {
   useFinalVisibility,
@@ -103,18 +104,29 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     zIndex,
   } = results;
   const { color } = item.properties;
-  // Apart from the spec memo so a color- or style-only change keeps
-  // `position`; renderers resample on a new one.
+  // What a renderer samples positions from, apart from the spec memo: a
+  // color- or style-only change keeps `position`, and it is new exactly when
+  // a renderer samples positions again.
   const parametric = useMemo(() => {
+    // Reset before sampling, and while hidden: a function that threw isn't
+    // called again until reset, and an earlier fault isn't about these samples.
+    resetSampleFault(expr);
+    domain?.value.forEach(resetSampleFault);
     const func = toParametric(item.type, expr);
-    if (!func || !domain) return null;
+    if (!visible || !func || !domain) return null;
     const uv = domainMap(domain);
     const position: XYZ = (U, V) => func(...uv(U, V));
-    return { uv, position, positions: POSITIONS[item.type](expr, uv) };
-  }, [item.type, expr, domain]);
+    const samples: [number, number] = [
+      sampleCount(samples1, 64),
+      sampleCount(samples2, 64),
+    ];
+    return { uv, samples, position, positions: POSITIONS[item.type](expr, uv) };
+  }, [item.type, visible, expr, domain, samples1, samples2]);
   const spec = useMemo<GraphicSpec | null>(() => {
-    if (!visible || !parametric) return null;
-    const { uv, position, positions } = parametric;
+    // A renderer samples colors again from every new spec.
+    resetSampleFault(colorExpr);
+    if (!parametric) return null;
+    const { uv, samples, position, positions } = parametric;
 
     const gradient = isGradientName(color) ? gradients[color] : null;
     const base = baseStyle({ opacity, zBias, zIndex }, color);
@@ -150,7 +162,7 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     };
     return {
       kind: "surface",
-      samples: [sampleCount(samples1, 64), sampleCount(samples2, 64)],
+      samples,
       position,
       positions,
       colorAt,
@@ -166,11 +178,8 @@ const Surface: SpecComponent<SurfaceItem> = ({ item }) => {
     };
   }, [
     item.type,
-    visible,
     parametric,
     colorExpr,
-    samples1,
-    samples2,
     grid1,
     grid2,
     gridWidth,

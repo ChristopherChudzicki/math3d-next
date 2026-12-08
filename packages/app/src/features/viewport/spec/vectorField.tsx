@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
+import { resetSampleFault } from "@math3d/validators";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import {
   useFinalVisibility,
@@ -37,6 +38,9 @@ const VectorField: SpecComponent<MIT.VectorField> = ({ item }) => {
   // Apart from the style memo so a style-only change doesn't sample the
   // field again.
   const paths = useMemo(() => {
+    // Reset before sampling, and while hidden: a function that threw isn't
+    // called again until reset, and an earlier fault isn't about these samples.
+    resetSampleFault(expr);
     if (!visible || !expr || !domain) return null;
     // MathBox rounds sample counts; a missing count acts as 0.
     const samples = [samples1, samples2, samples3].map((n) =>

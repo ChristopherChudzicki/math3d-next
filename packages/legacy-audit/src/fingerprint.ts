@@ -7,6 +7,7 @@
  * complex numbers are recognised by mathjs's `isMatrix` / `isComplex`
  * prototype flags, so neither copy depends on its app's mathjs instance.
  */
+import { resetSampleFault } from "@math3d/validators";
 import samplePoints from "../sample_points.json";
 
 type Fingerprint =
@@ -48,6 +49,9 @@ const call = (
   depth: number,
 ): Fingerprint => {
   try {
+    // An item's function isn't called after a point where it throws, until
+    // it is reset.
+    resetSampleFault(f);
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     return fingerprint(f(...args), depth + 1);
   } catch {

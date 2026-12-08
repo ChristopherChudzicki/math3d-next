@@ -22,6 +22,7 @@
     "@math3d/mathitem-configs": "workspace:^",
     "@math3d/mathscope": "workspace:^",
     "@math3d/parser": "workspace:^",
+    "@math3d/validators": "workspace:^",
     "mathjs": "^15.2.0"
   }
 }

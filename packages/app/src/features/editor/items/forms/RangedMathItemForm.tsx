@@ -13,6 +13,10 @@ import { useMathErrors } from "@/store/scene/evaluation/mathScope";
 import ItemTemplate from "@/features/editor/items/templates/ItemTemplate";
 import { DomainForm, useExpressionsAndParameters } from "./expressionHelpers";
 import type { ExpressionProps } from "./expressionHelpers";
+import {
+  useDomainFaultError,
+  useSampleFaultErrors,
+} from "./useSampleFaultErrors";
 
 interface GenericRangedMathItemFormProps<T extends MIT> {
   item: MathItem<T>;
@@ -40,11 +44,16 @@ const RangedMathItemForm = ({
   const mathScope = useMathScope();
   const errorNames = useMemo(() => [...exprNames, "domain"], [exprNames]);
   const errors = useMathErrors(mathScope, item.id, errorNames);
+  const faults = useSampleFaultErrors(item, exprNames);
+  const domainFault = useDomainFaultError(item);
+  // An error wins: while it shows, the fault belongs to the last function
+  // that parsed.
+  const shown = useMemo(() => ({ ...faults, ...errors }), [faults, errors]);
   const exprProps = useExpressionsAndParameters(
     item,
     exprNames,
     numParams,
-    errors,
+    shown,
   );
   const { functions, handlers, errors: functionErrors } = exprProps;
 
@@ -71,7 +80,7 @@ const RangedMathItemForm = ({
       <DomainForm
         item={item}
         exprProps={exprProps}
-        domainError={errors.domain}
+        domainError={errors.domain ?? domainFault}
       />
     </ItemTemplate>
   );
