@@ -55,15 +55,11 @@ const NEARNESS_GAIN = 4;
 const ZONE = 0.004;
 
 /**
- * In the record, each unit of `zBias` moves a fragment this many of
- * `ZONE` toward the viewer, up to `BIAS_CAP` units either way: a
- * fixed distance in the scene, so a bias orders coincident items at any zoom.
+ * In the record, each unit of `zBias` moves a fragment `ZONE` toward the
+ * viewer, up to `BIAS_CAP` units either way, so at any zoom a coincident item
+ * one unit behind lies wholly in the blend.
  */
-const BIAS_STEP = 0.375;
-const BIAS_CAP = 4;
-
-/** The scene radii a unit of `zBias` moves a record. */
-const BIAS_UNIT = BIAS_STEP * ZONE;
+const BIAS_CAP = 2;
 
 /** The share of `ZONE` a fragment lies behind before it starts to leave. */
 const ZONE_FROM = 0.25;
@@ -348,7 +344,7 @@ export class OitFrame {
       // shaders, so the nearest fragment finds its own value to within
       // rounding: a `behind` of about 0, all `splitAlpha` needs.
       const step = clamp(zBiasOf, -BIAS_CAP, BIAS_CAP)
-        .mul(BIAS_UNIT)
+        .mul(ZONE)
         .mul(this.radius);
       const record = this.eyeZ
         .sub(viewZ.add(step))
@@ -440,7 +436,7 @@ export class OitFrame {
     // back that far, plus the largest `zBias` step toward the camera.
     const farSide =
       camera.matrixWorldInverse.elements[14] +
-      this.radius.value * (1 + BIAS_CAP * BIAS_UNIT);
+      this.radius.value * (1 + BIAS_CAP * ZONE);
     const eyeZ = perspective ? 0 : Math.max(farSide, 0);
     this.eyeZ.value = eyeZ;
     this.recordScale.value = 1 / (eyeZ + camera.far);

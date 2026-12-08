@@ -229,14 +229,35 @@ export const crossing = () =>
 
 /**
  * `frontOverBack`'s planes, both at z = 0, seen from above, with these
- * `zBias`es. Each unit of bias moves a plane's record 0.0015 scene radii
- * toward the viewer.
+ * `zBias`es. Each unit of bias moves a plane's record a zone toward the
+ * viewer, so a plane one unit behind lies wholly in the blend.
  */
 export const coincidentPlanes = (zBias: { blue: number; red: number }) =>
   planesOnly(
     plane(0, BLUE, "0.5", { zBias: String(zBias.blue) }),
     plane(0, RED, "0.8", { zBias: String(zBias.red) }),
   ).camera(aboveNear);
+
+/** A green plane at 0.8, 0.02 scene radii below z = 0: well past the zone. */
+const greenBelow = () => plane(-0.3, GREEN, "0.8");
+
+/**
+ * `coincidentPlanes({ blue: 1, red: 0 })` over `greenBelow`: the red plane
+ * lies a zone behind the blue, wholly in the blend with the green one.
+ */
+export const coincidentPairOverGreen = () =>
+  planesOnly(
+    plane(0, BLUE, "0.5", { zBias: "1" }),
+    plane(0, RED, "0.8"),
+    greenBelow(),
+  ).camera(aboveNear);
+
+/** `coincidentPairOverGreen` without the blue plane. */
+export const redOverGreen = () =>
+  planesOnly(plane(0, RED, "0.8"), greenBelow()).camera(aboveNear);
+
+/** `FRONT_OVER_BACK_COLOR`'s blue plane over `under`. */
+export const blueOver = (under: Rgb): Rgb => over(BLUE_RGB, 0.5, under);
 
 /** `FRONT_OVER_BACK_COLOR` with the red plane in front. */
 export const RED_OVER_BLUE_COLOR = over(

@@ -14,7 +14,9 @@ import {
   THREE_LAYERS_COLOR,
   TOUCHING_COLOR,
   blueFirstOverRed,
+  blueOver,
   blueOverRedAt,
+  coincidentPairOverGreen,
   coincidentPlanes,
   crossing,
   expectExactCrossing,
@@ -36,6 +38,7 @@ import {
   overlapColor,
   pixelGap,
   redOverBlue,
+  redOverGreen,
   sharesOnce,
   translucentPair,
 } from "@/utils/threeTransparency";
@@ -264,6 +267,22 @@ test("three.js order-independent transparency on WebGL2 composites the item with
     "oit",
   );
   expectSameColor(await overlapColor(page), RED_OVER_BLUE_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites the item with a zBias over the blend of a coincident one and one behind", async ({
+  page,
+  prepareScene,
+}) => {
+  // It loads two scenes.
+  test.slow();
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, redOverGreen(), "blend");
+  const blended = await overlapColor(page);
+  await openOnWebGL2(page, prepareScene, coincidentPairOverGreen(), "oit");
+  // With a step under a zone, part of the red plane stays in the front
+  // layer, over the green one instead of blended with it.
+  expectSameColor(await overlapColor(page), blueOver(blended));
   expect(errors).toEqual([]);
 });
 

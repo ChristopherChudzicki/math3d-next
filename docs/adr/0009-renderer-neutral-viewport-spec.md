@@ -297,16 +297,20 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     step for its `zBias`, while its occlusion by opaque marks uses MathBox's
     move, since it is depth-tested against them on the clip depth
     `projectWithDepthStyle` returns, as every mark is in MathBox. Each unit of
-    `zBias` moves the record 0.0015 scene radii
-    toward the viewer, up to 4 units either way (`BIAS_STEP`, `BIAS_CAP`);
-    the blend's weight uses the true depth. A step of a zone or more sends a
-    coincident item wholly to the blend, so the biased one composites over it
-    exactly at any zoom, a bias of 2 over a bias of 1. The cap bounds the
-    move: a bias lifts an item over a translucent one at most 0.006 scene
-    radii in front of it, so a curve on a coarse surface whose mesh sags
-    further from it than that mixes or sinks in places. `zIndex` pulls depth
-    almost to the camera; in the composite it would put a far item in front
-    of everything, so the record ignores it.
+    `zBias` moves the record a zone (0.004 scene radii) toward the viewer, up
+    to 2 units either way (`BIAS_CAP`); the blend's weight uses the true
+    depth. So a coincident item one unit behind lies wholly in the blend, and
+    the biased one composites over it exactly at any zoom, a bias of 2 over a
+    bias of 1. The step also lifts the biased item over a translucent one
+    less than a step in front of it along the line of sight. The cap bounds
+    that at 0.008 scene radii over an unbiased item, twice that between
+    items at opposite caps. A curve on a coarse surface whose mesh sags
+    further from it than its bias lifts it mixes or sinks in places. Biases
+    at or past ±2 tie in the record and mix evenly, as a no-area surface's
+    stroked gridlines (its `zBias` plus 5) do on a translucent item whose
+    own `zBias` is 2 or more. `zIndex` pulls depth almost to the camera; in
+    the composite it would put a far item in front of everything, so the
+    record ignores it.
 - **`blend`**: the weighted blend alone, in one draw. Layers average by a
   depth weight that ignores how opaque the front one is, so a surface at
   opacity 0.99999 still shows what is behind it, and ignores `zBias`. It
@@ -341,6 +345,11 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     which takes an item id per fragment in the first draw: the line where
     three translucent surfaces meet measured 6 pixels wide against 18, for
     about 180 lines of source and tests.
+  - A `zBias` step smaller than a zone: it splits the item behind a
+    coincident one between the front layer and the blend, whose part mixes
+    with any layer further behind instead of lying over it, and edge pixels
+    composite after their samples are averaged, so the pair shows faint
+    unevenness and dashes along its edges.
   - The zone between items sized by each mesh's chord sag: deeper at every
     crossing with a strongly curved mesh, to the full zone where three items
     meet.
