@@ -55,9 +55,11 @@ const MATH_WIDGETS = new Set([
 // Copied from app/src/store/scene/evaluation/axisHelpers.ts.
 const APP_OWNED_PREFIX = "app:";
 const axisBoundName = (axis: string, bound: string) => `$$${axis}_${bound}`;
+// As the app writes it for the parser, which reads `x_min` as `x_m` times `in`.
+const axisBoundLatex = (axis: string, bound: string) => `$$${axis}_{${bound}}`;
 const AXIS_HELPERS = ["x", "y", "z"].flatMap((axis) => {
-  const min = axisBoundName(axis, "min");
-  const max = axisBoundName(axis, "max");
+  const min = axisBoundLatex(axis, "min");
+  const max = axisBoundLatex(axis, "max");
   return [
     {
       id: `${APP_OWNED_PREFIX}rescale_${axis}`,
@@ -72,8 +74,8 @@ const AXIS_HELPERS = ["x", "y", "z"].flatMap((axis) => {
       id: `${APP_OWNED_PREFIX}${axis}_${bound}`,
       parseable: {
         type: "assignment" as const,
-        lhs: `${axis}_${bound}`,
-        rhs: axisBoundName(axis, bound),
+        lhs: `${axis}_{${bound}}`,
+        rhs: axisBoundLatex(axis, bound),
         appWritten: "all" as const,
       },
     })),
@@ -89,7 +91,7 @@ const toParseableObj = (item: MathItemPatch, field: string, expr: string) => {
     }
     return {
       type: "assignment" as const,
-      lhs: axisBoundName(axis, field),
+      lhs: axisBoundLatex(axis, field),
       rhs: expr,
       appWritten: "lhs" as const,
     };
