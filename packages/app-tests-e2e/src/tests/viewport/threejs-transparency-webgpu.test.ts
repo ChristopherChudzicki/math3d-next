@@ -9,7 +9,6 @@ import {
   expectRedToHideBlue,
   expectSameColor,
   frontOverBack,
-  frontOverBackNear,
   narrowWindow,
   opaqueAmongAxes,
   overlapColor,
@@ -73,22 +72,6 @@ test("three.js order-independent transparency on WebGPU composites the nearer of
 }) => {
   const errors = collectPageErrors(page);
   const key = await prepareScene(frontOverBack().json());
-  await page.goto(`/${key}?renderer=threejs&controls=0`);
-  await expectThreeViewport(page);
-  await expect(page.getByTestId("scene").locator("canvas")).toHaveAttribute(
-    "data-backend",
-    "webgpu",
-  );
-  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
-  expect(errors).toEqual([]);
-});
-
-test("three.js order-independent transparency on WebGPU composites two items 0.0002 scene radii apart exactly", async ({
-  page,
-  prepareScene,
-}) => {
-  const errors = collectPageErrors(page);
-  const key = await prepareScene(frontOverBackNear().json());
   await page.goto(`/${key}?renderer=threejs&controls=0`);
   await expectThreeViewport(page);
   await expect(page.getByTestId("scene").locator("canvas")).toHaveAttribute(

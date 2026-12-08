@@ -180,7 +180,7 @@ export const frontOverBackBehindOrthographic = () =>
  * Half the gap between the near layers, in z: drawn at half the scale of x
  * and y, they lie 0.0002 scene radii apart, a twentieth of the zone (0.004
  * radii). Two layers that far apart composite exactly behind a front layer
- * at opacity up to about 0.8, as at 0.5 or 0.6 in the cases:
+ * at opacity up to about 0.8, as at 0.5 in the cases:
  * `FRONT_SHARPNESS` in `OitFrame`.
  */
 const NEAR = 0.0015;

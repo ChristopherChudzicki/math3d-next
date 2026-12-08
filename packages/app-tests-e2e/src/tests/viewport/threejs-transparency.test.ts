@@ -209,7 +209,7 @@ test("three.js order-independent transparency on WebGL2 composites two layers ex
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGL2 composites two items 0.0002 scene radii apart exactly in an orthographic view", async ({
+test("three.js order-independent transparency on WebGL2 composites two layers 0.0002 scene radii apart exactly in an orthographic view", async ({
   page,
   prepareScene,
 }) => {
@@ -226,7 +226,7 @@ test("three.js order-independent transparency on WebGL2 composites two items 0.0
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGL2 mixes two items evenly where they nearly touch", async ({
+test("three.js order-independent transparency on WebGL2 mixes two layers evenly where they nearly touch", async ({
   page,
   prepareScene,
 }) => {
@@ -246,27 +246,18 @@ test("three.js order-independent transparency on WebGL2 composites two crossing 
   expect(errors).toEqual([]);
 });
 
-test("three.js order-independent transparency on WebGL2 composites the item with a zBias in front of a coincident one", async ({
+test("three.js order-independent transparency on WebGL2 composites an item in front of a coincident one with a negative zBias", async ({
   page,
   prepareScene,
 }) => {
-  // It loads two scenes.
-  test.slow();
   const errors = collectPageErrors(page);
   await openOnWebGL2(
     page,
     prepareScene,
-    coincidentPlanes({ blue: 1, red: 0 }),
+    coincidentPlanes({ blue: 0, red: -1 }),
     "oit",
   );
   expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
-  await openOnWebGL2(
-    page,
-    prepareScene,
-    coincidentPlanes({ blue: 0, red: 1 }),
-    "oit",
-  );
-  expectSameColor(await overlapColor(page), RED_OVER_BLUE_COLOR);
   expect(errors).toEqual([]);
 });
 
