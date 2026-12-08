@@ -843,6 +843,9 @@ def test_a_definition_in_a_value_is_removed_with_a_warning():
         ("\\left[0,y_{1}\\right]", "y_{1}", True),
         ("\\theta+1", "\\theta", True),
         ("x_1", "x", False),
+        # A subscript is one character or one braced group.
+        ("x_1y", "x_1", True),
+        ("x_{12}y", "x_{12}", True),
     ],
 )
 def test_depends_on(rhs, param, expected):
