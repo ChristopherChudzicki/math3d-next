@@ -11,10 +11,10 @@ const AXES = ["x", "y", "z"] as const;
 const BOUNDS = ["min", "max"] as const;
 
 /**
- * Each axis's bound as the axis item defines it, e.g. `$$x_min`. No user text
- * can read or define a `$$` name.
+ * Each axis's bound as the axis item defines it, e.g. `$$x_{min}`, which names
+ * `$$x_min`. No user text can read or define a `$$` name.
  */
-const axisBoundName = (axis: string, bound: string) => `$$${axis}_${bound}`;
+const axisBoundName = (axis: string, bound: string) => `$$${axis}_{${bound}}`;
 
 /**
  * `rescale_x(t)` maps t to [0, 1] across the x axis's range; `x_min` and
@@ -40,7 +40,7 @@ const AXIS_HELPERS: IdentifiedParseable<
       id: `${APP_OWNED_PREFIX}${axis}_${bound}`,
       parseable: {
         type: "assignment" as const,
-        lhs: `${axis}_${bound}`,
+        lhs: `${axis}_{${bound}}`,
         rhs: axisBoundName(axis, bound),
         appWritten: "all" as const,
       },

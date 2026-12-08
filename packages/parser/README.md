@@ -56,10 +56,10 @@ An item function's parameters aren't checked for `$`: the parser can't tell a su
 
 ```ts
 // An axis's minimum: the app wrote the name, a user wrote the value.
-{ type: "assignment", lhs: "$$x_min", rhs: "-5", appWritten: "lhs" }
+{ type: "assignment", lhs: "$$x_{min}", rhs: "-5", appWritten: "lhs" }
 
 // One of the app's definitions: it wrote both sides, and the right side may read a $$ name.
-{ type: "assignment", lhs: "x_min", rhs: "$$x_min", appWritten: "all" }
+{ type: "assignment", lhs: "x_{min}", rhs: "$$x_{min}", appWritten: "all" }
 ```
 
 Whoever wrote them, the sides of an `assignment` are checked for shape: the left is exactly a name or `name(parameters)`, with no `#` comment, and the right is exactly one expression. Otherwise text on one side could change what the other means once the two are joined.
