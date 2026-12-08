@@ -190,9 +190,9 @@ parent, so anything sized in pixels is built in the shader, in view space:
   mark. `zBias` reproduces MathBox's under its perspective camera, stated as
   a change in view depth so it is the same on WebGPU and WebGL2 and in both
   projections; MathBox's own orthographic (a dolly) lets any `zBias` win
-  outright. Among translucent items, order-independent transparency uses a
-  fixed step per unit of `zBias` instead, and ignores `zIndex`
-  (Transparency, below).
+  outright. Among translucent items, the `oit` transparency uses a fixed
+  step per unit of `zBias` instead and ignores `zIndex`, and `blend`
+  ignores both (Transparency, below).
 - **Colors are output unconverted** (`outputColorSpace` is linear and
   `ColorManagement` is off), so they blend in sRGB as MathBox's do. three's
   default pipeline blends in linear space, which lightens every translucent
@@ -256,7 +256,9 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   depth; every translucent fragment in front of that depth is then
   composited, whatever the order, in two draws:
   - The first draws only the marks that accumulate (a three.js object layer
-    of their own) and keeps each pixel's nearest translucent depth.
+    of their own) and keeps each pixel's nearest translucent depth: the
+    least record there, a fragment's record being its depth from the eye
+    moved by its `zBias` (below).
   - The second splits each translucent fragment's alpha between a front layer
     and a blend: a fragment at the nearest depth goes wholly to the front,
     a fragment `ZONE` (below) or more behind it wholly to the blend, and
@@ -266,23 +268,23 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     the blend at its own alpha. The idea is hybrid transparency (Maule,
     Comba, Torchelsen and Bastos, I3D 2013), with a core of one layer and
     McGuire and Bavoil's weighted blend as the tail.
-  - So two layers more than a zone apart composite exactly, whatever their
-    alphas, and a layer whose opacity nears 1 hides what is behind it as an
-    opaque one does. Where two surfaces meet, both are in the front layer.
-    There a fragment's color weight falls by e⁸ every 0.001 scene radii
-    behind the nearest depth (`FRONT_SHARPNESS`), whichever item it belongs
-    to, so the nearer one's color wins, but never below 1 minus the nearest
-    fragment's alpha, which the first draw also records. That is the weight
-    an over-composite gives the layer behind, so two layers composite exactly
-    except within about 0.0001 scene radii of each other behind a 0.5 layer,
-    more behind a more opaque one, where the weight is still above it. Behind
-    a nearly opaque layer the floor is near 0 (10⁻⁴ at least, which a half
-    float holds) and the nearer color wins across the zone.
-  - With two layers the zone matters only where the weight is above its
-    floor; at the floor they composite exactly however a fragment's alpha
-    is split. Where three or more layers lie within it, the ones behind the
-    nearest weigh alike, so the line where three translucent surfaces meet
-    measured about 18 pixels wide at 2000×1400.
+  - So a layer whose opacity nears 1 hides what is behind it as an opaque one
+    does, and two layers composite exactly, whatever their alphas: more than a
+    zone apart, the nearer in the front layer over the other in the blend;
+    within a zone, as where two surfaces meet, the nearer wholly in the front
+    layer and the other wholly or partly. There a fragment's color weight
+    falls by e⁸ every 0.001 scene radii behind the nearest depth
+    (`FRONT_SHARPNESS`), so the nearer color wins, but never below 1 minus the
+    nearest fragment's alpha, which the first draw also records: the weight an
+    over-composite gives the layer behind, at which any split of a fragment's
+    alpha composites alike. The exceptions: two layers within about 0.0001
+    scene radii of each other behind a 0.5 layer, more behind a more opaque
+    one, where the weight is still above its floor (behind a nearly opaque
+    layer the floor is near 0, 10⁻⁴ at least, which a half float holds, and
+    the nearer color wins across the zone); and three or more layers within a
+    zone, where the ones behind the nearest weigh alike, so the line where
+    three translucent surfaces meet measured about 18 pixels wide at
+    2000×1400.
   - The zone is 0.004 scene radii (`ZONE`). One surface's own triangles,
     each extended to a pixel's center, disagree by up to a share of a pixel,
     much more at a grazing angle, and a thinner zone sends part of the
@@ -301,16 +303,20 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     to 2 units either way (`BIAS_CAP`); the blend's weight uses the true
     depth. So a coincident item one unit behind lies wholly in the blend, and
     the biased one composites over it exactly at any zoom, a bias of 2 over a
-    bias of 1. The step also lifts the biased item over a translucent one
-    less than a step in front of it along the line of sight. The cap bounds
-    that at 0.008 scene radii over an unbiased item, twice that between
-    items at opposite caps. A curve on a coarse surface whose mesh sags
-    further from it than its bias lifts it mixes or sinks in places. Biases
-    at or past ±2 tie in the record and mix evenly, as a no-area surface's
-    stroked gridlines (its `zBias` plus 5) do on a translucent item whose
-    own `zBias` is 2 or more. `zIndex` pulls depth almost to the camera; in
-    the composite it would put a far item in front of everything, so the
-    record ignores it.
+    bias of 1. A `zBias` under 1 moves the record less than a zone, which
+    splits a coincident item behind it between the front layer and the blend
+    (Not taken, below). The step also lifts the biased item over a translucent
+    one less than a step in front of it along the line of sight. Where an
+    opaque mark hides the biased item, its record still sends translucent
+    layers less than a step in front of it partly to the blend, so two of them
+    in front of the mark mix. The cap bounds the lift at 0.008 scene radii
+    over an unbiased item, twice that between items at opposite caps. A curve
+    on a coarse surface whose mesh sags further from it than its bias lifts it
+    mixes or sinks in places. Biases at or past ±2 tie in the record and mix
+    evenly, as a no-area surface's stroked gridlines (its `zBias` plus 5) do
+    on a translucent item whose own `zBias` is 2 or more. `zIndex` pulls depth
+    almost to the camera; in the composite it would put a far item in front of
+    everything, so the record ignores it.
 - **`blend`**: the weighted blend alone, in one draw. Layers average by a
   depth weight that ignores how opaque the front one is, so a surface at
   opacity 0.99999 still shows what is behind it, and ignores `zBias`. It
@@ -320,14 +326,14 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   draw of translucent meshes whose triangles face both ways.
 - **The nearest depth is kept in a depth buffer of its own**, a 32-bit
   float one, one sample per pixel. The first draw writes each fragment's
-  depth in front of the eye as its depth (three's `mrt` output `depth`),
-  turning on depth writes for its marks alone, so each pixel's depth buffer
-  keeps the record of the nearest translucent fragment at its center, and a
-  one-channel half-float color attachment keeps that fragment's alpha. The
-  main draw computes the same value from the same nodes and compares. The
-  two shaders may round differently, so the nearest fragment finds itself
-  only a rounding error behind the nearest depth, well inside `ZONE_FROM`,
-  which is all the split needs. A float is precise to about 10⁻⁷ of its
+  record as its depth (three's `mrt` output `depth`), turning on depth
+  writes for its marks alone, so each pixel's depth buffer keeps the record
+  of the nearest translucent fragment at its center, and a one-channel
+  half-float color attachment keeps that fragment's alpha. The main draw
+  computes the same value from the same nodes and compares. The two shaders
+  may round differently, so the nearest fragment finds itself only a
+  rounding error behind the nearest depth, well inside `ZONE_FROM`, which
+  is all the split needs. A float is precise to about 10⁻⁷ of its
   value, so the record is precise to about 10⁻⁷ of a layer's distance from
   the eye, finer than the weight's e⁸ step (0.001 scene radii) out to about
   10⁴ scene radii away. An orthographic view draws behind the camera too,
@@ -350,9 +356,13 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     with any layer further behind instead of lying over it, and edge pixels
     composite after their samples are averaged, so the pair shows faint
     unevenness and dashes along its edges.
-  - The zone between items sized by each mesh's chord sag: deeper at every
-    crossing with a strongly curved mesh, to the full zone where three items
-    meet.
+  - A zone sized by each mesh's chord sag, which also takes an item id per
+    fragment: the corner where three surfaces start kept a red strip up to
+    49 pixels wide.
+  - A front weight that falls by e⁸ per zone, 4× more slowly: a surface
+    crossing itself at a shallow angle drew a 13-pixel line against 4. The
+    faster fall-off in turn stripes two items drawn on one shape faintly
+    where their meshes disagree, which the slower one mixes evenly.
   - A weight floored at a fragment's own 1 - alpha, not the nearest one's:
     a 0.75 layer shows through a nearly opaque one in front of it.
   - MathBox's `zBias` move in the composite: it grows with the square of the
