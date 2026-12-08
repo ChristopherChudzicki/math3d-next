@@ -116,6 +116,7 @@ import type { Internals } from "./internals";
 import { createUserMapTransform } from "./mapTransform";
 import type { RawArgsTransform } from "./mapTransform";
 import { realRootSign } from "./realRootSign";
+import { nearlyRealAsReal, realOnly, realValues } from "./realValues";
 
 const normalTrig = {
   sinDependencies,
@@ -256,6 +257,8 @@ const mathjs = create({
   orTransformDependencies,
 });
 
+const step = (x: number) => (1 + Math.sign(x)) / 2;
+
 mathjs.import({
   ln: mathjs.log,
   // mathjs 3's name for identity, which legacy math3d-react scenes call.
@@ -266,10 +269,11 @@ mathjs.import({
   unitB: createUnitB,
   curl: createCurl,
   div: createDivergence,
-  // The Heaviside step, ½ at 0. It refuses vectors and complex numbers, and
-  // a condition, which as a number would give ½ where it is false.
+  // The Heaviside step, ½ at 0. It refuses vectors, and a condition, which
+  // as a number would give ½ where it is false.
   theta_H: mathjs.typed("theta_H", {
-    number: (x: number) => (1 + Math.sign(x)) / 2,
+    number: step,
+    Complex: (z: Complex) => step(realValues(z) as number),
     boolean: () => {
       throw new Error(
         "theta_H takes a number, not a condition. For a condition c, write c ? 1 : 0.",
@@ -280,39 +284,78 @@ mathjs.import({
 
 /** mathjs's own pow. */
 const principalPow = mathjs.pow;
-const { nthRoot, mod: mathjsMod } = mathjs;
+const { nthRoot, mod: mathjsMod, atan2: mathjsAtan2 } = mathjs;
+const { expression, typed } = mathjs as unknown as Internals;
+
+type Comparison =
+  | "smaller"
+  | "larger"
+  | "smallerEq"
+  | "largerEq"
+  | "equal"
+  | "unequal";
 
 /**
- * In expressions, an ordering comparison that is false when either side is
- * complex, where mathjs throws "No ordering relation". A condition like
- * `sqrt(x) < 2` is then false at x < 0 instead of throwing, as a comparison
- * with NaN is. It is a transform, so `max`, `min` and others built on
- * `smaller`/`larger` keep mathjs's throw.
+ * In expressions, mathjs's comparison `name` applied to its operands after
+ * `prepare`. A transform: mathjs's own `max` and `min` don't use it, so they
+ * are wrapped separately below.
  */
-const orderingOrFalse = (
-  name: "smaller" | "larger" | "smallerEq" | "largerEq",
-) =>
+const comparison = (name: Comparison, prepare: (x: unknown) => unknown) =>
   factory(
     name,
     ["typed", name],
-    (deps: Record<string, unknown>) =>
-      mathjs.typed(name, {
-        // One signature: separate Complex signatures would also catch numbers,
-        // which typed-function converts to Complex.
-        "any, any": (x: unknown, y: unknown) =>
-          mathjs.isComplex(x) || mathjs.isComplex(y)
-            ? false
-            : (deps[name] as (a: unknown, b: unknown) => unknown)(x, y),
-      }),
+    (deps: Record<string, unknown>) => {
+      const compare = deps[name] as (a: unknown, b: unknown) => unknown;
+      return mathjs.typed(name, {
+        // mathjs's own, which fastCompile then calls without a dispatch.
+        "number, number": typed.resolve(compare, [0, 0])!.implementation,
+        // Complex operands, vectors and the rest.
+        "any, any": (x: unknown, y: unknown) => compare(prepare(x), prepare(y)),
+      });
+    },
     { isTransformFunction: true },
   );
 
 mathjs.import([
-  orderingOrFalse("smaller"),
-  orderingOrFalse("larger"),
-  orderingOrFalse("smallerEq"),
-  orderingOrFalse("largerEq"),
+  // A complex operand that isn't real is NaN, where mathjs throws "No
+  // ordering relation": `sqrt(x) < 2` is false at x < 0.
+  ...(["smaller", "larger", "smallerEq", "largerEq"] as const).map((name) =>
+    comparison(name, realValues),
+  ),
+  // A nearly real complex operand is its real part: mathjs holds the
+  // imaginary part to its own, tighter tolerance. One that isn't real stays
+  // complex, so I == I.
+  ...(["equal", "unequal"] as const).map((name) =>
+    comparison(name, nearlyRealAsReal),
+  ),
 ]);
+
+// In [0, y) for y > 0 (in (y, 0] for y < 0). mathjs's number mod is
+// x - y * floor(x / y) with a corrected floor that costs ~2.5 µs a call
+// and can leave [0, y): its mod(0.3, 0.1) is -5.6e-17.
+const numberMod = (x: number, y: number) => {
+  if (y === 0) return x;
+  // `%` is exact and takes x's sign; adding y can round to y itself.
+  const r = x % y;
+  const m = r !== 0 && r < 0 !== y < 0 ? r + y : r;
+  return m === y ? 0 : m + 0;
+};
+
+// nthRoot, except that NaN replaces its throw for a negative number with no
+// real root, and for a 0th root: x^(1/n) goes to Infinity on one side of
+// n = 0 and to 0 on the other. A NaN index is NaN at x = 0 too, where
+// nthRoot returns 0 without reading it.
+const nthRootNumber = typed.resolve(nthRoot, [0, 0])!.implementation;
+const realRoot = (x: number, n = 2) =>
+  n === 0 || Number.isNaN(n) || (x < 0 && Math.abs(n % 2) !== 1)
+    ? NaN
+    : nthRootNumber(x, n);
+const rootSignatures = {
+  number: realRoot,
+  "number, number": realRoot,
+  any: realOnly(realRoot, nthRoot),
+  "any, any": realOnly(realRoot, nthRoot),
+};
 
 mathjs.import(
   {
@@ -328,28 +371,17 @@ mathjs.import(
       },
       "any, any": (x: MathType, y: number | Complex) => principalPow(x, y),
     }),
-    // nthRoot, except that a negative number with no real root gives NaN,
-    // which a graph leaves out, where nthRoot throws.
-    root: mathjs.typed("root", {
-      number: (x: number) => (x < 0 ? NaN : nthRoot(x)),
-      "number, number": (x: number, n: number) =>
-        x < 0 && Math.abs(n % 2) !== 1 ? NaN : nthRoot(x, n),
-      any: nthRoot,
-      "any, any": nthRoot,
-    }),
-    // In [0, y) for y > 0 (in (y, 0] for y < 0). mathjs's number mod is
-    // x - y * floor(x / y) with a corrected floor that costs ~2.5 µs a call
-    // and can leave [0, y): its mod(0.3, 0.1) is -5.6e-17.
+    root: mathjs.typed("root", rootSignatures),
+    nthRoot: mathjs.typed("nthRoot", rootSignatures),
     mod: mathjs.typed("mod", {
-      "number, number": (x: number, y: number) => {
-        if (y === 0) return x;
-        // `%` is exact and takes x's sign; adding y can round to y itself.
-        const r = x % y;
-        const m = r !== 0 && r < 0 !== y < 0 ? r + y : r;
-        return m === y ? 0 : m + 0;
-      },
-      // A matrix's entries go through mathjs's number mod, not the one above.
-      "any, any": mathjsMod,
+      "number, number": numberMod,
+      // A matrix's entries go through mathjs's number mod, not numberMod.
+      "any, any": realOnly(numberMod, mathjsMod),
+    }),
+    atan2: mathjs.typed("atan2", {
+      // mathjs's own number atan2.
+      "number, number": Math.atan2,
+      "any, any": realOnly(Math.atan2, mathjsAtan2),
     }),
   },
   { override: true },
@@ -381,9 +413,22 @@ mathjs.import(
   { override: true },
 );
 
+// In expressions, max and min take their arguments through `realValues`.
+// A plain function: a typed one costs ~80 ns a call, and a "number, number"
+// signature would turn a boolean into a number (max(1 > 0, 0.5) would be 1).
+(["max", "min"] as const).forEach((name) => {
+  const transform = expression.mathWithTransform[name];
+  // The transform's one signature, called without its dispatch.
+  const { implementation } = typed.resolve(transform, [0, 0])!;
+  expression.mathWithTransform[name] = (...args: unknown[]) =>
+    implementation(
+      ...(args.every((a) => typeof a === "number")
+        ? args
+        : args.map(realValues)),
+    );
+});
 // mathjs.import would drop a transform attached to typed `map` (it rebuilds
 // the function from its signatures), so set the transform directly.
-const { expression } = mathjs as unknown as Internals;
 expression.mathWithTransform.map = createUserMapTransform({
   map: mathjs.map as (...args: unknown[]) => unknown,
   matrix: mathjs.matrix as (data: unknown) => unknown,

@@ -161,8 +161,81 @@ describe("mathjs instance", () => {
     expect(math.mod(x, y)).toBe(expected);
   });
 
-  it("leaves mod of anything but two numbers to mathjs", () => {
+  it("leaves mod of a vector to mathjs", () => {
     expect(math.mod([1.5, -0.5], 1)).toEqual([0.5, 0.5]);
+  });
+
+  /**
+   * Where a function has no real value it gives Infinity, NaN or a complex
+   * number, which a graph leaves out. A throw is for a mistake in the
+   * expression, and costs microseconds where a value costs nanoseconds.
+   */
+  describe("an input with no real value gives a value, not a throw", () => {
+    test.each([
+      { expr: "1 / x", expected: Infinity },
+      { expr: "log(x)", expected: -Infinity },
+      { expr: "0 / x", expected: NaN },
+      // Infinity from one side, 0 from the other.
+      { expr: "root(4, x)", expected: NaN },
+    ])("no value at 0: $expr is $expected", ({ expr, expected }) => {
+      expect(math.evaluate(expr, { x: 0 })).toBe(expected);
+    });
+
+    test.each(["sqrt(x)", "log(x)", "x^0.5"])(
+      "leaving the reals: %s at -1 is complex",
+      (expr) => {
+        expect(math.isComplex(math.evaluate(expr, { x: -1 }))).toBe(true);
+      },
+    );
+
+    // z = sqrt(-2), a complex number.
+    test.each([
+      "mod(z, 1)",
+      "mod(1, z)",
+      "max(z, 0)",
+      "max(0, z)",
+      "max([1, z])",
+      "min(z, 0)",
+      "atan2(z, 1)",
+      "atan2(1, z)",
+      "arctan(z, 1)",
+      "root(z)",
+      "root(z, 3)",
+      "root(0, z)",
+      "nthRoot(z, 3)",
+      "theta_H(z)",
+    ])("a real-only function of a complex number: %s is NaN", (expr) => {
+      expect(math.evaluate(expr, { z: math.sqrt(-2) })).toBeNaN();
+    });
+
+    test("nthRoot(-4, 2) is NaN, as root(-4, 2) is", () => {
+      expect(math.evaluate("nthRoot(-4, 2)")).toBeNaN();
+    });
+
+    test("mod of a vector with a complex entry is NaN in that entry", () => {
+      const v = [1.5, math.sqrt(-2)];
+      expect(math.evaluate("mod(v, 1)", { v })).toEqual([0.5, NaN]);
+    });
+
+    // As a value is shown: evaluate.ts's numericTypeSimplify. At x = -2.5,
+    // x^0.5 * x^0.5 is -2.5 + 3.1e-16i.
+    test.each([
+      { expr: "mod(x^0.5 * x^0.5, 1)", expected: 0.5 },
+      { expr: "max(x^0.5 * x^0.5, -5)", expected: -2.5 },
+      { expr: "theta_H(x^0.5 * x^0.5)", expected: 0 },
+    ])(
+      "a complex number that is real up to rounding is real: $expr",
+      ({ expr, expected }) => {
+        expect(math.evaluate(expr, { x: -2.5 })).toBeCloseTo(expected);
+      },
+    );
+
+    // 0.001 is far from rounding error; where rounding ends is `isNearlyReal`'s
+    // to choose, so no test pins it.
+    test("an imaginary part of 0.001 is not rounding", () => {
+      const z = math.complex(2.5, 0.001);
+      expect(math.evaluate("mod(z, 1)", { z })).toBeNaN();
+    });
   });
 
   it("defines expected constants", () => {
@@ -193,20 +266,30 @@ describe("comparisons and logic", () => {
   });
 
   test.each(["<", "<=", ">", ">="])(
-    "%s with a complex operand is false",
+    "%s with a non-real complex operand is false",
     (op) => {
       expect(math.evaluate(`sqrt(-1) ${op} 2`)).toBe(false);
       expect(math.evaluate(`2 ${op} sqrt(-1)`)).toBe(false);
     },
   );
 
-  test.each(["max", "min"])("%s still refuses a complex argument", (fn) => {
-    expect(() => math.evaluate(`${fn}(sqrt(-1), 2)`)).toThrow(
-      /no ordering relation/i,
-    );
-    expect(() => math.evaluate(`${fn}(2, sqrt(-1))`)).toThrow(
-      /no ordering relation/i,
-    );
+  test("max and min keep a true/false argument", () => {
+    expect(math.evaluate("max(1 > 0, 0.5)")).toBe(true);
+    expect(math.evaluate("min(1 < 0, 0.5)")).toBe(false);
+  });
+
+  test("a complex number that is real up to rounding compares as real", () => {
+    // -2.5 + 3.1e-16i
+    expect(math.evaluate("x^0.5 * x^0.5 < 0", { x: -2.5 })).toBe(true);
+    // -250 + 3.1e-14i
+    expect(math.evaluate("x^0.5 * x^0.5 == x", { x: -250 })).toBe(true);
+    expect(math.evaluate("x^0.5 * x^0.5 != x", { x: -250 })).toBe(false);
+  });
+
+  test("== keeps a complex number that isn't real", () => {
+    expect(math.evaluate("I == I")).toBe(true);
+    expect(math.evaluate("I != I")).toBe(false);
+    expect(math.evaluate("I != 2 I")).toBe(true);
   });
 
   test("a comparison with NaN is false", () => {
@@ -239,7 +322,6 @@ describe("theta_H, the Heaviside step", () => {
 
   test.each([
     { expr: "theta_H([1, -1])", error: "doesn't apply to matrices" },
-    { expr: "theta_H(2 + 3I)", error: "actual: Complex" },
     { expr: "theta_H(1 < 2)", error: "c ? 1 : 0" },
   ])("$expr throws", ({ expr, error }) => {
     expect(() => math.evaluate(expr)).toThrow(error);

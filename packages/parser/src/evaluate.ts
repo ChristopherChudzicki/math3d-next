@@ -1,6 +1,7 @@
 import { registerBatch } from "@math3d/batch-eval";
 import math, {
   getUserFunctionSignature,
+  isNearlyReal,
   setUserFunctionSignature,
   spreadPoint,
 } from "@math3d/custom-mathjs";
@@ -45,7 +46,6 @@ class FunctionEvaluationError extends EvaluationError {
   }
 }
 
-const IM_ROUNDING_THRESHOLD = 1e-10;
 const numericTypeSimplify = (val: unknown): unknown => {
   // A vector of numbers, the usual sample, has nothing to simplify. Copied,
   // since `numbersOf` returns the operand's own array.
@@ -57,11 +57,7 @@ const numericTypeSimplify = (val: unknown): unknown => {
   if (Array.isArray(val)) {
     return val.map(numericTypeSimplify);
   }
-  if (math.isComplex(val)) {
-    if (Math.abs(val.im) < IM_ROUNDING_THRESHOLD) {
-      return val.re;
-    }
-  }
+  if (math.isComplex(val) && isNearlyReal(val)) return val.re;
   return val;
 };
 

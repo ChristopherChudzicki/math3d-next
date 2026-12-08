@@ -224,6 +224,14 @@ export const functionCases: FunctionCase[] = [
     batches: false,
   },
   {
+    title: "mod of a complex number",
+    expr: "f(x) = mod(log(x), 1)",
+    point: [-1],
+    fast: true,
+    batches: true,
+    declines: true,
+  },
+  {
     title: "a scope function named as mathjs's",
     expr: "f(x) = sin(x)",
     point: [0.5],
