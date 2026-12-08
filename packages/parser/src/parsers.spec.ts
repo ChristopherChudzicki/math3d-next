@@ -45,14 +45,14 @@ describe("preprocesser fraction conversion", () => {
   });
 });
 
-describe("a name before a fraction or an upright name multiplies it", () => {
+describe("a name next to a fraction or an upright name multiplies it", () => {
   test.each([
     ["x\\frac{1}{2}", { x: 3 }, 1.5],
     ["\\operatorname{vel}\\frac{1}{2}", { vel: 3 }, 1.5],
     ["x\\operatorname{vel}", { x: 2, vel: 3 }, 6],
+    ["\\operatorname{vel}x", { x: 2, vel: 3 }, 6],
     ["x_{12}\\operatorname{vel}", { x_12: 2, vel: 3 }, 6],
     ["\\mathrm{v}\\operatorname{w}", { v: 2, w: 3 }, 6],
-    ["e^\\frac{1}{2}", {}, Math.exp(0.5)],
   ])("%s at %o", (latex, scope, expected) => {
     expect(
       parser.parse(latex).evaluate(new Map(Object.entries(scope))),
@@ -65,6 +65,10 @@ describe("a name before a fraction or an upright name multiplies it", () => {
       parser.parse("1/x\\pi").evaluate(scope),
     );
   });
+});
+
+test("an unbraced fraction exponent", () => {
+  expect(parser.parse("e^\\frac{1}{2}").evaluate()).toBeCloseTo(Math.exp(0.5));
 });
 
 test("Unbraced single-digit square roots", () => {
