@@ -273,7 +273,7 @@ mathjs.import({
   // as a number would give ½ where it is false.
   theta_H: mathjs.typed("theta_H", {
     number: step,
-    Complex: realOnly(step, step),
+    Complex: (z: Complex) => step(realValues(z) as number),
     boolean: () => {
       throw new Error(
         "theta_H takes a number, not a condition. For a condition c, write c ? 1 : 0.",
@@ -285,16 +285,14 @@ mathjs.import({
 /** mathjs's own pow. */
 const principalPow = mathjs.pow;
 const { nthRoot, mod: mathjsMod, atan2: mathjsAtan2 } = mathjs;
-
-// mathjs's real-only functions throw for a complex argument. Here they take
-// it as `realValues` makes it, since "no value here" must not throw (see the
-// "no real value" tests in mathjs.spec.ts).
+const { expression, typed } = mathjs as unknown as Internals;
 
 /**
  * In expressions, an ordering comparison of complex numbers as `realValues`
  * makes them, where mathjs throws "No ordering relation". A condition like
- * `sqrt(x) < 2` is then false at x < 0, as a comparison with NaN is. It is a
- * transform: mathjs's own functions built on `smaller`/`larger` don't see it.
+ * `sqrt(x) < 2` is then false at x < 0, as a comparison with NaN is. mathjs's
+ * own `max` and `min` don't use this transform, so they are wrapped
+ * separately below.
  */
 const realOrdering = (name: "smaller" | "larger" | "smallerEq" | "largerEq") =>
   factory(
@@ -304,11 +302,12 @@ const realOrdering = (name: "smaller" | "larger" | "smallerEq" | "largerEq") =>
       mathjs.typed(name, {
         // One signature: separate Complex signatures would also catch numbers,
         // which typed-function converts to Complex.
-        "any, any": (x: unknown, y: unknown) =>
-          (deps[name] as (a: unknown, b: unknown) => unknown)(
-            realValues(x),
-            realValues(y),
-          ),
+        "any, any": (x: unknown, y: unknown) => {
+          const compare = deps[name] as (a: unknown, b: unknown) => unknown;
+          return typeof x === "number" && typeof y === "number"
+            ? compare(x, y)
+            : compare(realValues(x), realValues(y));
+        },
       }),
     { isTransformFunction: true },
   );
@@ -331,10 +330,12 @@ const numberMod = (x: number, y: number) => {
   return m === y ? 0 : m + 0;
 };
 
-// nthRoot, except that a negative number with no real root gives NaN, where
-// nthRoot throws.
+// nthRoot, except that NaN replaces its throw for a negative number with no
+// real root, and for a 0th root: x^(1/n) goes to Infinity on one side of
+// n = 0 and to 0 on the other.
+const nthRootNumber = typed.resolve(nthRoot, [0, 0])!.implementation;
 const realRoot = (x: number, n = 2) =>
-  x < 0 && Math.abs(n % 2) !== 1 ? NaN : nthRoot(x, n);
+  n === 0 || (x < 0 && Math.abs(n % 2) !== 1) ? NaN : nthRootNumber(x, n);
 const rootSignatures = {
   number: realRoot,
   "number, number": realRoot,
@@ -398,22 +399,19 @@ mathjs.import(
   { override: true },
 );
 
-const { expression, typed } = mathjs as unknown as Internals;
 // In expressions, max and min of complex numbers as `realValues` makes them.
+// A plain function: a typed one costs ~80 ns a call, and a "number, number"
+// signature would turn a boolean into a number (max(1 > 0, 0.5) would be 1).
 (["max", "min"] as const).forEach((name) => {
-  const transform = expression.mathWithTransform[name] as (
-    ...args: unknown[]
-  ) => unknown;
+  const transform = expression.mathWithTransform[name];
   // The transform's one signature, called without its dispatch.
   const { implementation } = typed.resolve(transform, [0, 0])!;
-  expression.mathWithTransform[name] = mathjs.typed(name, {
-    "...any": (args: unknown[]) =>
-      implementation(
-        ...(args.every((a) => typeof a === "number")
-          ? args
-          : args.map(realValues)),
-      ),
-  });
+  expression.mathWithTransform[name] = (...args: unknown[]) =>
+    implementation(
+      ...(args.every((a) => typeof a === "number")
+        ? args
+        : args.map(realValues)),
+    );
 });
 // mathjs.import would drop a transform attached to typed `map` (it rebuilds
 // the function from its signatures), so set the transform directly.

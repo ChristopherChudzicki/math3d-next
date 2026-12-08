@@ -232,22 +232,6 @@ export const functionCases: FunctionCase[] = [
     declines: true,
   },
   {
-    title: "% of a complex number",
-    expr: "f(x) = sqrt(x) % 2",
-    point: [-1],
-    fast: true,
-    batches: true,
-    declines: true,
-  },
-  {
-    title: "max of a complex number",
-    expr: "f(x) = max(sqrt(x), 0)",
-    point: [-1],
-    fast: true,
-    batches: true,
-    declines: true,
-  },
-  {
     title: "a scope function named as mathjs's",
     expr: "f(x) = sin(x)",
     point: [0.5],

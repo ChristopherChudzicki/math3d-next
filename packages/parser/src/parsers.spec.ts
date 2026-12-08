@@ -1016,9 +1016,9 @@ describe("cases", () => {
       { x: 1 },
       2,
     ],
-    // Only the chosen piece runs: max refuses the other's complex sqrt(-1).
+    // Only the chosen piece runs: the other's y is undefined.
     [
-      String.raw`\begin{cases}0 & x<0\\ \max\left(\sqrt{x},1\right) & \text{otherwise}\end{cases}`,
+      String.raw`\begin{cases}0 & x<0\\ y & \text{otherwise}\end{cases}`,
       { x: -1 },
       0,
     ],

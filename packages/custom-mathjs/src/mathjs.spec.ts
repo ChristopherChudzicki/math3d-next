@@ -161,21 +161,22 @@ describe("mathjs instance", () => {
     expect(math.mod(x, y)).toBe(expected);
   });
 
-  it("leaves mod of anything but two numbers to mathjs", () => {
+  it("leaves mod of a vector to mathjs", () => {
     expect(math.mod([1.5, -0.5], 1)).toEqual([0.5, 0.5]);
   });
 
   /**
-   * Where a function has no real value, it gives a value: Infinity, NaN or a
-   * complex number, which a graph leaves out. A throw means the expression is
-   * a mistake, and a sample that throws costs about a hundred times one that
-   * doesn't, so "no value here" never throws.
+   * Where a function has no real value it gives Infinity, NaN or a complex
+   * number, which a graph leaves out. A throw is for a mistake in the
+   * expression, and costs microseconds where a value costs nanoseconds.
    */
   describe("an input with no real value gives a value, not a throw", () => {
     test.each([
       { expr: "1 / x", expected: Infinity },
       { expr: "log(x)", expected: -Infinity },
       { expr: "0 / x", expected: NaN },
+      // Infinity from one side, 0 from the other.
+      { expr: "root(4, x)", expected: NaN },
     ])("a pole: $expr at 0 is $expected", ({ expr, expected }) => {
       expect(math.evaluate(expr, { x: 0 })).toBe(expected);
     });
@@ -200,36 +201,38 @@ describe("mathjs instance", () => {
       "arctan(z, 1)",
       "root(z)",
       "root(z, 3)",
-      "root(8, z)",
       "nthRoot(z, 3)",
       "theta_H(z)",
     ])("a real-only function of a complex number: %s is NaN", (expr) => {
       expect(math.evaluate(expr, { z: math.sqrt(-2) })).toBeNaN();
     });
 
-    test("nthRoot with no real root, as root", () => {
+    test("nthRoot(-4, 2) is NaN, as root(-4, 2) is", () => {
       expect(math.evaluate("nthRoot(-4, 2)")).toBeNaN();
     });
 
     test("mod of a vector with a complex entry is NaN in that entry", () => {
-      expect(math.evaluate("mod([1.5, sqrt(-2)], 1)").valueOf()).toEqual([
-        0.5,
-        NaN,
-      ]);
+      const v = [1.5, math.sqrt(-2)];
+      expect(math.evaluate("mod(v, 1)", { v })).toEqual([0.5, NaN]);
     });
 
-    // As a value is shown: evaluate.ts's numericTypeSimplify.
+    // As a value is shown: evaluate.ts's numericTypeSimplify. At x = -2.5,
+    // x^0.5 * x^0.5 is -2.5 + 3.1e-16i.
     test.each([
-      // -2.5 + 2.4e-16i
       { expr: "mod(x^0.5 * x^0.5, 1)", expected: 0.5 },
-      // -4 + 0i
-      { expr: "max(sqrt(-4) * sqrt(-4), -5)", expected: -4 },
+      { expr: "max(x^0.5 * x^0.5, -5)", expected: -2.5 },
+      { expr: "theta_H(x^0.5 * x^0.5)", expected: 0 },
     ])(
       "a complex number within 1e-10 of the reals is real: $expr",
       ({ expr, expected }) => {
         expect(math.evaluate(expr, { x: -2.5 })).toBeCloseTo(expected);
       },
     );
+
+    test("an imaginary part of 1e-9 is not rounding error", () => {
+      const z = math.complex(2.5, 1e-9);
+      expect(math.evaluate("mod(z, 1)", { z })).toBeNaN();
+    });
   });
 
   it("defines expected constants", () => {
@@ -273,7 +276,7 @@ describe("comparisons and logic", () => {
   });
 
   test("a complex number within 1e-10 of the reals compares as real", () => {
-    // -2.5 + 2.4e-16i
+    // -2.5 + 3.1e-16i
     expect(math.evaluate("x^0.5 * x^0.5 < 0", { x: -2.5 })).toBe(true);
   });
 

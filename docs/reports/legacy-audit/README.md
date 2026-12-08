@@ -79,8 +79,13 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
   - An item's function (a curve, surface, vector field, domain bound or color) has no value at an input where its expression throws, and draws everywhere else (`toSafeFunction`, `packages/validators/src/validators.ts`). It is an error only when it throws at every input the output check tries.
   - Size in the same pass 2: 3 items (1 Implicit Surface, 2 Parametric Surfaces) go from an error to drawn, and 303 fields keep a value whose fingerprint points that threw are now NaN. No field goes from a value to an error.
 - **A real-only function of a complex number is NaN** (owner decision 2026-12-06, `tk-real-only-math-functions-give-nan-for-a-complex--1cc42e`).
-  - `mod`, `%`, `max`, `min`, `atan2`, two-argument `arctan`, `root` and `nthRoot` take a complex argument as NaN, or as its real part when its imaginary part is below `1e-10`, where mathjs throws (`packages/custom-mathjs/src/realValues.ts`). `nthRoot` with no real root, `nthRoot(-4, 2)`, is NaN as `root` is. Ordering comparisons treat a nearly real complex number as real.
-  - Fingerprint points that threw in these functions become NaN, and a plain value such as `a = max(sqrt(-1), 0)` shows NaN where it showed an error. A graph already leaves out a sample that throws, so a drawn graph changes only where every sample threw (an error before, nothing drawn now) or where one of these functions meets a nearly real complex number. Pass 2 compares a Rainbow color's body without its `mod(…, 1)`, so those fields don't change.
+  - `mod`, `%`, `max`, `min`, `atan2`, two-argument `arctan`, `root` and `nthRoot` take a complex argument as NaN, or as its real part when its imaginary part is below `1e-10`, the tolerance a shown value already uses (`packages/custom-mathjs/src/realValues.ts`). mathjs 15 throws for these; math3d-react's mathjs 3 is believed to throw too (not verified).
+  - `nthRoot` is `root`: `nthRoot(-4, 2)` and a 0th root are NaN where they threw. Ordering comparisons compare a nearly real complex number's real part: `x^0.5 * x^0.5 < 0` at `x = -2.5` was false, now true.
+  - A Variable's function: a fingerprint point that threw (`{error: true}`) is now NaN. An item's function is fingerprinted after `toSafeFunction`, so a thrown point was NaN already; a vector-valued one goes from `[NaN, NaN, NaN]` to `[t, NaN, 0]`.
+  - A plain value such as `a = max(sqrt(-1), 0)` shows "undefined" where it showed an error.
+  - Calculated Visibility: the same expression was an error, which shows the item; it is now NaN, which hides it, as `sqrt(a) < 2` already does at `a < 0`.
+  - A drawn graph changes where every sample threw (an error before; now no error, and a color is black, not the flat color), where a nearly real complex number meets these functions or a comparison, and where NaN meets something that doesn't pass it on: `mod(log(x), 1) < 0.5 ? 1 : 2` at `x < 0` was a gap, now 2.
+  - Pass 2 compares a Rainbow color's body without its `mod(…, 1)`, so those fields don't change.
   - Not measured.
 
 ## Manual checks

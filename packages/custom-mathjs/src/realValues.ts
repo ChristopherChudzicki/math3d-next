@@ -30,14 +30,17 @@ const realValues = (x: unknown): unknown => {
 };
 
 /**
- * A function with no complex form. Its arguments go through `realValues`,
- * then to `numbers` if all are numbers, else to `other` (mathjs's function,
- * for vectors and matrices).
+ * A function with no complex form, where mathjs's throws for a complex
+ * argument. Its arguments go through `realValues`, then to `numbers` if all
+ * are numbers, else to `other` (mathjs's function, for vectors and
+ * matrices). Why: the "an input with no real value gives a value, not a
+ * throw" tests in mathjs.spec.ts.
  */
 const realOnly =
   <N extends (...args: number[]) => unknown>(
     numbers: N,
-    // mathjs's typings list the argument types it accepts.
+    // `never[]`, so any mathjs function is assignable: its typings name
+    // specific argument types.
     other: (...args: never[]) => unknown,
   ) =>
   (...args: unknown[]): unknown => {
