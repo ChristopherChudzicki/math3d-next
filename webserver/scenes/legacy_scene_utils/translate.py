@@ -197,7 +197,7 @@ class ItemMigrator:
             )
         return cls(**{k: v for k, v in props.items() if k in fields})
 
-    # Legacy properties that are text, not expressions.
+    # Legacy properties pdiff and operators skip: plain text, and `name`.
     NOT_MATH = frozenset({"description", "color", "label", "axis", "axes", "name"})
 
     def rewrite_math(
@@ -214,7 +214,7 @@ class ItemMigrator:
             rewritten[key] = value
         return rewritten
 
-    # Legacy properties that are plain text. A `name` is math: it is read as one.
+    # Legacy properties that are plain text. `name` isn't: the parser reads it.
     PLAIN_TEXT = frozenset({"description", "color", "label", "axis", "axes"})
 
     def rewrite_mathquill(self, props: dict) -> dict:
