@@ -269,15 +269,13 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
     Comba, Torchelsen and Bastos, I3D 2013), with a core of one layer and
     McGuire and Bavoil's weighted blend as the tail.
   - So a layer whose opacity nears 1 hides what is behind it as an opaque one
-    does, and two layers composite exactly, whatever their alphas: more than a
-    zone apart, the nearer in the front layer over the other in the blend;
-    within a zone, as where two surfaces meet, the nearer wholly in the front
-    layer and the other partly. There a fragment's color weight falls by e⁸
-    every 0.001 scene radii behind the nearest depth (`FRONT_SHARPNESS`), so
-    the nearer color wins, but never below 1 minus the nearest fragment's
-    alpha, which the first draw also records: the weight an over-composite
-    gives the layer behind, at which any split of a fragment's alpha
-    composites alike. The exceptions: two layers within about 0.0001 scene
+    does, and two layers composite exactly, whatever their alphas. In the
+    front layer a fragment's color weight falls by e⁸ every 0.001 scene radii
+    behind the nearest depth (`FRONT_SHARPNESS`), so the nearer color wins,
+    but never below 1 minus the nearest fragment's alpha, which the first
+    draw also records: the weight an over-composite gives the layer behind,
+    at which any split of a fragment's alpha composites alike. The
+    exceptions: two layers within about 0.0001 scene
     radii of each other behind a 0.5 layer, more behind a more opaque one,
     where the weight is still above its floor (behind a nearly opaque layer
     the floor is near 0, 10⁻⁴ at least, which a half float holds, and the
@@ -336,9 +334,8 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
   value, so the record is precise to about 10⁻⁷ of a layer's distance from
   the eye. Within about 10³ scene radii of the eye that is finer than the
   weight's e⁸ step (0.001 scene radii), and the split's smoothstep, flat at
-  the nearest depth, takes about 3x² of the nearest fragment's front share,
-  x its rounding error as a share of the zone: under 0.2%. At 10⁴ scene
-  radii it takes 16%. An orthographic view draws behind the camera too,
+  the nearest depth, takes under 0.2% of the nearest fragment's front
+  share. An orthographic view draws behind the camera too,
   so its eye sits at the scene's point farthest behind the camera, when any
   of the scene lies behind it. A translucent layer behind the camera and
   outside the scene's radius (half the axes box's diagonal, which items can
@@ -351,17 +348,21 @@ passes `blend` for `?oit=blend` and `ordered` for `?oit=0`):
 - **Not taken**, for `oit`:
   - A thinner zone, 0.001 scene radii, between fragments of different items,
     which takes an item id per fragment in the first draw: the line where
-    three translucent surfaces meet measured a third as wide as with one zone
-    (6 pixels against 18, both with the split starting a quarter of the zone
-    behind the nearest depth), for about 180 lines of source and tests.
+    three translucent surfaces meet measured about a third as wide, for
+    about 180 lines of source and tests.
+  - A split that keeps a fragment wholly in front for the first quarter of
+    the zone: the line where three translucent surfaces meet measured 18
+    pixels wide against 13, and single pixels along a nearly opaque
+    surface's silhouette drew a little less covered, too few and too faint
+    to see.
   - A `zBias` step smaller than a zone: it splits the item behind a
     coincident one between the front layer and the blend, whose part mixes
     with any layer further behind instead of lying over it, and edge pixels
     composite after their samples are averaged, so the pair shows faint
     unevenness and dashes along its edges.
   - A zone sized by each mesh's chord sag, which also takes an item id per
-    fragment: the corner where three surfaces start kept a red strip up to
-    49 pixels wide.
+    fragment: where three surfaces start from one corner, a red strip up to
+    49 pixels wide remained.
   - A front weight that falls by e⁸ per zone, 4× more slowly: a surface
     crossing itself at a shallow angle drew a 13-pixel line against 4. The
     faster fall-off in turn stripes two items drawn on one shape faintly
