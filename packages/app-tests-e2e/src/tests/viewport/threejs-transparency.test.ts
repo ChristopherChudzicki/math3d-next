@@ -214,8 +214,8 @@ test("three.js order-independent transparency on WebGL2 composites two items 0.0
   prepareScene,
 }) => {
   const errors = collectPageErrors(page);
-  // Its eye sits at the scene's far side; at the near plane, 10⁴ back, the
-  // record couldn't tell these layers apart.
+  // Its eye sits at the scene's point farthest behind the camera; at the
+  // near plane, 10⁴ back, the record couldn't tell these layers apart.
   await openOnWebGL2(
     page,
     prepareScene,

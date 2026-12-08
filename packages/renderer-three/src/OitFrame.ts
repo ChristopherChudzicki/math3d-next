@@ -56,8 +56,9 @@ const ZONE = 0.004;
 
 /**
  * In the record, each unit of `zBias` moves a fragment `ZONE` toward the
- * viewer, up to `BIAS_CAP` units either way, so at any zoom a coincident item
- * one unit behind lies wholly in the blend.
+ * viewer, so at any zoom a coincident item one unit behind lies wholly in the
+ * blend. The cap, in units either way, bounds how far a bias lifts an item
+ * over a nearer one.
  */
 const BIAS_CAP = 2;
 
@@ -264,8 +265,8 @@ export class OitFrame {
 
   /**
    * The eye's view z: 0, or for an orthographic view, which draws behind the
-   * camera too, the scene's far side if that lies behind the camera. A
-   * fragment behind the eye records 0.
+   * camera too, the view z of the scene's point farthest behind the camera,
+   * if any is. A fragment behind the eye records 0.
    */
   private readonly eyeZ = uniform(0);
 
@@ -340,9 +341,6 @@ export class OitFrame {
     if (front) {
       frontColor.name = "front";
       frontColor.type = HalfFloatType;
-      // Both draws compute a fragment's record from the same nodes, in two
-      // shaders, so the nearest fragment finds its own value to within
-      // rounding: a `behind` of about 0, all `splitAlpha` needs.
       const step = clamp(zBiasOf, -BIAS_CAP, BIAS_CAP)
         .mul(ZONE)
         .mul(this.radius);
@@ -356,6 +354,9 @@ export class OitFrame {
       const here = ivec2(screenCoordinate);
       const nearest = texture(this.nearestDepth.depthTexture).load(here).x;
       const nearestAlpha = texture(this.nearestDepth.alphaTexture).load(here).x;
+      // Both draws compute a fragment's record from the same nodes, in two
+      // shaders, so the nearest fragment finds its own value to within
+      // rounding: a `behind` of about 0, all `splitAlpha` needs.
       const behind = record.sub(nearest).div(this.radius.mul(this.recordScale));
       split = splitAlpha(behind, alpha, nearestAlpha);
     }
@@ -432,8 +433,8 @@ export class OitFrame {
     renderer.getDrawingBufferSize(size);
     const perspective = camera instanceof PerspectiveCamera;
     camera.updateMatrixWorld();
-    // The view z of the scene's far side behind the camera, if it reaches
-    // back that far, plus the largest `zBias` step toward the camera.
+    // The view z of the scene's point farthest behind the camera (positive
+    // if any is), plus the largest `zBias` step toward the camera.
     const farSide =
       camera.matrixWorldInverse.elements[14] +
       this.radius.value * (1 + BIAS_CAP * ZONE);
