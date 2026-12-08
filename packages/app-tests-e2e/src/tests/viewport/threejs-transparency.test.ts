@@ -10,20 +10,35 @@ import {
   FRONT_OVER_BACK_COLOR,
   LONE_PLANE_COLOR,
   PAIR_OVER_RED_COLOR,
+  RED_OVER_BLUE_COLOR,
+  THREE_LAYERS_COLOR,
+  TOUCHING_COLOR,
   blueFirstOverRed,
+  blueOver,
   blueOverRedAt,
+  coincidentPairOverGreen,
+  coincidentPlanes,
+  crossing,
+  expectExactCrossing,
   hiddenPairOverRed,
   expectRedToHideBlue,
+  expectDifferentColor,
   expectSameColor,
   frontHalfOverBack,
   frontOverBack,
+  frontOverBackBehindOrthographic,
+  frontOverBackFarAway,
+  frontOverBackNear,
+  frontOverBackTouching,
   underRed,
   lonePlane,
   narrowWindow,
   opaqueAmongAxes,
+  threeLayers,
   overlapColor,
   pixelGap,
   redOverBlue,
+  redOverGreen,
   sharesOnce,
   translucentPair,
 } from "@/utils/threeTransparency";
@@ -159,6 +174,136 @@ test("three.js order-independent transparency on WebGL2 composites the nearer of
   expect(errors).toEqual([]);
 });
 
+test("three.js order-independent transparency on WebGL2 ignores zIndex in finding the nearer translucent layer", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, frontOverBack({ zIndex: "1" }), "oit");
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites two layers exactly far outside the axes' box", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, frontOverBackFarAway(), "oit");
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites two layers exactly behind an orthographic camera", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(
+    page,
+    prepareScene,
+    frontOverBackBehindOrthographic(),
+    "oit",
+  );
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites two layers 0.0002 scene radii apart exactly in an orthographic view", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  // Its eye sits at the scene's point farthest behind the camera; at the
+  // near plane, 10⁴ back, the record couldn't tell these layers apart.
+  await openOnWebGL2(
+    page,
+    prepareScene,
+    frontOverBackNear().camera({ isOrthographic: "true" }),
+    "oit",
+  );
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 mixes two layers evenly where they nearly touch", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, frontOverBackTouching(), "oit");
+  expectSameColor(await overlapColor(page), TOUCHING_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites two crossing layers exactly close to where they cross", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, crossing(), "oit");
+  await expectExactCrossing(page);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites an item in front of a coincident one with a negative zBias", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(
+    page,
+    prepareScene,
+    coincidentPlanes({ blue: 0, red: -1 }),
+    "oit",
+  );
+  expectSameColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites the item with a zBias over the blend of a coincident one and one behind", async ({
+  page,
+  prepareScene,
+}) => {
+  // It loads two scenes.
+  test.slow();
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, redOverGreen(), "blend");
+  const blended = await overlapColor(page);
+  await openOnWebGL2(page, prepareScene, coincidentPairOverGreen(), "oit");
+  // With a step under a zone, part of the red plane stays in the front
+  // layer, over the green one instead of blended with it.
+  expectSameColor(await overlapColor(page), blueOver(blended));
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 composites a zBias of 2 in front of a coincident zBias of 1", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(
+    page,
+    prepareScene,
+    coincidentPlanes({ blue: 1, red: 2 }),
+    "oit",
+  );
+  expectSameColor(await overlapColor(page), RED_OVER_BLUE_COLOR);
+  expect(errors).toEqual([]);
+});
+
+test("three.js order-independent transparency on WebGL2 weighs two layers within the zone behind the nearest alike", async ({
+  page,
+  prepareScene,
+}) => {
+  const errors = collectPageErrors(page);
+  await openOnWebGL2(page, prepareScene, threeLayers(), "oit");
+  // A limit, not a goal: the three share the front layer, mostly, where the
+  // third weighs as much as the second. Nothing else fails for a thinner zone.
+  expectSameColor(await overlapColor(page), THREE_LAYERS_COLOR);
+  expect(errors).toEqual([]);
+});
+
 test("three.js order-independent transparency on WebGL2 reads the nearest depth at each pixel's own place", async ({
   page,
   prepareScene,
@@ -203,11 +348,7 @@ test("three.js with ?oit=blend on WebGL2 blends two translucent layers in one dr
   await openOnWebGL2(page, prepareScene, frontOverBack(), "blend");
   // The blend weighs each layer by its depth: the front one is not
   // composited over the back one as it is by default.
-  const color = await overlapColor(page);
-  const gap = Math.max(
-    ...color.map((channel, i) => Math.abs(channel - FRONT_OVER_BACK_COLOR[i])),
-  );
-  expect(gap).toBeGreaterThan(10);
+  expectDifferentColor(await overlapColor(page), FRONT_OVER_BACK_COLOR);
   expect(errors).toEqual([]);
 });
 

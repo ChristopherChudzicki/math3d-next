@@ -22,12 +22,18 @@ const ndcZ = (depth: Node<"float">) => {
   return clip.z.div(clip.w);
 };
 
+// Both are set by `projectWithDepthStyle`, which every mark's vertex must go
+// through.
+
 /**
- * A fragment's view-space z before `zBias` and `zIndex` move its depth. In a
- * material with a `vertexNode`, three's `positionView` has them applied. Set
- * by `projectWithDepthStyle`, which every mark's vertex must go through.
+ * A fragment's view-space z, moved by neither `zBias` nor `zIndex`. In the
+ * fragment stage of a material with a `vertexNode`, three's `positionView` is
+ * rebuilt from the clip position, which has both moves applied.
  */
-export const unbiasedViewZ = varyingProperty("float", "v_unbiasedViewZ");
+export const viewZ = varyingProperty("float", "v_viewZ");
+
+/** A fragment's mark's `zBias`. */
+export const zBiasOf = varyingProperty("float", "v_zBias");
 
 /**
  * Projects a view-space position with MathBox's `zBias` and `zIndex`.
@@ -45,7 +51,8 @@ export const projectWithDepthStyle = (
   zIndex: Node<"float">,
 ): Node<"vec4"> =>
   Fn(() => {
-    unbiasedViewZ.assign(view.z);
+    viewZ.assign(view.z);
+    zBiasOf.assign(zBias);
     const clip = cameraProjectionMatrix.mul(vec4(view, 1));
     const depth = view.z.negate();
     // An orthographic view also draws what is behind the camera, where the
