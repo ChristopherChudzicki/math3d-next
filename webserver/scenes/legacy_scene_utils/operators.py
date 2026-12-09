@@ -17,6 +17,7 @@ import re
 from functools import reduce
 
 from scenes.legacy_scene_utils.latex_tokens import (
+    CALLEE,
     NAME,
     TOKEN,
     Group,
@@ -35,7 +36,6 @@ _UNCLEAR = re.compile(
     r"\\&(?:\s|\\\ )*\\&|\?|(?<![A-Za-z_\\])(?:and|or|xor)(?![A-Za-z0-9_])"
 )
 _NUMBER = re.compile(r"[0-9]*\.?[0-9]+")
-_CALLEE = re.compile(rf"\\operatorname\{{[A-Za-z]+\}}|{NAME.pattern}")
 _CALL_OPEN = frozenset({"\\left(", "\\left[", "(", "["})
 
 
@@ -59,7 +59,7 @@ def _is_atom(nodes: list[Node]) -> bool:
     if not (isinstance(last, Group) and last.open in _CALL_OPEN):
         return False
     callee = text(nodes[:-1])
-    return not callee or bool(_CALLEE.fullmatch(callee))
+    return not callee or bool(CALLEE.fullmatch(callee))
 
 
 def _segment(nodes: list[Node], kept: list[str]) -> str:

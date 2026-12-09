@@ -893,6 +893,18 @@ def test_pdiff_is_rewritten_in_expressions_but_not_text():
     ]
 
 
+def test_mathjs3_forms_are_rewritten_in_expressions_but_not_text():
+    migrator = ItemMigrator()
+    description = "Try w.re"
+    item = migrator.translate_item(
+        {"type": "VARIABLE", "name": "a", "value": "w.re", "description": description},
+        "some-id",
+    )
+    assert isinstance(item, VariableItem)
+    assert item.properties.value.rhs == "\\operatorname{re}\\left(w\\right)"
+    assert item.properties.description == description
+
+
 def test_dot_and_cross_are_rewritten_in_expressions_but_not_text():
     migrator = ItemMigrator()
     description = "Try a|b"
