@@ -199,8 +199,7 @@ class ItemMigrator:
 
     # Legacy properties that are plain text. `name` isn't: the parser reads it.
     PLAIN_TEXT = frozenset({"description", "color", "label", "axis", "axes"})
-    # Legacy properties pdiff, mathjs3 and operators skip: plain text, and
-    # `name`.
+    # Legacy properties mathjs3, pdiff and operators skip: plain text, and `name`.
     NOT_MATH = PLAIN_TEXT | {"name"}
 
     def rewrite_math(

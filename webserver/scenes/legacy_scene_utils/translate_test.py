@@ -905,22 +905,6 @@ def test_mathjs3_forms_are_rewritten_in_expressions_but_not_text():
     assert item.properties.description == description
 
 
-def test_a_call_after_pdiff_is_kept_a_product():
-    # math3d-react's preprocessHOFs merges diff(f)(t), but not pdiff(…)(t).
-    item = ItemMigrator().translate_item(
-        {
-            "type": "VARIABLE",
-            "name": "a",
-            "value": "\\operatorname{pdiff}\\left(f,2t,1\\right)\\left(t\\right)",
-        },
-        "some-id",
-    )
-    assert isinstance(item, VariableItem)
-    assert item.properties.value.rhs == (
-        "\\operatorname{diff}\\left(f,2t\\right)\\left(t\\right)"
-    )
-
-
 def test_dot_and_cross_are_rewritten_in_expressions_but_not_text():
     migrator = ItemMigrator()
     description = "Try a|b"

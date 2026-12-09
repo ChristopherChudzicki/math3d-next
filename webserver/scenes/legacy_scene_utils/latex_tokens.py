@@ -21,6 +21,9 @@ TOKEN = re.compile(
 # `\theta`; then an optional subscript: a braced group, or one letter or digit.
 NAME = re.compile(r"(?:[A-Za-z][A-Za-z0-9]*|\\[A-Za-z]+)(?:_\{\w+\}|_[A-Za-z0-9])?")
 
+# A name, or an `\operatorname{…}`, which can be called.
+CALLEE = re.compile(rf"\\operatorname\{{[A-Za-z]+\}}|{NAME.pattern}")
+
 # Leading or trailing spaces.
 SPACE = re.compile(r"^(?:\s|\\ )+|(?:\s|\\ )+$")
 
