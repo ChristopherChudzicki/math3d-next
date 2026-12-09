@@ -12,8 +12,8 @@ test("cameraPatches writes both position and target when the camera moved", () =
   expect(
     cameraPatches(prev, { position: [1 / 3, 2, 3], target: [0, 0, 0] }),
   ).toEqual([
-    { path: "/position", value: "[0.333333,2.00000,3.00000]" },
-    { path: "/target", value: "[0.00000,0.00000,0.00000]" },
+    { path: "/position", value: "\\left[0.333333,2.00000,3.00000\\right]" },
+    { path: "/target", value: "\\left[0.00000,0.00000,0.00000\\right]" },
   ]);
 });
 
