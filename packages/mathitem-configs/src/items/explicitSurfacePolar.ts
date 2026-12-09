@@ -71,7 +71,7 @@ const defaultValues: ExplicitSurfacePolarProperties = {
       {
         type: "function",
         params: ["\\theta"],
-        rhs: "[0, 3]",
+        rhs: "\\left[0, 3\\right]",
       },
       {
         type: "function",

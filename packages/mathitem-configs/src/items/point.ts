@@ -49,7 +49,7 @@ interface EvaluatedProperties {
 }
 
 const defaultValues: PointProperties = {
-  coords: "[0, 0, 0]",
+  coords: "\\left[0, 0, 0\\right]",
   description: "Point",
   size: "8",
   visible: true,

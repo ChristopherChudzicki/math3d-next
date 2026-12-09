@@ -54,15 +54,15 @@ const defaultValues: ImplicitSurfaceProperties = {
     items: [
       {
         type: "expr",
-        expr: "[-5, 5]",
+        expr: "\\left[-5, 5\\right]",
       },
       {
         type: "expr",
-        expr: "[-5, 5]",
+        expr: "\\left[-5, 5\\right]",
       },
       {
         type: "expr",
-        expr: "[-5, 5]",
+        expr: "\\left[-5, 5\\right]",
       },
     ],
   },

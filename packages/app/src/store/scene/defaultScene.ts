@@ -63,8 +63,8 @@ const defaultScene: Pick<
       id: "camera",
       type: MathItemType.Camera,
       properties: {
-        target: "[0.00000,0.00000,0.00000]",
-        position: "[2.45524,-5.44724,3.14807]",
+        target: "\\left[0.00000,0.00000,0.00000\\right]",
+        position: "\\left[2.45524,-5.44724,3.14807\\right]",
         description: "Camera",
         useRelative: "false",
         isPanEnabled: "false",

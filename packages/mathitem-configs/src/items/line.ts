@@ -56,7 +56,7 @@ const defaultValues: LineProperties = {
   width: "4",
   start: "false",
   end: "false",
-  coords: "[[-1,1,-1],[1,1,1]]",
+  coords: "\\left[\\left[-1,1,-1\\right],\\left[1,1,1\\right]\\right]",
 };
 
 const make: MathItemGenerator<MathItemType.Line, LineProperties> = (id) => ({

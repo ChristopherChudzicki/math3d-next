@@ -3,8 +3,9 @@ import sameCoordinates from "./sameCoordinates";
 
 type CameraPatch = { path: "/position" | "/target"; value: string };
 
+// Fenced: MathLive pairs a retyped "[" with a \\right] but not with a plain "]".
 const format = (coords: readonly number[]) =>
-  `[${coords.map((x) => x.toPrecision(6))}]`;
+  `\\left[${coords.map((x) => x.toPrecision(6))}\\right]`;
 
 /**
  * The camera item edits that store a camera move, or `null` when the camera

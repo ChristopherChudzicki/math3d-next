@@ -25,8 +25,8 @@ const defaultValues: CameraProperties = {
   isPanEnabled: "false",
   isZoomEnabled: "true",
   isRotateEnabled: "true",
-  position: "[-6, -4, 2]",
-  target: "[0, 0, 0]",
+  position: "\\left[-6, -4, 2\\right]",
+  target: "\\left[0, 0, 0\\right]",
   updateOnDrag: "true",
   useRelative: "false",
 };
