@@ -62,6 +62,12 @@ test.describe("A closing bracket typed inside a fraction, root or script", () =>
     ],
     // The stray closer is MathLive's (issue 3178): a limit, not a goal.
     [
+      "leaves the caret alone when the key is not the bracket's own closer",
+      "(1/2]",
+      String.raw`\left(\frac12\right)]`,
+    ],
+    // The stray closer is MathLive's (issue 3178): a limit, not a goal.
+    [
       "leaves the caret alone when no bracket is open",
       "1/2)",
       String.raw`\frac{1}{2)}`,

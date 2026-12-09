@@ -5,7 +5,7 @@ import type { MathfieldElement } from "mathlive";
  * script inside a fence: "[1/2]" gives "[1/2]]", and "[(1/2)" closes the "["
  * with ")" (https://github.com/arnog/mathlive/issues/3178). Typed directly
  * inside the fence it closes it, so this module moves the caret there first.
- * Wherever it can't tell that the move is right, it leaves the key to MathLive.
+ * A mismatched closer, or anything it can't read for sure, is left to MathLive.
  *
  * It reads the caret's surroundings from `getElementInfo` and relies on two
  * things MathLive (0.111) doesn't document: an atom's offset follows its
@@ -20,23 +20,28 @@ import type { MathfieldElement } from "mathlive";
  *   of a script on an operator such as "\sin", which sits on the operator's
  *   atom.
  *
- * A permanent "\right]" is typed over like an unfinished one, so ")" there
- * replaces it, as MathLive does with the caret directly inside the fence.
+ * A closed "\right]" is typed over by "]", as MathLive does with the caret
+ * directly inside the fence.
  */
 
-const CLOSERS = [")", "]"];
 const STEP_OUT_OF = /^(\\[dt]?frac|\\sqrt|[\^_])/;
-/** The fences a ")" or "]" closes here: ( and [, not \{. */
-const FENCE = /^\\left(\(|\[|\\lbrack)/;
+/**
+ * The fence each closer closes. MathLive would let a mismatched closer rewrite
+ * the fence's own, even a closed one, so that pair is left alone.
+ */
+const FENCE_OF: Record<string, RegExp> = {
+  ")": /^\\left\(/,
+  "]": /^\\left(\[|\\lbrack)/,
+};
 /** An opener with no "\left", as stored or pasted LaTeX can hold. */
 const PLAIN_OPENER = /^(\(|\\lparen|\[|\\lbrack)$/;
 
 /**
  * Where a closer typed at the caret belongs: just after the outermost of the
- * fractions, roots and scripts that end at the caret, when a ( or [ fence
- * holds them. Null otherwise.
+ * fractions, roots and scripts that end at the caret, when the fence it
+ * closes holds them. Null otherwise.
  */
-const stepOutOffset = (mf: MathfieldElement): number | null => {
+const stepOutOffset = (mf: MathfieldElement, key: string): number | null => {
   const info = (o: number) => mf.getElementInfo(o) ?? {};
   const depth = (o: number) => info(o).depth ?? 0;
   // At the end of a group, the next offset is the atom that holds the group.
@@ -54,17 +59,22 @@ const stepOutOffset = (mf: MathfieldElement): number | null => {
   let offset = mf.position;
   while (STEP_OUT_OF.test(holder(offset))) {
     if (hasPlainOpener(offset)) return null;
+    // A fence left open inside (pasted LaTeX) may be the one the key closes.
+    if (holder(offset).includes("\\right.")) return null;
     offset += 1;
   }
-  return offset !== mf.position && FENCE.test(holder(offset)) ? offset : null;
+  return offset !== mf.position && FENCE_OF[key].test(holder(offset))
+    ? offset
+    : null;
 };
 
 /** Moves the caret where a typed ")" or "]" belongs, before MathLive handles the key. */
 const handleCloserKeydown = (mf: MathfieldElement, event: KeyboardEvent) => {
-  if (!CLOSERS.includes(event.key) || event.ctrlKey || event.metaKey) return;
+  if (!Object.hasOwn(FENCE_OF, event.key) || event.ctrlKey || event.metaKey)
+    return;
   if (event.isComposing) return;
   if (mf.mode !== "math" || mf.readOnly || !mf.selectionIsCollapsed) return;
-  const offset = stepOutOffset(mf);
+  const offset = stepOutOffset(mf, event.key);
   // eslint-disable-next-line no-param-reassign
   if (offset !== null) mf.position = offset;
 };
