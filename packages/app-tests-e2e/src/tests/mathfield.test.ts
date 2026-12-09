@@ -104,6 +104,30 @@ test.describe("Typing relations and logic inserts their symbols", () => {
   });
 });
 
+test("A default vector takes back its opening bracket", async ({
+  page,
+  prepareScene,
+}) => {
+  const scene = new SceneBuilder();
+  scene.folder().point();
+  const key = await prepareScene(scene.json());
+  await page.goto(`/${key}`);
+  const app = new AppPage(page);
+  const item = await app.getUniqueItemSettings({ description: "Point" });
+  const mf = item.field("Coordinates");
+  await mf.click();
+  await expect(mf).toBeFocused();
+  await mf.evaluate((e) =>
+    (e as MathfieldElement).executeCommand("moveToMathfieldStart"),
+  );
+  await page.keyboard.press("Delete");
+  await expect(mf).toHaveAttribute("aria-invalid", "true");
+  // MathLive pairs the typed "[" with a \right] but not with a plain "]",
+  // which it would wrap in a second pair of brackets.
+  await mf.pressSequentially("[");
+  await expect(mf).toHaveAttribute("aria-invalid", "false");
+});
+
 /** The default scene's surface's color map field, caret at its start. */
 const focusDefaultColorMap = async (page: Page) => {
   await page.goto(`/`);

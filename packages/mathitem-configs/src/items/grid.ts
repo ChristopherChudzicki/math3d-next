@@ -44,7 +44,7 @@ const defaultValues: GridProperties = {
   zBias: "0",
   zOrder: "",
   width: "1/2",
-  divisions: "[10, 10]",
+  divisions: "\\left[10, 10\\right]",
   snap: "false",
 };
 

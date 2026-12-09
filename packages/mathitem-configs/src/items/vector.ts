@@ -57,8 +57,8 @@ const defaultValues: VectorProperties = {
   width: "4",
   start: "false",
   end: "true",
-  components: "[3,2,1]",
-  tail: "[0,0,0]",
+  components: "\\left[3,2,1\\right]",
+  tail: "\\left[0,0,0\\right]",
 };
 
 const make: MathItemGenerator<MathItemType.Vector, VectorProperties> = (

@@ -71,12 +71,12 @@ const defaultValues: ExplicitSurfaceProperties = {
       {
         type: "function",
         params: ["y"],
-        rhs: "[-5, 5]",
+        rhs: "\\left[-5, 5\\right]",
       },
       {
         type: "function",
         params: ["x"],
-        rhs: "[-5, 5]",
+        rhs: "\\left[-5, 5\\right]",
       },
     ],
   },
