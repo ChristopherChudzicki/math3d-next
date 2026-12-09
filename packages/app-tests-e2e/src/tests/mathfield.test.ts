@@ -35,7 +35,7 @@ test("Typing arrays into an empty <math-field />", async ({
   );
 });
 
-// MathLive alone gets all but the two "leaves the caret alone" cases wrong:
+// MathLive alone gets the "closes" and "steps out" cases wrong:
 // "[x_1]" gives "[x_1]]", and "[(1/2)" closes the "[" with ")"
 // (https://github.com/arnog/mathlive/issues/3178).
 test.describe("A closing bracket typed inside a fraction, root or script", () => {
@@ -60,6 +60,7 @@ test.describe("A closing bracket typed inside a fraction, root or script", () =>
       "[sqrt2]+",
       String.raw`\left\lbrack\sqrt2\right\rbrack+`,
     ],
+    // The stray closer is MathLive's (issue 3178): a limit, not a goal.
     [
       "leaves the caret alone when no bracket is open",
       "1/2)",
@@ -74,6 +75,7 @@ test.describe("A closing bracket typed inside a fraction, root or script", () =>
     });
   });
 
+  // The stray closer is MathLive's (issue 3178): a limit, not a goal.
   test("leaves the caret alone when more follows it", async ({
     page,
     prepareScene,
@@ -81,18 +83,40 @@ test.describe("A closing bracket typed inside a fraction, root or script", () =>
     const mf = await focusEmptyCoords(page, prepareScene);
     await mf.pressSequentially("[1/23");
     await mf.press("ArrowLeft");
-    await mf.pressSequentially("]");
+    await mf.press("]");
     await expect
       .poll(() => mf.evaluate(getLatex))
       .toBe(String.raw`\left\lbrack\frac{1}{2]3}\right\rbrack`);
   });
 
-  // Pins MathLive's bug, not a goal: when this fails, issue 3178 is fixed;
-  // delete closers.ts and this test.
+  test("leaves the key to MathLive when a plain ( is open beside the caret", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    // Typing "(" always gives "\left(", so a plain one has to be set.
+    await mf.evaluate(
+      (el: MathfieldElement, value) => {
+        el.setValue(value);
+        el.executeCommand("moveToMathfieldEnd");
+      },
+      String.raw`\left[\frac{1}{(x+1}\right]`,
+    );
+    await mf.press("ArrowLeft");
+    await mf.press("ArrowLeft");
+    await mf.press(")");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\left[\frac{1}{\left(x+1\right)}\right]`);
+  });
+
+  // Pins MathLive's bug, not a goal (issue 3178). When it fails, delete
+  // closers.ts: if the cases above still pass, delete this test too.
   test("a bare <math-field> still leaves a stray bracket", async ({
     page,
     prepareScene,
   }) => {
+    // Loads MathLive.
     await focusEmptyCoords(page, prepareScene);
     await page.evaluate(() => {
       const bare = document.createElement("math-field");
