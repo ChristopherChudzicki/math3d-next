@@ -1,10 +1,10 @@
 # Deletes a closed PR's Storybook Preview (see storybook-preview.yml) and retires its deployment link.
-# pull_request_target, unlike pull_request, also fires for PRs closed with merge conflicts. It runs
-# this file as it is on the default branch, and the job checks out nothing, so no PR code sees the token.
+# pull_request doesn't fire for a PR closed with merge conflicts, so that PR keeps its Preview. Covering
+# it takes pull_request_target, which GitHub blocks on public repos unless an Actions policy allows it.
 name: Storybook cleanup
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] -- see above
+  pull_request:
     types: [closed]
 
 permissions: {}
