@@ -35,6 +35,79 @@ test("Typing arrays into an empty <math-field />", async ({
   );
 });
 
+// MathLive alone gets all but the two "leaves the caret alone" cases wrong:
+// "[x_1]" gives "[x_1]]", and "[(1/2)" closes the "[" with ")"
+// (https://github.com/arnog/mathlive/issues/3178).
+test.describe("A closing bracket typed inside a fraction, root or script", () => {
+  const cases = [
+    [
+      "closes the bracket around a subscript",
+      "[x_1]+",
+      String.raw`\left\lbrack x_1\right\rbrack+`,
+    ],
+    [
+      "closes the nearest of two brackets",
+      "[(1/2)+",
+      String.raw`\left\lbrack\left(\frac12\right)+\right\rbrack`,
+    ],
+    [
+      "steps out of a script and a fraction at once",
+      "[1/x^a]+",
+      String.raw`\left\lbrack\frac{1}{x^{a}}\right\rbrack+`,
+    ],
+    [
+      "closes the bracket around a root",
+      "[sqrt2]+",
+      String.raw`\left\lbrack\sqrt2\right\rbrack+`,
+    ],
+    [
+      "leaves the caret alone when no bracket is open",
+      "1/2)",
+      String.raw`\frac{1}{2)}`,
+    ],
+  ];
+  cases.forEach(([name, typed, expected]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await mf.pressSequentially(typed);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(expected);
+    });
+  });
+
+  test("leaves the caret alone when more follows it", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("[1/23");
+    await mf.press("ArrowLeft");
+    await mf.pressSequentially("]");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\left\lbrack\frac{1}{2]3}\right\rbrack`);
+  });
+
+  // Pins MathLive's bug, not a goal: when this fails, issue 3178 is fixed;
+  // delete closers.ts and this test.
+  test("a bare <math-field> still leaves a stray bracket", async ({
+    page,
+    prepareScene,
+  }) => {
+    await focusEmptyCoords(page, prepareScene);
+    await page.evaluate(() => {
+      const bare = document.createElement("math-field");
+      bare.id = "bare-math-field";
+      document.body.append(bare);
+    });
+    const bare = page.locator("#bare-math-field");
+    await bare.focus();
+    await bare.pressSequentially("[1/2]");
+    await expect
+      .poll(() => bare.evaluate(getLatex))
+      .toBe(String.raw`\left\lbrack\frac12\right\rbrack]`);
+  });
+});
+
 test("Typing an inline shortcut inserts its LaTeX", async ({
   page,
   prepareScene,

@@ -4,6 +4,7 @@ import type { Keybinding, MathfieldElement } from "mathlive";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import composeRefs from "@/util/composeRefs";
+import { handleCloserKeydown } from "./closers";
 import type { MathFieldWebComponentProps } from "./types";
 
 type MathfieldPropsOptions = Pick<
@@ -74,6 +75,15 @@ const MathField = (props: MathfieldProps) => {
     // MathLive resets keybindings when the element is moved in the DOM.
     mf.addEventListener("mount", apply);
     return () => mf.removeEventListener("mount", apply);
+  }, [mf]);
+
+  useEffect(() => {
+    if (!mf) return undefined;
+    const onKeydown = (event: KeyboardEvent) => handleCloserKeydown(mf, event);
+    // Capture, so it runs before MathLive's keyboard handling.
+    mf.addEventListener("keydown", onKeydown, { capture: true });
+    return () =>
+      mf.removeEventListener("keydown", onKeydown, { capture: true });
   }, [mf]);
 
   useEffect(() => {
