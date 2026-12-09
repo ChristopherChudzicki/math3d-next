@@ -127,6 +127,11 @@ def test_vector_retries_are_compared_when_both_sides_have_them():
         (fn(ERR, 1), fn(2, 1), "react_error_only"),
         (fn(ERR, 1), fn(NAN, 1), "react_error_only"),
         (fn(ERR, 1), fn(2, 3), "value_vs_error"),
+        (
+            fn(ERR, ERR, vec={"2": [1, 2], "3": [1, 2]}),
+            fn(ERR, ERR, vec={"2": [1, ERR], "3": [ERR, 2]}),
+            "next_error_in_vector_retry",
+        ),
         ([1.0, 2.0], [1.0, NAN], "value_vs_nan"),
         ([fn(1), 2.0], [NAN, 2.0], "other"),
         ([1.0, 2.0], [1.0, 9.0], "other"),

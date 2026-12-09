@@ -275,6 +275,10 @@ def _leaves(a: Any, b: Any, out: list, errors: list) -> None:
         out.append((a, b))
 
 
+def _without_vec(value: Any) -> Any:
+    return {**value, "vec": None} if _is_fn(value) else value
+
+
 def signature(a: Any, b: Any, v: Verdict, tol: Tolerance) -> str:
     """What kind of difference a `differ` pair shows (spec, "Clusters")."""
     if v.loose and v.compared:
@@ -301,6 +305,14 @@ def signature(a: Any, b: Any, v: Verdict, tol: Tolerance) -> str:
     # everywhere else.
     if errors and not kinds and all(side == "react" for side, _ in errors):
         return "react_error_only"
+    # The pair differs only where math3d-next throws in the vector retries,
+    # which pass every argument a vector (packages/legacy-audit fingerprint.ts).
+    if errors and not kinds and all(side == "next" for side, _ in errors):
+        scalar_leaves: list[tuple[Any, Any]] = []
+        scalar_errors: list[Any] = []
+        _leaves(_without_vec(a), _without_vec(b), scalar_leaves, scalar_errors)
+        if not scalar_errors:
+            return "next_error_in_vector_retry"
     if "complex_vs_real" in kinds:
         return "complex_vs_real"
     if (

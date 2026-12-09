@@ -254,7 +254,17 @@ ALLOWLIST: list[Entry] = (
             "following the decisions of 2026-12-06 that a bad sample is not an error "
             "(PR 1627) and that a real-only function of a complex number is NaN "
             "(PR 1631)",
-        )
+        ),
+        Entry(
+            "differ",
+            "next_error_in_vector_retry",
+            "Only the audit's vector retries differ, which pass a vector to every "
+            "argument: mathjs 11.0.0 stopped applying trigonometric functions, "
+            "`exp`, `log`, `sqrt` and `cbrt` to a vector element by element "
+            "(mathjs HISTORY.md), and a function the app calls with numbers is "
+            "unaffected; owner decision 2026-12-08",
+            "VARIABLE",
+        ),
     ]
 )
 
