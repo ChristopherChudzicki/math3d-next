@@ -8,7 +8,6 @@
     "@math3d/tsconfig": "workspace:^",
     "@types/node": "^26.6.11",
     "eslint": "^8.57.1",
-    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "scripts": {
@@ -16,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test-watch": "vitest",
     "lint": "eslint --max-warnings 0 \"**/*.ts?(x)\"",
-    "pass3": "node src/pass3/cli.ts"
+    "pass3": "node src/pass3/cli.ts",
+    "pass4": "node src/pass4/roundtrip.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
@@ -27,6 +27,7 @@
     "@math3d/validators": "workspace:^",
     "@playwright/test": "^1.64.1",
     "mathjs": "^15.2.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "vite": "^8.4.0"
   }
 }

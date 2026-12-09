@@ -534,4 +534,4 @@ const evaluateScene = (migrated: Migrated): SceneResult => {
   return out;
 };
 
-export { evaluateScene, usesAny };
+export { evaluateScene, usesAny, MATH_WIDGETS };
