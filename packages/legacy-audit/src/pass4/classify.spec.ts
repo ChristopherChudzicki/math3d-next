@@ -16,7 +16,9 @@ import type { MathItemPatch } from "@math3d/mathitem-configs";
 import { evaluateScene } from "../evaluateNext";
 import {
   CLASSES,
+  causes,
   changeSignature,
+  type Cause,
   compare,
   hasPlainBracket,
   worse,
@@ -61,6 +63,8 @@ type Verdict = {
   stored: string[];
   errors: string[];
   signature?: string;
+  /** For a meaning change or an edit that breaks a string. */
+  causes?: Cause[];
   parsed?: Record<string, [Parsed, Parsed]>;
   scenes: number;
   weight: number;
@@ -108,7 +112,7 @@ const classify = (s: StringEntry, rt: RoundTrip): Verdict => {
   if (!rt.edits) return { ...base, class: "unsettled", stored: [] };
   const stored = [...new Set(rt.edits.map((e) => e.stored))];
   if (stored.length > 1) flags.push("caret_dependent");
-  let cls: Class = "identical";
+  let cls = "identical" as Class;
   let parsed: Verdict["parsed"];
   let signature: string | undefined;
   rt.edits.forEach((e) => {
@@ -121,12 +125,15 @@ const classify = (s: StringEntry, rt: RoundTrip): Verdict => {
     }
     cls = worse(cls, next);
   });
+  const changed = stored.find((v): v is string => v !== null && v !== s.latex);
   return {
     ...base,
     class: cls,
     stored: stored.filter((v): v is string => v !== null),
     parsed,
     signature,
+    ...((cls === "meaning_change" || cls === "breaks_on_edit") &&
+      changed !== undefined && { causes: causes(s.latex, changed) }),
   };
 };
 
@@ -198,11 +205,19 @@ describe.skipIf(!dir)("pass 4: classify", () => {
 
     const byClass = Object.fromEntries(CLASSES.map((c) => [c, tally()]));
     const byFlag = Object.fromEntries(FLAGS.map((f) => [f, tally()]));
+    const byCause: Record<string, ReturnType<typeof tally>> = {};
+    // Scenes with a string an edit changes in meaning or breaks.
+    const atRisk = { scenes: 0, weight: 0 };
     const crossTab: Record<string, number> = {};
     verdicts.forEach((v) => {
       const s = strings.get(v.latex)!;
       byClass[v.class].strings += 1;
       byClass[v.class].occurrences += s.occurrences;
+      v.causes?.forEach((c) => {
+        byCause[c] ??= tally();
+        byCause[c].strings += 1;
+        byCause[c].occurrences += s.occurrences;
+      });
       v.flags.forEach((f) => {
         byFlag[f].strings += 1;
         byFlag[f].occurrences += s.occurrences;
@@ -226,11 +241,13 @@ describe.skipIf(!dir)("pass 4: classify", () => {
       totalWeight += weight;
       const classes = new Set<string>();
       const flags = new Set<string>();
+      const sceneCauses = new Set<string>();
       mathStrings(scene.migrated.items).forEach((o) => {
         const v = verdicts.get(o.latex);
         if (!v) return;
         classes.add(v.class);
         v.flags.forEach((f) => flags.add(f));
+        v.causes?.forEach((c) => sceneCauses.add(c));
         if (!CANDIDATE.includes(v.class)) return;
         const list = occurrences.get(o.latex) ?? [];
         if (list.some((x) => x.key === scene.key)) return;
@@ -245,6 +262,10 @@ describe.skipIf(!dir)("pass 4: classify", () => {
         list.length = Math.min(list.length, EVAL_SCENES);
         occurrences.set(o.latex, list);
       });
+      if (CANDIDATE.some((c) => classes.has(c))) {
+        atRisk.scenes += 1;
+        atRisk.weight += weight;
+      }
       classes.forEach((c) => {
         byClass[c].scenes += 1;
         byClass[c].weight += weight;
@@ -252,6 +273,10 @@ describe.skipIf(!dir)("pass 4: classify", () => {
       flags.forEach((f) => {
         byFlag[f].scenes += 1;
         byFlag[f].weight += weight;
+      });
+      sceneCauses.forEach((c) => {
+        byCause[c].scenes += 1;
+        byCause[c].weight += weight;
       });
     });
 
@@ -336,6 +361,8 @@ describe.skipIf(!dir)("pass 4: classify", () => {
       missing,
       byClass,
       byFlag,
+      byCause,
+      atRisk,
       crossTab,
       evaluation: evalTally,
       errorCodes,
@@ -347,7 +374,7 @@ describe.skipIf(!dir)("pass 4: classify", () => {
       `${JSON.stringify(summary, null, 2)}\n`,
     );
     process.stderr.write(
-      `${JSON.stringify({ byClass, byFlag, evaluation: evalTally }, null, 1)}\n`,
+      `${JSON.stringify({ byClass, byFlag, byCause, evaluation: evalTally }, null, 1)}\n`,
     );
     expect(verdicts.size).toBeGreaterThan(0);
   }, 7_200_000);

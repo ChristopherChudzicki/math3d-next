@@ -126,3 +126,29 @@ export const changeSignature = (a: string, b: string): string => {
     s.slice(start, s.length - end).replace(/\d+/g, "0");
   return `${part(a)} → ${part(b)}`;
 };
+
+/** The MathLive behaviours pass 4 has found to change a stored string on edit. */
+export const CAUSES = {
+  /** Greek written as a Unicode letter loads as `\gamma` and so on. */
+  unicode_greek: (a: string, b: string) =>
+    /[\u0370-\u03ff]/.test(a) && /\\[a-zA-Z]+/.test(b) && b.length > a.length,
+  /** An unbraced exponent is one character: `x^(2)` → `x^{(}2)`, `x^.5` → `x^{.}5`. */
+  unbraced_superscript: (a: string, b: string) =>
+    /\^[(.]/.test(a) && /\^\{[(.]\}/.test(b),
+  /** A plain `(` inside a function's plain `(…)` is dropped: `\sin((a))` → `\sin(a))`. */
+  paren_dropped: (a: string, b: string) =>
+    (a.match(/\(/g) ?? []).length > (b.match(/\(/g) ?? []).length,
+  /** A second subscript or exponent joins the first: `w_{1,w}_2` → `w_{1,w2}`. */
+  double_script: (a: string) => /([_^])\{[^{}]*\}\1/.test(a),
+  /** `z'` becomes `z^{\prime}`. */
+  prime: (a: string, b: string) => a.includes("'") && b.includes("\\prime"),
+} as const;
+export type Cause = keyof typeof CAUSES | "other";
+
+/** Which of CAUSES explain the change from `a` to `b`. */
+export const causes = (a: string, b: string): Cause[] => {
+  const found = (Object.keys(CAUSES) as (keyof typeof CAUSES)[]).filter((c) =>
+    CAUSES[c](a, b),
+  );
+  return found.length ? found : ["other"];
+};

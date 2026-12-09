@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeSignature, compare, hasPlainBracket } from "./classify";
+import { causes, changeSignature, compare, hasPlainBracket } from "./classify";
 
 describe("compare", () => {
   it.each([
@@ -67,5 +67,20 @@ describe("changeSignature", () => {
   it("keeps only the differing part, with numbers written 0", () => {
     expect(changeSignature("2γ+13", "2\\gamma+13")).toBe("γ → \\gamma");
     expect(changeSignature("x_12+y", "x_{12}+y")).toBe("0 → {0}");
+  });
+});
+
+describe("causes", () => {
+  it.each([
+    ["2γ", "2\\gamma", "unicode_greek"],
+    ["x^(2)", "x^{(}2)", "unbraced_superscript"],
+    ["x^.5", "x^{.}5", "unbraced_superscript"],
+    ["\\sin((a))", "\\sin(a))", "paren_dropped"],
+    ["w_{1,w}_2", "w_{1,w2}", "double_script"],
+    ["e^{-x}^2", "e^{-x2}", "double_script"],
+    ["z'", "z^{\\prime}", "prime"],
+    ["a", "b", "other"],
+  ])("%s → %s is %s", (a, b, expected) => {
+    expect(causes(a, b)).toEqual([expected]);
   });
 });
