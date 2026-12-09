@@ -7,7 +7,7 @@ from fractions import Fraction
 from typing import Any, Literal, cast
 
 import scenes.legacy_scene_utils.legacy_data as old
-from scenes.legacy_scene_utils import definitions, mathquill, operators, pdiff
+from scenes.legacy_scene_utils import definitions, mathjs3, mathquill, operators, pdiff
 from scenes.legacy_scene_utils.color_expr import SurfaceKind, translate_color_expr
 from scenes.legacy_scene_utils.issue_log import IssueLog
 from scenes.legacy_scene_utils.latex_tokens import NAME
@@ -199,7 +199,8 @@ class ItemMigrator:
 
     # Legacy properties that are plain text. `name` isn't: the parser reads it.
     PLAIN_TEXT = frozenset({"description", "color", "label", "axis", "axes"})
-    # Legacy properties pdiff and operators skip: plain text, and `name`.
+    # Legacy properties pdiff, mathjs3 and operators skip: plain text, and
+    # `name`.
     NOT_MATH = PLAIN_TEXT | {"name"}
 
     def rewrite_math(
@@ -230,6 +231,14 @@ class ItemMigrator:
             pdiff.rewrite,
             "Kept pdiff in {key}, which math3d-next can't express: {expr}",
         )
+
+    def rewrite_mathjs3(self, props: dict) -> dict:
+        return {
+            key: mathjs3.rewrite(value)
+            if isinstance(value, str) and key not in self.NOT_MATH
+            else value
+            for key, value in props.items()
+        }
 
     def rewrite_operators(self, props: dict) -> dict:
         return self.rewrite_math(
@@ -755,7 +764,9 @@ class ItemMigrator:
         self.log.set_prefix(item_id)
         self.item_id = item_id
         self.item_type = item_type
-        copy = self.rewrite_operators(self.rewrite_pdiff(self.rewrite_mathquill(copy)))
+        copy = self.rewrite_operators(
+            self.rewrite_pdiff(self.rewrite_mathjs3(self.rewrite_mathquill(copy)))
+        )
 
         if item_type == "AXIS":
             return AxisItem(
