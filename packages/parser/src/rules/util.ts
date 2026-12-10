@@ -138,7 +138,7 @@ const unwrapDecorativeText = (text: string) =>
 // Commands that stand for a name: Greek letters, and the unit vectors the
 // on-screen keyboard inserts.
 const NAME_COMMANDS =
-  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|uniti|unitj|unitk|unitx|unity|unitz";
+  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|varkappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|varGamma|varDelta|varTheta|varLambda|varXi|varPi|varSigma|varUpsilon|varPhi|varPsi|varOmega|uniti|unitj|unitk|unitx|unity|unitz";
 
 /**
  * A name at the end of text: a letter that doesn't end a command, a subscript

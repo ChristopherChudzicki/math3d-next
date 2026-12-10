@@ -187,6 +187,15 @@ test("Typing an inline shortcut inserts its LaTeX", async ({
     .toBe(String.raw`\operatorname{rescale}`);
 });
 
+test("Typing a variant Greek letter's name inserts its command", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  await mf.pressSequentially("varphi");
+  await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\varphi`);
+});
+
 test.describe("Typing a function name inserts the bare function", () => {
   const cases = [
     ["sin(x)", String.raw`\sin\left(x\right)`],
