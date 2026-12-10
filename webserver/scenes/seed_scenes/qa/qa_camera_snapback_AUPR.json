@@ -19,8 +19,8 @@
         "isPanEnabled": "true",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "[6, -10, 6]",
-        "target": "[1, 1, 0]",
+        "position": "\\left[6, -10, 6\\right]",
+        "target": "\\left[1, 1, 0\\right]",
         "updateOnDrag": "false",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -204,12 +204,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "[-3, 3]"
+              "rhs": "\\left[-3, 3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "[-3, 3]"
+              "rhs": "\\left[-3, 3\\right]"
             }
           ]
         },
@@ -230,7 +230,7 @@
       "id": "2",
       "type": "POINT",
       "properties": {
-        "coords": "[0, 0, 2]",
+        "coords": "\\left[0, 0, 2\\right]",
         "description": "Point",
         "size": "8",
         "visible": true,
@@ -270,12 +270,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "[-3, 3]"
+              "rhs": "\\left[-3, 3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "[-3, 3]"
+              "rhs": "\\left[-3, 3\\right]"
             }
           ]
         },

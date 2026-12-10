@@ -9,7 +9,14 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from scenes.legacy_scene_utils import definitions, operators, pdiff
+from scenes.legacy_scene_utils import (
+    brackets,
+    definitions,
+    mathjs3,
+    mathquill,
+    operators,
+    pdiff,
+)
 
 # LaTeX whitespace: "\ " (explicit space) and plain spaces. math3d-next's
 # parser can treat a space as a token separator (`x y` vs `xy`), so this can
@@ -61,14 +68,16 @@ def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]
     parameters of the function ``value`` is the body of."""
     if not isinstance(value, str):
         return value, []
-    # The translator's order: rewrite_pdiff, rewrite_operators, then
-    # translate_item's removal of definitions. They cover math3d-react's
-    # `pdiff`, `|` (dot) and `\&` (cross), which math3d-next lacks, and the
-    # definitions in a value, which math3d-next rejects.
+    # The translator's order: rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff,
+    # rewrite_operators, then translate_item's removal of definitions and
+    # bracket fence.
     rewrites: list[tuple[str, Callable[[str], tuple[str, list[str]]]]] = [
+        ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), [])),
+        ("mathjs3_rewrite", lambda v: (mathjs3.rewrite(v), [])),
         ("pdiff_rewrite", pdiff.rewrite),
         ("operator_rewrite", operators.rewrite),
         ("definition_rewrite", lambda v: definitions.rewrite(v, params)),
+        ("bracket_fence", lambda v: (brackets.fence(v), [])),
     ]
     names = []
     for name, rewrite in rewrites:

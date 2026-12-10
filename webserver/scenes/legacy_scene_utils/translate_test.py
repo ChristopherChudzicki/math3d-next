@@ -78,8 +78,8 @@ def test_boolean_variable():
             },
             {
                 "useRelative": "true",
-                "position": "[0.1, 0.2, 0.6]",
-                "target": "[0.0, 0.0, -0.2]",
+                "position": "\\left[0.1, 0.2, 0.6\\right]",
+                "target": "\\left[0.0, 0.0, -0.2\\right]",
             },
         ),
         (
@@ -92,14 +92,17 @@ def test_boolean_variable():
             },
             {
                 "useRelative": "false",
-                "position": "[1+1, 2, 3]",
-                "target": "[0, 0, -1]",
+                "position": "\\left[1+1, 2, 3\\right]",
+                "target": "\\left[0, 0, -1\\right]",
                 "updateOnDrag": "false",
             },
         ),
         (
             {"relativePosition": [0, -2, 0], "relativeLookAt": [0, 0, 0]},
-            {"position": "[0.0, -2.0, 0.0]", "target": "[0.0, 0.0, 0.0]"},
+            {
+                "position": "\\left[0.0, -2.0, 0.0\\right]",
+                "target": "\\left[0.0, 0.0, 0.0\\right]",
+            },
         ),
         (
             # math3d-react saves an orthographic camera dollied 50x away from
@@ -111,8 +114,8 @@ def test_boolean_variable():
             },
             {
                 "isOrthographic": "true",
-                "position": "[0.0, 0.0, 2.0]",
-                "target": "[0.0, 0.0, 0.0]",
+                "position": "\\left[0.0, 0.0, 2.0\\right]",
+                "target": "\\left[0.0, 0.0, 0.0\\right]",
             },
         ),
     ],
@@ -133,8 +136,8 @@ def test_camera(in_patch, out_patch):
             "isPanEnabled": "false",
             "isRotateEnabled": "true",
             "isZoomEnabled": "true",
-            "position": "[0.5, -2, 0.5]",
-            "target": "[0, 0, 0]",
+            "position": "\\left[0.5, -2, 0.5\\right]",
+            "target": "\\left[0, 0, 0\\right]",
             "updateOnDrag": "true",
             "useRelative": "true",
             **out_patch,
@@ -225,7 +228,7 @@ def test_camera(in_patch, out_patch):
                     "items": [
                         {
                             "params": ["y"],
-                            "rhs": "[0, y]",
+                            "rhs": "\\left[0, y\\right]",
                             "type": "function",
                         },
                         {
@@ -795,7 +798,7 @@ def test_vector_field(in_patch, out_patch):
             "end": "true",
             "expr": {
                 "params": ["x", "y", "z"],
-                "rhs": "\\frac{[y,\\ -x,\\ 0]}{\\sqrt{x^2+y^2}}",
+                "rhs": "\\frac{\\left[y,\\ -x,\\ 0\\right]}{\\sqrt{x^2+y^2}}",
                 "type": "function",
             },
             "opacity": "1",
@@ -926,6 +929,18 @@ def test_dot_and_cross_are_rewritten_in_expressions_but_not_text():
             "some-id: Kept | or \\& in value, with no clear dot or cross reading: |z|",
         )
     ]
+
+
+def test_plain_brackets_are_fenced_in_expressions_but_not_text():
+    migrator = ItemMigrator()
+    description = "Try [1,2]"
+    item = migrator.translate_item(
+        {"type": "VARIABLE", "name": "a", "value": "[1,2]", "description": description},
+        "some-id",
+    )
+    assert isinstance(item, VariableItem)
+    assert item.properties.value.rhs == "\\left[1,2\\right]"
+    assert item.properties.description == description
 
 
 @pytest.mark.parametrize(

@@ -15,7 +15,7 @@ brackets is left as it is.
 """
 
 import re
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 
 from scenes.legacy_scene_utils.latex_tokens import (
     SPACE,
@@ -136,38 +136,43 @@ def rewrite(latex: str, params: Collection[str] = ()) -> tuple[str, list[str]]:
     return (latex, []) if rewritten is None else (rewritten, removed)
 
 
-def _rewrite_value(value, removed: list[str]):
-    """``value``, a stored property, with its math text rewritten."""
-    if isinstance(value, str):
-        rewritten, found = rewrite(value)
-        removed += found
-        return rewritten
-    if not isinstance(value, dict):
+def map_math(
+    properties: dict, apply: Callable[[str, str, Collection[str]], str]
+) -> dict:
+    """``properties``, a stored item's, with ``apply(key, latex, params)``
+    applied to each math string; ``params`` are those of the function the text
+    is the body of. Plain-text properties and an ``assignment``'s ``lhs`` are
+    left alone."""
+
+    def walk(key: str, value):
+        if isinstance(value, str):
+            return apply(key, value, ())
+        if not isinstance(value, dict):
+            return value
+        kind = value.get("type")
+        if kind == "expr":
+            return {**value, "expr": apply(key, value["expr"], ())}
+        if kind in ("assignment", "function"):
+            params = value.get("params") or params_of(value.get("lhs", ""))
+            return {**value, "rhs": apply(key, value["rhs"], params)}
+        if kind == "array":
+            return {**value, "items": [walk(key, item) for item in value["items"]]}
         return value
-    kind = value.get("type")
-    if kind == "expr":
-        return {**value, "expr": _rewrite_value(value["expr"], removed)}
-    if kind in ("assignment", "function"):
-        params = value.get("params") or params_of(value.get("lhs", ""))
-        rhs, found = rewrite(value["rhs"], params)
-        removed += found
-        return {**value, "rhs": rhs}
-    if kind == "array":
-        return {
-            **value,
-            "items": [_rewrite_value(item, removed) for item in value["items"]],
-        }
-    return value
+
+    return {
+        key: value if key in NOT_MATH else walk(key, value)
+        for key, value in properties.items()
+    }
 
 
 def rewrite_properties(properties: dict) -> tuple[dict, list[tuple[str, str]]]:
     """``properties``, a stored item's, with each definition in a math value
-    removed, and the ``(key, definition)`` pairs removed. An ``assignment``'s
-    ``lhs`` is left alone."""
+    removed, and the ``(key, definition)`` pairs removed."""
     removed: list[tuple[str, str]] = []
-    rewritten = {}
-    for key, value in properties.items():
-        found: list[str] = []
-        rewritten[key] = value if key in NOT_MATH else _rewrite_value(value, found)
-        removed += [(key, definition) for definition in found]
-    return rewritten, removed
+
+    def remove(key: str, latex: str, params: Collection[str]) -> str:
+        rewritten, found = rewrite(latex, params)
+        removed.extend((key, definition) for definition in found)
+        return rewritten
+
+    return map_math(properties, remove), removed

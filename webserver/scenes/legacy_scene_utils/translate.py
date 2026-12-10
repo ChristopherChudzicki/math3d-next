@@ -7,7 +7,14 @@ from fractions import Fraction
 from typing import Any, Literal, cast
 
 import scenes.legacy_scene_utils.legacy_data as old
-from scenes.legacy_scene_utils import definitions, mathjs3, mathquill, operators, pdiff
+from scenes.legacy_scene_utils import (
+    brackets,
+    definitions,
+    mathjs3,
+    mathquill,
+    operators,
+    pdiff,
+)
 from scenes.legacy_scene_utils.color_expr import SurfaceKind, translate_color_expr
 from scenes.legacy_scene_utils.issue_log import IssueLog
 from scenes.legacy_scene_utils.latex_tokens import NAME
@@ -752,6 +759,9 @@ class ItemMigrator:
             self.log.warning(
                 f"Removed a definition in {key}, kept its value: {definition}"
             )
+        # Outside _translate_item's rewrite chain, so the values it writes itself
+        # (the camera, legacy defaults) are fenced too.
+        properties = brackets.fence_properties(properties)
         return translated.model_copy(
             update={"properties": type(translated.properties)(**properties)}
         )

@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "[-6, -4, 2]",
-        "target": "[0, 0, 0]",
+        "position": "\\left[-6, -4, 2\\right]",
+        "target": "\\left[0, 0, 0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -183,7 +183,7 @@
       "id": "1",
       "type": "POINT",
       "properties": {
-        "coords": "[1, 1, 1]",
+        "coords": "\\left[1, 1, 1\\right]",
         "description": "Point",
         "size": "4",
         "visible": true,
@@ -202,7 +202,7 @@
       "id": "2",
       "type": "POINT",
       "properties": {
-        "coords": "[-1, 1, 1]",
+        "coords": "\\left[-1, 1, 1\\right]",
         "description": "Point",
         "size": "8",
         "visible": true,
@@ -221,7 +221,7 @@
       "id": "3",
       "type": "POINT",
       "properties": {
-        "coords": "[0, -1, 1]",
+        "coords": "\\left[0, -1, 1\\right]",
         "description": "Point",
         "size": "16",
         "visible": true,
@@ -240,7 +240,7 @@
       "id": "4",
       "type": "POINT",
       "properties": {
-        "coords": "[2, 2, 0]",
+        "coords": "\\left[2, 2, 0\\right]",
         "description": "Point",
         "size": "24",
         "visible": true,
@@ -259,7 +259,7 @@
       "id": "5",
       "type": "POINT",
       "properties": {
-        "coords": "[2.1, 2.1, 0]",
+        "coords": "\\left[2.1, 2.1, 0\\right]",
         "description": "Point",
         "size": "24",
         "visible": true,
@@ -278,7 +278,7 @@
       "id": "6",
       "type": "POINT",
       "properties": {
-        "coords": "[[0, 0, 2], [0, 0, 2.5], [0, 0, 3]]",
+        "coords": "\\left[\\left[0, 0, 2\\right], \\left[0, 0, 2.5\\right], \\left[0, 0, 3\\right]\\right]",
         "description": "Point",
         "size": "10",
         "visible": true,

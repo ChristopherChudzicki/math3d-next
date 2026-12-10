@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "[-8, -6, 4]",
-        "target": "[0, 0, 0]",
+        "position": "\\left[-8, -6, 4\\right]",
+        "target": "\\left[0, 0, 0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -204,12 +204,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "[-3, 3]"
+              "rhs": "\\left[-3, 3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "[-3, 3]"
+              "rhs": "\\left[-3, 3\\right]"
             }
           ]
         },
@@ -251,12 +251,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "[-3, 3]"
+              "rhs": "\\left[-3, 3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "[-3, 3]"
+              "rhs": "\\left[-3, 3\\right]"
             }
           ]
         },

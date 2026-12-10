@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "[-6, -4, 2]",
-        "target": "[0, 0, 0]",
+        "position": "\\left[-6, -4, 2\\right]",
+        "target": "\\left[0, 0, 0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -198,8 +198,8 @@
         "width": "6",
         "start": "false",
         "end": "true",
-        "components": "[2, 1, 1]",
-        "tail": "[0, 0, 0]"
+        "components": "\\left[2, 1, 1\\right]",
+        "tail": "\\left[0, 0, 0\\right]"
       }
     },
     {
@@ -221,8 +221,8 @@
         "width": "4",
         "start": "false",
         "end": "true",
-        "components": "[-1, 2, 0]",
-        "tail": "[1, 1, 1]"
+        "components": "\\left[-1, 2, 0\\right]",
+        "tail": "\\left[1, 1, 1\\right]"
       }
     },
     {
@@ -244,8 +244,8 @@
         "width": "4",
         "start": "true",
         "end": "true",
-        "components": "[0, 0, 2]",
-        "tail": "[-2, -2, 0]"
+        "components": "\\left[0, 0, 2\\right]",
+        "tail": "\\left[-2, -2, 0\\right]"
       }
     },
     {
@@ -270,15 +270,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-3, 3]"
+              "expr": "\\left[-3, 3\\right]"
             },
             {
               "type": "expr",
-              "expr": "[0, 0]"
+              "expr": "\\left[0, 0\\right]"
             },
             {
               "type": "expr",
-              "expr": "[2, 2]"
+              "expr": "\\left[2, 2\\right]"
             }
           ]
         },
@@ -315,15 +315,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-3, 3]"
+              "expr": "\\left[-3, 3\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-3, 3]"
+              "expr": "\\left[-3, 3\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-1, 1]"
+              "expr": "\\left[-1, 1\\right]"
             }
           ]
         },
