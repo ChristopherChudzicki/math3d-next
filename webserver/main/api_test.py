@@ -23,11 +23,10 @@ def test_authentication_error_maps_to_403_forbidden_body():
 
 
 @pytest.mark.django_db
-def test_validation_error_maps_to_400_detail_body():
-    # Global handler maps Ninja's request-validation failure (default 422) to a 400
-    # with a {"detail": [...]} body. An empty create body omits required `items`.
+def test_validation_error_returns_422_detail_body():
+    # An empty create body omits required `items`.
     response = Client().post("/v1/scenes/", data={}, content_type="application/json")
-    assert response.status_code == 400
+    assert response.status_code == 422
     body = response.json()
     assert set(body.keys()) == {"detail"}
     assert isinstance(body["detail"], list)
