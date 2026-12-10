@@ -138,6 +138,43 @@ test.describe("A closing bracket typed inside a fraction, root or script", () =>
   });
 });
 
+test.describe("Non-ASCII input is written as commands", () => {
+  test("keeps the caret where it was", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    // A "γ" set this way stays as it is until a keystroke rewrites the value.
+    await mf.evaluate((el: MathfieldElement) => {
+      el.setValue(String.raw`\frac{1}{γ}+x`);
+      el.executeCommand("moveToMathfieldEnd");
+    });
+    await mf.press("ArrowLeft");
+    await mf.press("2");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\frac{1}{\gamma}+2x`);
+    // Lands before "x" only if the rewrite kept the caret.
+    await mf.press("3");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\frac{1}{\gamma}+23x`);
+  });
+
+  // MathLive itself keeps a letter typed into an empty field as it came.
+  test("a letter typed into an empty field; undo and redo step past the rewrite", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    const run = (command: "undo" | "redo") =>
+      mf.evaluate((e, c) => (e as MathfieldElement).executeCommand(c), command);
+    await mf.pressSequentially("γ");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\gamma`);
+    await run("undo");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("");
+    await run("redo");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\gamma`);
+  });
+});
+
 test("Typing an inline shortcut inserts its LaTeX", async ({
   page,
   prepareScene,

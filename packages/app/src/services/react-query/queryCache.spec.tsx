@@ -52,6 +52,22 @@ test.each([
     },
   },
   {
+    name: "a 422 ApiError",
+    error: apiError(422, {
+      detail: [{ type: "b" }, { type: "a" }, { type: "b" }],
+    }),
+    captured: {
+      fingerprint: ["api", "GET", SCENE_PATH, "422"],
+      tags: {
+        query: "scenes.detail",
+        "api.method": "GET",
+        "api.path": SCENE_PATH,
+        "api.status": "422",
+        "api.error_types": "a,b",
+      },
+    },
+  },
+  {
     name: "a plain Error",
     error: new Error("boom"),
     captured: { tags: { query: "scenes.detail" } },

@@ -4,6 +4,7 @@ import math
 import re
 from dataclasses import dataclass
 
+import pydantic
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
@@ -15,6 +16,7 @@ from scenes.legacy_scene_utils.translate import (
     blank_to_empty,
 )
 from scenes.models import LegacyScene, Scene, is_invalid_key_error
+from scenes.schemas.math_items import NON_ASCII_MATH
 
 logger = logging.getLogger(__name__)
 
@@ -167,8 +169,24 @@ def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
     )
 
 
+class UntranslatableScene(Exception):
+    """A legacy scene whose translation has non-ASCII math text."""
+
+
 def migrate_scene(legacy_scene: LegacyScene) -> TranslatedScene | None:
-    translated = translate_legacy_scene(legacy_scene.dehydrated)
+    try:
+        translated = translate_legacy_scene(legacy_scene.dehydrated)
+    except pydantic.ValidationError as e:
+        if any(x["type"] != NON_ASCII_MATH for x in e.errors()):
+            raise
+        # The translator stops at the first item that fails, so the note names
+        # that item's characters. Before the atomic block, so raising keeps
+        # both writes.
+        messages = dict.fromkeys(x["msg"] for x in e.errors())
+        legacy_scene.migration_note = f"ERROR {'; '.join(messages)}"
+        legacy_scene.save(update_fields=["migration_note"])
+        Scene.objects.filter(key=legacy_scene.key, is_legacy=True).delete()
+        raise UntranslatableScene(legacy_scene.key) from e
     if translated.creation_date is None:
         raise KeyError("creationDate")
     with transaction.atomic():

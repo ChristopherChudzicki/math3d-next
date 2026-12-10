@@ -351,6 +351,17 @@ describe("Parsing assignments and function assignments", () => {
       assertErrorMatches(err.lhs, INVALID_LHS);
     });
 
+    it("rejects non-ASCII text, naming each character once", () => {
+      expect(() => parser.parse("γ+θ+γ")).toThrow(
+        'Math can\'t contain "γ", "θ".',
+      );
+    });
+
+    it("names the non-ASCII character in a parameter, not a generic left-side error", () => {
+      const err = getParseError(itemFunction(["θ"], "0"));
+      assertErrorMatches(err.lhs, /Math can't contain "θ"/);
+    });
+
     it("rejects a right side that is more than one expression", () => {
       const err = getParseError({ type: "assignment", lhs: "q", rhs: "1; 2" });
       assertErrorMatches(err.rhs, /Invalid right-hand side/);

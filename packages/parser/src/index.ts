@@ -8,5 +8,5 @@ export type {
   ValidatedParseableObjs,
 } from "./interfaces";
 export { ParameterErrors, FUNCTION_ARITY } from "./rules";
-export { DetailedAssignmentError } from "./MathJsParser";
+export { DetailedAssignmentError, nonAsciiChars } from "./MathJsParser";
 export { isOtherwiseCondition } from "./rules/casesRule";

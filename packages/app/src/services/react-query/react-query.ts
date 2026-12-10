@@ -24,6 +24,17 @@ const backendEventId = (data: unknown): string | undefined => {
   return typeof id === "string" ? id : undefined;
 };
 
+/** The distinct error types in a 422 body (`{"detail": [{"type": …}]}`). */
+const validationErrorTypes = (data: unknown): string | undefined => {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { detail } = data as { detail?: unknown };
+  if (!Array.isArray(detail)) return undefined;
+  const types = detail
+    .map((e: { type?: unknown }) => e?.type)
+    .filter((t): t is string => typeof t === "string");
+  return types.length ? [...new Set(types)].sort().join(",") : undefined;
+};
+
 /**
  * Report a failed query or mutation to Sentry, unless its status is one the
  * caller expects. Network failures are warnings grouped per endpoint, so one
@@ -51,6 +62,7 @@ const reportFailure = (
   }
   if (error instanceof ApiError && error.method && error.schemaPath) {
     const eventId = backendEventId(error.data);
+    const errorTypes = validationErrorTypes(error.data);
     Sentry.captureException(error, {
       fingerprint: ["api", error.method, error.schemaPath, `${error.status}`],
       tags: {
@@ -59,6 +71,7 @@ const reportFailure = (
         "api.path": error.schemaPath,
         "api.status": `${error.status}`,
         ...(eventId && { backend_event_id: eventId }),
+        ...(errorTypes && { "api.error_types": errorTypes }),
       },
     });
     return;

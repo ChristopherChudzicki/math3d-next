@@ -9,7 +9,11 @@ from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
 from main.ninja_auth import session_auth
-from scenes.legacy_scene_utils.migrate_scene import legacy_title, migrate_scene
+from scenes.legacy_scene_utils.migrate_scene import (
+    UntranslatableScene,
+    legacy_title,
+    migrate_scene,
+)
 from scenes.models import SCENE_KEY_PATTERN, LegacyScene, Scene
 from scenes.schemas import (
     LegacySceneInSchema,
@@ -75,9 +79,10 @@ def get_scene_meta(request, key: str):
     """Title lookup for the edge OG Worker. Unlike ``get_scene``, it never
     increments ``times_accessed`` or migrates a legacy key.
 
-    200 for every scene ``get_scene`` serves and 404 for every key it 404s. A
-    legacy scene whose migration fails (``get_scene`` 500s) may get either. An
-    un-migrated legacy scene gets the title its migration would give it.
+    200 for every scene ``get_scene`` serves, 404 for an unknown key. A legacy
+    scene ``get_scene`` can't serve (its migration fails: 500; its math isn't
+    ASCII: 404) still gets 200 here, with the title its migration would give
+    it.
     """
     # A legacy key outside the pattern never migrates, so get_scene 404s it.
     if not re.match(SCENE_KEY_PATTERN, key):
@@ -112,6 +117,8 @@ def get_scene(request, key: str):
         legacy.save()
         try:
             migrate_scene(legacy)
+        except UntranslatableScene:
+            raise Http404 from None
         except Exception:
             # A translator bug shouldn't break a scene that migrated before.
             if not Scene.objects.filter(key=key).exists():

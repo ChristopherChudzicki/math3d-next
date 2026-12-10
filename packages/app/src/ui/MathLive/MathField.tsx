@@ -3,6 +3,7 @@ import "./mathlive";
 import type { Keybinding, MathfieldElement } from "mathlive";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
 import { handleCloserKeydown } from "./closers";
 import type { MathFieldWebComponentProps } from "./types";
@@ -132,6 +133,28 @@ const MathField = (props: MathfieldProps) => {
     }
   });
 
+  const handleInput: OnMathFieldChange = (e) => {
+    const field = e.currentTarget;
+    const { inputType } = e.nativeEvent as InputEvent;
+    // MathLive keeps text typed or pasted into an empty field as it came:
+    // rewrite it as commands (γ → \gamma).
+    const commands = nonAsciiChars(field.value).length
+      ? field.getValue("latex-unstyled")
+      : field.value;
+    if (commands !== field.value) {
+      if (inputType === "historyUndo" || inputType === "historyRedo") {
+        // The rewrite is its own undo step: step past the state before it.
+        // The repeated command fires its own input event.
+        field.executeCommand(inputType === "historyUndo" ? "undo" : "redo");
+        return;
+      }
+      const { position } = field;
+      field.setValue(commands);
+      field.position = position; // the same symbols, so the same position
+    }
+    onChange?.(e);
+  };
+
   // A new ref callback each render would detach and reattach the ref,
   // setting `mf` twice per render.
   const composedRef = useMemo(() => composeRefs(ref, setMf), [ref]);
@@ -139,7 +162,7 @@ const MathField = (props: MathfieldProps) => {
     <math-field
       {...others}
       class={className}
-      onInput={onChange}
+      onInput={handleInput}
       ref={composedRef}
     />
   );

@@ -138,9 +138,10 @@ export interface paths {
      * @description Title lookup for the edge OG Worker. Unlike ``get_scene``, it never
      *     increments ``times_accessed`` or migrates a legacy key.
      *
-     *     200 for every scene ``get_scene`` serves and 404 for every key it 404s. A
-     *     legacy scene whose migration fails (``get_scene`` 500s) may get either. An
-     *     un-migrated legacy scene gets the title its migration would give it.
+     *     200 for every scene ``get_scene`` serves, 404 for an unknown key. A legacy
+     *     scene ``get_scene`` can't serve (its migration fails: 500; its math isn't
+     *     ASCII: 404) still gets 200 here, with the title its migration would give
+     *     it.
      */
     get: operations["scenes_api_get_scene_meta"];
     put?: never;
