@@ -11,8 +11,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "[0.9, -1.6, 0.9]",
-        "target": "[0, 0, 0]",
+        "position": "\\left[0.9, -1.6, 0.9\\right]",
+        "target": "\\left[0, 0, 0\\right]",
         "updateOnDrag": "true",
         "useRelative": "true"
       }
@@ -339,15 +339,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-3, 3]"
+              "expr": "\\left[-3, 3\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-3, 3]"
+              "expr": "\\left[-3, 3\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-1.5, 1.5]"
+              "expr": "\\left[-1.5, 1.5\\right]"
             }
           ]
         },
@@ -413,7 +413,7 @@
         "zOrder": "",
         "label": "",
         "labelVisible": "false",
-        "coords": "[[0,0,2.5],[2.5,0,0]]",
+        "coords": "\\left[\\left[0,0,2.5\\right],\\left[2.5,0,0\\right]\\right]",
         "size": "12"
       }
     },
@@ -436,7 +436,7 @@
         "width": "6",
         "start": "false",
         "end": "true",
-        "coords": "[[-2.5,-2.5,0],[-2.5,-2.5,2.5]]"
+        "coords": "\\left[\\left[-2.5,-2.5,0\\right],\\left[-2.5,-2.5,2.5\\right]\\right]"
       }
     }
   ],

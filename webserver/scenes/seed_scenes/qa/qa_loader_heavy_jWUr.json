@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "[-6, -4, 2]",
-        "target": "[0, 0, 0]",
+        "position": "\\left[-6, -4, 2\\right]",
+        "target": "\\left[0, 0, 0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -198,15 +198,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -242,15 +242,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -286,15 +286,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -330,15 +330,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -374,15 +374,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -418,15 +418,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -462,15 +462,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -506,15 +506,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -550,15 +550,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -594,15 +594,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -638,15 +638,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -682,15 +682,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -726,15 +726,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -770,15 +770,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },
@@ -814,15 +814,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "[-5, 5]"
+              "expr": "\\left[-5, 5\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-4, 4]"
+              "expr": "\\left[-4, 4\\right]"
             },
             {
               "type": "expr",
-              "expr": "[-2, 2]"
+              "expr": "\\left[-2, 2\\right]"
             }
           ]
         },

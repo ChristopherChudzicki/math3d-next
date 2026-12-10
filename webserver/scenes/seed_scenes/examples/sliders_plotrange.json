@@ -11,8 +11,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "[-0.7167441624363, -2.104800027939397, 1.500929356164871]",
-        "target": "[0.0, 0.0, 0.0]",
+        "position": "\\left[-0.7167441624363, -2.104800027939397, 1.500929356164871\\right]",
+        "target": "\\left[0.0, 0.0, 0.0\\right]",
         "updateOnDrag": "true",
         "useRelative": "true"
       }

@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "[-6, -4, 2]",
-        "target": "[0, 0, 0]",
+        "position": "\\left[-6, -4, 2\\right]",
+        "target": "\\left[0, 0, 0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1",
-        "divisions": "[4, 8]",
+        "divisions": "\\left[4, 8\\right]",
         "snap": "true"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[8, 2]",
+        "divisions": "\\left[8, 2\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "[10, 10]",
+        "divisions": "\\left[10, 10\\right]",
         "snap": "false"
       }
     },
@@ -183,7 +183,7 @@
       "id": "1",
       "type": "POINT",
       "properties": {
-        "coords": "[3, 4, 1]",
+        "coords": "\\left[3, 4, 1\\right]",
         "description": "Point",
         "size": "8",
         "visible": true,
