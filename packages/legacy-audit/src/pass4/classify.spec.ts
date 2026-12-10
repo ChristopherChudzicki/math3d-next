@@ -18,6 +18,7 @@ import {
   changeSignature,
   type Cause,
   compare,
+  dropsLogBase,
   hasPlainBracket,
   nonAscii,
   rewrittenChars,
@@ -95,6 +96,7 @@ const outcome = (s: StringEntry, edits: Edit[]): Outcome => {
       result = { ...result, class: worse(result.class, "unsettled") };
       return;
     }
+    if (dropsLogBase(s.latex, e.stored)) return;
     const c = compare(s.latex, e.stored, s.roles);
     if (CANDIDATE.includes(c.class)) {
       causes(s.latex, e.stored).forEach((x) => found.add(x));
@@ -236,6 +238,8 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
     const edits = { ends: 0, argument: 0 };
     // Non-ASCII characters some edit writes back as something else.
     const rewritten = new Set<string>();
+    // Strings where an edit deletes a `\log` base, left out of the classes.
+    const logBase = new Set<string>();
     await readJsonl<RoundTrip>(dirFile("roundtrip.jsonl"), (rt) => {
       const s = strings.get(rt.latex);
       if (!s) return;
@@ -243,6 +247,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
       rt.edits?.forEach((e) => {
         edits[e.where === "argument" ? "argument" : "ends"] += 1;
         if (e.stored === null) return;
+        if (dropsLogBase(s.latex, e.stored)) logBase.add(s.latex);
         rewrittenChars(s.latex, e.stored).forEach((c) => rewritten.add(c));
       });
     });
@@ -440,6 +445,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
       crossTab,
       evaluation,
       errorCodes,
+      logBaseStrings: logBase.size,
       nonAscii: {
         rewritten: [...rewritten].sort(),
         kept: Object.fromEntries(

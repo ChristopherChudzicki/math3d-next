@@ -128,6 +128,14 @@ export const nonAscii = (latex: string): string[] => [
 export const rewrittenChars = (a: string, b: string): string[] =>
   nonAscii(a).filter((c) => count(b, c) < count(a, c));
 
+/**
+ * Backspace inside a `\\log`'s base deletes the whole `\\log_{…}`, in any
+ * stored `\\log_b`. A MathLive bug tracked apart from pass 4, so its edits are
+ * left out.
+ */
+export const dropsLogBase = (a: string, b: string) =>
+  count(a, "\\log_") > count(b, "\\log_");
+
 /** The MathLive behaviours pass 4 has found to change a stored string on edit. */
 export const CAUSES = {
   /**
@@ -146,11 +154,6 @@ export const CAUSES = {
   paren_dropped: (a: string, b: string) => count(a, "(") > count(b, "("),
   /** A second subscript or exponent joins the first: `a_{1,b}_2` → `a_{1,b2}`. */
   double_script: (a: string) => /([_^])\{[^{}]*\}\1/.test(a),
-  /**
-   * A typed character and its Backspace inside a `\log`'s base delete the
-   * whole `\log_{…}`: `\log_3\left(t\right)` → `\left(t\right)`.
-   */
-  log_base: (a: string, b: string) => count(a, "\\log_") > count(b, "\\log_"),
   /** `z'` becomes `z^{\prime}`. */
   prime: (a: string, b: string) => a.includes("'") && b.includes("\\prime"),
 } as const;

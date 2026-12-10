@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { causes, changeSignature, compare, hasPlainBracket } from "./classify";
+import {
+  causes,
+  changeSignature,
+  compare,
+  dropsLogBase,
+  hasPlainBracket,
+} from "./classify";
 
 describe("compare", () => {
   it.each([
@@ -93,10 +99,16 @@ describe("causes", () => {
     ["\\sin((a))", "\\sin(a))", "paren_dropped"],
     ["a_{1,b}_2", "a_{1,b2}", "double_script"],
     ["e^{-x}^2", "e^{-x2}", "double_script"],
-    ["\\log_2(x)", "(x)", "log_base"],
     ["z'", "z^{\\prime}", "prime"],
     ["a", "b", "other"],
   ])("%s → %s is %s", (a, b, expected) => {
     expect(causes(a, b)).toEqual([expected]);
+  });
+});
+
+describe("dropsLogBase", () => {
+  it("is true only when an edit loses a `\\log` base", () => {
+    expect(dropsLogBase("\\log_2(x)", "(x)")).toBe(true);
+    expect(dropsLogBase("\\log_2(x)", "\\log_{2}(x)")).toBe(false);
   });
 });
