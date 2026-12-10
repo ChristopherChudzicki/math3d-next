@@ -28,12 +28,10 @@ def _ascii_only(text: str) -> str:
     """Refuse non-ASCII math text, naming each offending character once."""
     if text.isascii():
         return text
-    chars = "".join(dict.fromkeys(c for c in text if not c.isascii()))
+    chars = dict.fromkeys(c for c in text if not c.isascii())
     listed = ", ".join(f'"{c}"' for c in chars)
     raise PydanticCustomError(
-        NON_ASCII_MATH,
-        "Math text must be ASCII; found {listed}",
-        {"chars": chars, "listed": listed},
+        NON_ASCII_MATH, "Math text must be ASCII; found {listed}", {"listed": listed}
     )
 
 

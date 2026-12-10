@@ -497,11 +497,12 @@ def test_migrate_scene_leaves_a_taken_over_row_of_an_untranslatable_key():
 def test_migrate_scene_reraises_a_validation_error_not_only_about_ascii(monkeypatch):
     legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
 
-    def invalid(*args, **kwargs):
+    def raise_ascii_and_int_errors(*args, **kwargs):
         pydantic.TypeAdapter(tuple[MathText, int]).validate_python(("θ", "x"))
 
     monkeypatch.setattr(
-        "scenes.legacy_scene_utils.migrate_scene.translate_legacy_scene", invalid
+        "scenes.legacy_scene_utils.migrate_scene.translate_legacy_scene",
+        raise_ascii_and_int_errors,
     )
     with pytest.raises(pydantic.ValidationError):
         migrate_scene(legacy)

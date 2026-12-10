@@ -136,16 +136,21 @@ const MathField = (props: MathfieldProps) => {
   const handleInput: OnMathFieldChange = (e) => {
     const field = e.currentTarget;
     const { inputType } = e.nativeEvent as InputEvent;
-    // Rewrite non-ASCII as MathLive's commands (`γ` → `\gamma`): MathLive
-    // keeps text typed or pasted into an empty field as it came. Not on undo
-    // or redo: `setValue` adds an undo step, so rewriting there would trap
-    // undo. The symbols stay the same, so restoring `position` keeps the caret.
-    const isHistory =
-      inputType === "historyUndo" || inputType === "historyRedo";
-    if (!isHistory && nonAsciiChars(field.value).length > 0) {
+    // MathLive keeps text typed or pasted into an empty field as it came:
+    // rewrite it as commands (γ → \gamma).
+    const commands = nonAsciiChars(field.value).length
+      ? field.getValue("latex-unstyled")
+      : field.value;
+    if (commands !== field.value) {
+      if (inputType === "historyUndo" || inputType === "historyRedo") {
+        // The rewrite is its own undo step: step past the state before it.
+        // The repeated command fires its own input event.
+        field.executeCommand(inputType === "historyUndo" ? "undo" : "redo");
+        return;
+      }
       const { position } = field;
-      field.setValue(field.getValue("latex-unstyled"));
-      field.position = position;
+      field.setValue(commands);
+      field.position = position; // the same symbols, so the same position
     }
     onChange?.(e);
   };

@@ -54,10 +54,7 @@ const noDefinition = (lhs: string) =>
   new Error(`Remove "${lhs} =": this field can't define a name.`);
 const INVALID_LHS = "Invalid left-hand side.";
 
-/**
- * The parser reads `γ` and `\gamma` as different names, and the math field
- * writes commands, so math text is ASCII.
- */
+/** Its message replaces `INVALID_LHS` when a left side isn't ASCII. */
 class NonAsciiError extends Error {}
 
 /** The non-ASCII characters in `text`, each once, in order. */

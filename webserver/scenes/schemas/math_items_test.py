@@ -74,17 +74,13 @@ def _unwrap(annotation, metadata):
     return annotation, metadata
 
 
-def _string_fields(model, seen=None):
+def _string_fields(model):
     """Yield (model, field, kind) for every string field reachable from
     `model`: kind is "math" (MathText), "text" (plain str) or "unclassified"."""
-    seen = set() if seen is None else seen
-    if model in seen:
-        return
-    seen.add(model)
     for name, info in model.model_fields.items():
         annotation, metadata = _unwrap(info.annotation, info.metadata)
         if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-            yield from _string_fields(annotation, seen)
+            yield from _string_fields(annotation)
         elif annotation is str:
             is_math = any(getattr(m, "func", None) is _ascii_only for m in metadata)
             yield model, name, "math" if is_math else "text"

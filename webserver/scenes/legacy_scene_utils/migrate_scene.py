@@ -170,7 +170,7 @@ def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
 
 
 class UntranslatableScene(Exception):
-    """A legacy scene whose translation still has non-ASCII math text."""
+    """A legacy scene whose translation has non-ASCII math text."""
 
 
 def migrate_scene(legacy_scene: LegacyScene) -> TranslatedScene | None:
@@ -182,7 +182,8 @@ def migrate_scene(legacy_scene: LegacyScene) -> TranslatedScene | None:
         # The translator stops at the first item that fails, so the note names
         # that item's characters. Before the atomic block, so raising keeps
         # both writes.
-        legacy_scene.migration_note = f"ERROR {e.errors()[0]['msg']}"
+        messages = dict.fromkeys(x["msg"] for x in e.errors())
+        legacy_scene.migration_note = f"ERROR {'; '.join(messages)}"
         legacy_scene.save(update_fields=["migration_note"])
         Scene.objects.filter(key=legacy_scene.key, is_legacy=True).delete()
         raise UntranslatableScene(legacy_scene.key) from e
