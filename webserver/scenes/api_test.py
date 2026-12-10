@@ -289,12 +289,12 @@ def test_post_authenticated_sets_author_to_self():
 
 
 @pytest.mark.django_db
-def test_post_rejects_malformed_item_with_400():
+def test_post_rejects_malformed_item_with_422():
     data = default_scene()
     data["items"][0]["properties"]["surprise"] = "boom"
     body = {"items": data["items"], "itemOrder": data["itemOrder"]}
     response = Client().post(SCENES_URL, data=body, content_type="application/json")
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 @pytest.mark.django_db
@@ -306,11 +306,11 @@ def test_post_without_title_creates_untitled_scene():
 
 
 @pytest.mark.django_db
-def test_post_rejects_multiline_title_with_400():
+def test_post_rejects_multiline_title_with_422():
     data = default_scene()
     body = {"items": data["items"], "itemOrder": data["itemOrder"], "title": "a\nb"}
     response = Client().post(SCENES_URL, data=body, content_type="application/json")
-    assert response.status_code == 400
+    assert response.status_code == 422
     assert not Scene.objects.exists()
 
 
@@ -500,7 +500,7 @@ def test_patch_author_can_update_title():
 
 
 @pytest.mark.django_db
-def test_patch_rejects_multiline_title_with_400():
+def test_patch_rejects_multiline_title_with_422():
     me = CustomUserFactory.create()
     scene = SceneFactory.create(author=me)
     client = Client()
@@ -508,7 +508,7 @@ def test_patch_rejects_multiline_title_with_400():
     response = client.patch(
         _detail(scene.key), data={"title": "a\rb"}, content_type="application/json"
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
     original_title = scene.title
     scene.refresh_from_db()
     assert scene.title == original_title
@@ -609,7 +609,7 @@ def test_delete_author_gets_204():
 def test_create_scene_nudges_render_on_commit():
     # transaction=True so on_commit fires as in production (autocommit views).
     # Build the body from default_scene() like the neighboring POST tests — an
-    # empty items list would 400 on validation and fail for the wrong reason.
+    # empty items list would 422 on validation and fail for the wrong reason.
     data = default_scene()
     body = {"items": data["items"], "itemOrder": data["itemOrder"]}
     with mock.patch("scenes.screenshots.maybe_render") as maybe:

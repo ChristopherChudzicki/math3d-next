@@ -72,7 +72,7 @@ class ScenePatchSchema(Schema):
     # `exclude_unset` in the handler, so `items`/`item_order` use non-nullable
     # defaults rather than `Optional[...] = None`. This is deliberate for
     # strictness: a non-nullable field rejects an explicit `items: null` (or
-    # `itemOrder: null`) in the body with a 400 instead of silently no-op'ing.
+    # `itemOrder: null`) in the body with a 422 instead of silently no-op'ing.
     # (Historically this also dodged an openapi-generator-cli v7.2.0 bug that
     # degraded the `anyOf: [<array-of-$ref>, null]` union to `null` in the
     # client; v7.23.0 resolves that union correctly, so only the strictness
