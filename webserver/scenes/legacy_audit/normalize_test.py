@@ -36,3 +36,10 @@ def test_rewritten_removes_a_parameters_definition_read_elsewhere():
     body = "e\\left(t=0\\right)+t"
     assert rewritten(body) == (body, [])
     assert rewritten(body, ("t",)) == ("e\\left(0\\right)+t", ["definition_rewrite"])
+
+
+def test_rewritten_applies_the_mathjs3_rewrite_and_the_bracket_fence():
+    assert rewritten("[w.re,1]") == (
+        "\\left[\\operatorname{re}\\left(w\\right),1\\right]",
+        ["mathjs3_rewrite", "bracket_fence"],
+    )

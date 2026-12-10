@@ -80,7 +80,7 @@ def test_camera_is_scaled_by_the_scenes_axis_scales():
             }
         )
     )
-    assert _items(translated)["camera"]["position"] == "[1.0, -2.0, 4.0]"
+    assert _items(translated)["camera"]["position"] == "\\left[1.0, -2.0, 4.0\\right]"
 
 
 def test_negative_axis_scale_keeps_its_sign():
@@ -94,7 +94,7 @@ def test_negative_axis_scale_keeps_its_sign():
             }
         )
     )
-    assert _items(translated)["camera"]["position"] == "[3.0, -3.0, -4.0]"
+    assert _items(translated)["camera"]["position"] == "\\left[3.0, -3.0, -4.0\\right]"
     assert translated.issues == []
 
 
@@ -118,7 +118,7 @@ def test_symbolic_axis_scale_divides_the_camera_as_an_expression():
 
 
 def test_blank_axis_scale_is_one():
-    assert _camera_position("\\ ") == ("[2.0, -2.0, 2.0]", [])
+    assert _camera_position("\\ ") == ("\\left[2.0, -2.0, 2.0\\right]", [])
 
 
 def test_zero_axis_scale_becomes_flat_and_divides_the_camera():
@@ -132,7 +132,7 @@ def test_zero_axis_scale_becomes_flat_and_divides_the_camera():
     )
     items = _items(translated)
     assert items["axis-z"]["scale"] == FLAT_AXIS_SCALE
-    assert items["camera"]["position"] == "[2.0, -2.0, 716.8]"
+    assert items["camera"]["position"] == "\\left[2.0, -2.0, 716.8\\right]"
     assert translated.issues == []
 
 
