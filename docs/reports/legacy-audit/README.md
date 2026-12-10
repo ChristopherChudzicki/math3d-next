@@ -4,8 +4,8 @@ This checks that legacy math3d-react scenes migrate and display correctly in mat
 
 - Pass 1, rehydrated-vs-migrated comparison: [spec](2026-10-23-pass1-spec.md); reports [2026-10-23](2026-10-23-pass1.md), [2026-12-05](2026-12-05-pass1.md), [2026-12-08](2026-12-08-pass1.md)
 - Pass 2, expression evaluation in both apps: [spec](2026-10-29-pass2-spec.md); reports [2026-11-01](2026-11-01-pass2.md), [2026-11-05](2026-11-05-pass2.md), [2026-12-05](2026-12-05-pass2.md), [2026-12-08](2026-12-08-pass2.md)
-- Pass 4, editing legacy LaTeX in the app's MathLive field: [spec](2026-12-08-pass4-spec.md); report [2026-12-08](2026-12-08-pass4.md)
 - Pass 3, screenshots of a sample in both apps: [below](#running-pass-3), [AI review spec](2026-11-12-pass3-ai-review-spec.md); tracked in witan project `wp-verify-legacy-scene-migration-before-math3d-org--63f4d1`.
+- Pass 4, editing legacy LaTeX in the app's MathLive field: [spec](2026-12-08-pass4-spec.md); report [2026-12-08](2026-12-08-pass4.md)
 
 ## Data
 
