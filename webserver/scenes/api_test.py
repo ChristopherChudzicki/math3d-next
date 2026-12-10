@@ -3,6 +3,7 @@ from typing import Any
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
+import pydantic
 import pytest
 from django.core.exceptions import ValidationError
 from django.test import Client
@@ -10,10 +11,12 @@ from django.test import Client
 from authentication.factories import CustomUserFactory
 from scenes.factories import ExampleSceneFactory, SceneFactory
 from scenes.legacy_scene_utils.migrate_scene import (
+    UntranslatableScene,
     migrate_scene,
     translate_legacy_scene,
 )
 from scenes.models import LegacyScene, Scene
+from scenes.schemas.math_items import MathText
 from scenes.tests.data import default_scene
 
 SCENES_URL = "/v1/scenes/"
@@ -298,6 +301,16 @@ def test_post_rejects_malformed_item_with_422():
 
 
 @pytest.mark.django_db
+def test_post_rejects_non_ascii_math_with_422():
+    data = default_scene()
+    data["items"][0]["properties"]["expr"]["rhs"] = "2\\cdot θ"
+    body = {"items": data["items"], "itemOrder": data["itemOrder"]}
+    response = Client().post(SCENES_URL, data=body, content_type="application/json")
+    assert response.status_code == 422
+    assert [e["type"] for e in response.json()["detail"]] == ["non_ascii_math"]
+
+
+@pytest.mark.django_db
 def test_post_without_title_creates_untitled_scene():
     data = default_scene()
     body = {"items": data["items"], "itemOrder": data["itemOrder"]}
@@ -450,6 +463,50 @@ def test_migrate_scene_reraises_non_key_validation_error(monkeypatch):
     monkeypatch.setattr(Scene.objects, "update_or_create", raise_items_error)
     with pytest.raises(ValidationError):
         migrate_scene(legacy)
+
+
+NON_ASCII_POINT = {"type": "POINT", "coords": "[θ,0,0]"}
+
+
+def _non_ascii_legacy():
+    return LegacyScene.objects.create(
+        dehydrated={**LEGACY_DEHYDRATED_FIXTURE, "mathGraphics": {"p": NON_ASCII_POINT}}
+    )
+
+
+@pytest.mark.django_db
+def test_get_untranslatable_legacy_key_deletes_its_stale_row_and_returns_404():
+    legacy = _non_ascii_legacy()
+    SceneFactory.create(key=legacy.key, is_legacy=True)
+    assert Client().get(_detail(legacy.key)).status_code == 404
+    assert not Scene.objects.filter(key=legacy.key).exists()
+    legacy.refresh_from_db()
+    assert legacy.migration_note == 'ERROR Math text must be ASCII; found "θ"'
+
+
+@pytest.mark.django_db
+def test_migrate_scene_leaves_a_taken_over_row_of_an_untranslatable_key():
+    legacy = _non_ascii_legacy()
+    owned = SceneFactory.create(key=legacy.key, is_legacy=False)
+    with pytest.raises(UntranslatableScene):
+        migrate_scene(legacy)
+    assert Scene.objects.filter(pk=owned.pk).exists()
+
+
+@pytest.mark.django_db
+def test_migrate_scene_reraises_a_validation_error_not_only_about_ascii(monkeypatch):
+    legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
+
+    def invalid(*args, **kwargs):
+        pydantic.TypeAdapter(tuple[MathText, int]).validate_python(("θ", "x"))
+
+    monkeypatch.setattr(
+        "scenes.legacy_scene_utils.migrate_scene.translate_legacy_scene", invalid
+    )
+    with pytest.raises(pydantic.ValidationError):
+        migrate_scene(legacy)
+    legacy.refresh_from_db()
+    assert legacy.migration_note == ""
 
 
 @pytest.mark.django_db

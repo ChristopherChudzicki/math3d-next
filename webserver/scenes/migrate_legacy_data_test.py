@@ -4,7 +4,7 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from scenes.api_test import LEGACY_DEHYDRATED_FIXTURE
+from scenes.api_test import LEGACY_DEHYDRATED_FIXTURE, NON_ASCII_POINT
 from scenes.legacy_scene_utils.migrate_scene import migrate_scene
 from scenes.models import LegacyScene, Scene
 
@@ -53,6 +53,15 @@ def test_error_issues_count_as_problems():
     _legacy(v={"type": "VECTOR_FIELD", "samples": "[1, 2]"})
     with pytest.raises(CommandError, match="Invalid vector field samples"):
         call_command("migrate_legacy_data")
+
+
+@pytest.mark.django_db
+def test_untranslatable_scenes_are_skipped_and_counted(capsys):
+    _legacy(p=NON_ASCII_POINT)
+    good = _legacy()
+    call_command("migrate_legacy_data")
+    assert Scene.objects.filter(key=good.key).exists()
+    assert "Skipped 1 scenes with non-ASCII math" in capsys.readouterr().out
 
 
 @pytest.fixture

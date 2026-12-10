@@ -12,12 +12,34 @@ from enum import Enum
 from typing import Annotated, Literal
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
     RootModel,
     TypeAdapter,
 )
+from pydantic_core import PydanticCustomError
+
+NON_ASCII_MATH = "non_ascii_math"
+
+
+def _ascii_only(text: str) -> str:
+    """Refuse non-ASCII math text, naming each offending character once."""
+    if text.isascii():
+        return text
+    chars = "".join(dict.fromkeys(c for c in text if not c.isascii()))
+    listed = ", ".join(f'"{c}"' for c in chars)
+    raise PydanticCustomError(
+        NON_ASCII_MATH,
+        "Math text must be ASCII; found {listed}",
+        {"chars": chars, "listed": listed},
+    )
+
+
+# The parser reads `γ` and `\gamma` as different names, and MathLive rewrites
+# `γ` as `\gamma` when a field is edited, so math text is stored as ASCII.
+MathText = Annotated[str, AfterValidator(_ascii_only)]
 
 
 class MathItemType(str, Enum):
@@ -58,19 +80,19 @@ class _Strict(BaseModel):
 
 class ExprObj(_Strict):
     type: Literal["expr"]
-    expr: str
+    expr: MathText
 
 
 class AssignmentObj(_Strict):
     type: Literal["assignment"]
-    lhs: str
-    rhs: str
+    lhs: MathText
+    rhs: MathText
 
 
 class FunctionObj(_Strict):
     type: Literal["function"]
-    params: list[str]
-    rhs: str
+    params: list[MathText]
+    rhs: MathText
 
 
 # Concrete array types (NOT a Pydantic Generic — a generic emits mangled
@@ -87,7 +109,7 @@ class ExprArray(_Strict):
 
 class StrArray(_Strict):
     type: Literal["array"]
-    items: list[str]
+    items: list[MathText]
 
 
 # --- *Properties models (one per type; mirror each frontend interface). ---
@@ -97,24 +119,24 @@ class AxisProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
     label: str
-    labelVisible: str
-    min: str
-    max: str
+    labelVisible: MathText
+    min: MathText
+    max: MathText
     axis: Literal["x", "y", "z"]
-    scale: str
-    ticksVisible: str
-    size: str
-    width: str
-    start: str
-    end: str
-    divisions: str
+    scale: MathText
+    ticksVisible: MathText
+    size: MathText
+    width: MathText
+    start: MathText
+    end: MathText
+    divisions: MathText
 
 
 class BooleanVariableProperties(_Strict):
@@ -124,36 +146,36 @@ class BooleanVariableProperties(_Strict):
 
 class CameraProperties(_Strict):
     description: str
-    isOrthographic: str
-    isPanEnabled: str
-    isZoomEnabled: str
-    isRotateEnabled: str
-    position: str
-    target: str
-    updateOnDrag: str
-    useRelative: str
+    isOrthographic: MathText
+    isPanEnabled: MathText
+    isZoomEnabled: MathText
+    isRotateEnabled: MathText
+    position: MathText
+    target: MathText
+    updateOnDrag: MathText
+    useRelative: MathText
 
 
 class ExplicitSurfaceProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
-    shaded: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
+    shaded: MathText
     expr: FunctionObj
     domain: FunctionArray
     colorExpr: FunctionObj
-    gridOpacity: str
-    gridWidth: str
-    samples1: str
-    samples2: str
-    grid1: str
-    grid2: str
+    gridOpacity: MathText
+    gridWidth: MathText
+    samples1: MathText
+    samples2: MathText
+    grid1: MathText
+    grid2: MathText
 
 
 class ExplicitSurfacePolarProperties(_Strict):
@@ -163,42 +185,42 @@ class ExplicitSurfacePolarProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
-    shaded: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
+    shaded: MathText
     expr: FunctionObj
     domain: FunctionArray
     colorExpr: FunctionObj
-    gridOpacity: str
-    gridWidth: str
-    samples1: str
-    samples2: str
-    grid1: str
-    grid2: str
+    gridOpacity: MathText
+    gridWidth: MathText
+    samples1: MathText
+    samples2: MathText
+    grid1: MathText
+    grid2: MathText
 
 
 class FolderProperties(_Strict):
     description: str
-    isCollapsed: str
+    isCollapsed: MathText
 
 
 class GridProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
-    width: str
-    divisions: str
-    snap: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
+    width: MathText
+    divisions: MathText
+    snap: MathText
     axes: Literal["xy", "yz", "zx"]
 
 
@@ -206,93 +228,93 @@ class ImplicitSurfaceProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
-    shaded: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
+    shaded: MathText
     domain: ExprArray
     lhs: FunctionObj
     rhs: FunctionObj
-    samples: str
+    samples: MathText
 
 
 class LineProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
     label: str
-    labelVisible: str
-    size: str
-    width: str
-    start: str
-    end: str
-    coords: str
+    labelVisible: MathText
+    size: MathText
+    width: MathText
+    start: MathText
+    end: MathText
+    coords: MathText
 
 
 class ParametricCurveProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
-    size: str
-    width: str
-    start: str
-    end: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
+    size: MathText
+    width: MathText
+    start: MathText
+    end: MathText
     expr: FunctionObj
     domain: ExprArray
-    samples1: str
+    samples1: MathText
 
 
 class ParametricSurfaceProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
-    shaded: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
+    shaded: MathText
     expr: FunctionObj
     domain: FunctionArray
     colorExpr: FunctionObj
-    gridOpacity: str
-    gridWidth: str
-    samples1: str
-    samples2: str
-    grid1: str
-    grid2: str
+    gridOpacity: MathText
+    gridWidth: MathText
+    samples1: MathText
+    samples2: MathText
+    grid1: MathText
+    grid2: MathText
 
 
 class PointProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
     label: str
-    labelVisible: str
-    coords: str
-    size: str
+    labelVisible: MathText
+    coords: MathText
+    size: MathText
 
 
 class VariableProperties(_Strict):
@@ -302,11 +324,11 @@ class VariableProperties(_Strict):
 
 class VariableSliderProperties(_Strict):
     value: AssignmentObj
-    fps: str
+    fps: MathText
     range: StrArray  # bare strings, not ExprObj.
-    duration: str
+    duration: MathText
     description: str
-    isAnimating: str
+    isAnimating: MathText
     speedMultiplier: str
 
 
@@ -314,42 +336,42 @@ class VectorProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
     label: str
-    labelVisible: str
-    size: str
-    width: str
-    start: str
-    end: str
-    components: str
-    tail: str
+    labelVisible: MathText
+    size: MathText
+    width: MathText
+    start: MathText
+    end: MathText
+    components: MathText
+    tail: MathText
 
 
 class VectorFieldProperties(_Strict):
     description: str
     color: str
     visible: bool
-    calculatedVisibility: str
+    calculatedVisibility: MathText
     useCalculatedVisibility: bool
-    opacity: str
-    zIndex: str
-    zBias: str
-    zOrder: str
-    size: str
-    width: str
-    start: str
-    end: str
+    opacity: MathText
+    zIndex: MathText
+    zBias: MathText
+    zOrder: MathText
+    size: MathText
+    width: MathText
+    start: MathText
+    end: MathText
     domain: ExprArray
     expr: FunctionObj
-    samples1: str
-    samples2: str
-    samples3: str
-    scale: str
+    samples1: MathText
+    samples2: MathText
+    samples3: MathText
+    scale: MathText
 
 
 # --- Item models (one per type: {id, type discriminant, properties}). ---

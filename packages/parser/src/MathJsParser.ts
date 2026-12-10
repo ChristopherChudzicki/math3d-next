@@ -54,6 +54,26 @@ const noDefinition = (lhs: string) =>
   new Error(`Remove "${lhs} =": this field can't define a name.`);
 const INVALID_LHS = "Invalid left-hand side.";
 
+/**
+ * The parser reads `γ` and `\gamma` as different names, and the math field
+ * writes commands, so math text is ASCII.
+ */
+class NonAsciiError extends Error {}
+
+/** The non-ASCII characters in `text`, each once, in order. */
+const nonAsciiChars = (text: string): string[] => [
+  ...new Set([...text].filter((c) => (c.codePointAt(0) ?? 0) > 127)),
+];
+
+const assertAscii = (text: string) => {
+  const chars = nonAsciiChars(text);
+  if (chars.length > 0) {
+    throw new NonAsciiError(
+      `Math can't contain ${chars.map((c) => `"${c}"`).join(", ")}.`,
+    );
+  }
+};
+
 /** Text a user wrote assigns nothing: no definition, and no `v[1] = 5`. */
 const assertNoAssignment = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
@@ -116,6 +136,7 @@ class MathJsParser implements IMathJsParser {
   };
 
   private toTree = (text: string): mjs.MathNode => {
+    assertAscii(text);
     const preprocessed = this.preprocess(text);
     try {
       return math.parse(preprocessed);
@@ -183,7 +204,11 @@ class MathJsParser implements IMathJsParser {
       this.build(head);
     } catch (err) {
       lhsError =
-        err instanceof AssignmentError ? err : new AssignmentError(INVALID_LHS);
+        err instanceof AssignmentError
+          ? err
+          : new AssignmentError(
+              err instanceof NonAsciiError ? err.message : INVALID_LHS,
+            );
     }
     try {
       const value = this.toTree(`x = ${rhs}`);
@@ -310,4 +335,4 @@ class MathJsParser implements IMathJsParser {
 }
 
 export default MathJsParser;
-export { DetailedAssignmentError };
+export { DetailedAssignmentError, nonAsciiChars };

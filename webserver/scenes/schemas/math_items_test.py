@@ -1,11 +1,13 @@
-from typing import get_args
+from typing import Annotated, Literal, get_args, get_origin
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from scenes.schemas.math_items import (
     MATH_ITEM_LIST_ADAPTER,
+    NON_ASCII_MATH,
     MathItemType,
+    _ascii_only,
     _MathItemUnion,
 )
 
@@ -57,6 +59,63 @@ def test_adapter_rejects_missing_required_property():
     items = [{"id": "f1", "type": "FOLDER", "properties": {"description": "A Folder"}}]
     with pytest.raises(ValidationError):
         MATH_ITEM_LIST_ADAPTER.validate_python(items)
+
+
+TEXT_FIELDS = {"id", "description", "label", "color", "speedMultiplier"}
+
+
+def _unwrap(annotation, metadata):
+    """Strip `list[...]` and `Annotated[...]`, keeping the validators."""
+    if get_origin(annotation) is list:
+        (annotation,) = get_args(annotation)
+        metadata = []
+    if get_origin(annotation) is Annotated:
+        annotation, *metadata = get_args(annotation)
+    return annotation, metadata
+
+
+def _string_fields(model, seen=None):
+    """Yield (model, field, kind) for every string field reachable from
+    `model`: kind is "math" (MathText), "text" (plain str) or "unclassified"."""
+    seen = set() if seen is None else seen
+    if model in seen:
+        return
+    seen.add(model)
+    for name, info in model.model_fields.items():
+        annotation, metadata = _unwrap(info.annotation, info.metadata)
+        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+            yield from _string_fields(annotation, seen)
+        elif annotation is str:
+            is_math = any(getattr(m, "func", None) is _ascii_only for m in metadata)
+            yield model, name, "math" if is_math else "text"
+        elif annotation is not bool and get_origin(annotation) is not Literal:
+            yield model, name, "unclassified"
+
+
+def test_every_string_field_is_math_text_except_the_text_fields():
+    fields = [f for cls in _variant_classes() for f in _string_fields(cls)]
+    unclassified = [f for f in fields if f[2] == "unclassified"]
+    assert unclassified == []
+    text = {name for _, name, kind in fields if kind == "text"}
+    math = {name for _, name, kind in fields if kind == "math"}
+    assert text == TEXT_FIELDS
+    assert math.isdisjoint(TEXT_FIELDS)
+
+
+def test_math_text_rejects_non_ascii_naming_each_character_once():
+    items = [
+        {
+            "id": "f1",
+            "type": "FOLDER",
+            "properties": {"description": "Ångström", "isCollapsed": "γ+θ+γ"},
+        }
+    ]
+    with pytest.raises(ValidationError) as exc_info:
+        MATH_ITEM_LIST_ADAPTER.validate_python(items)
+    (error,) = exc_info.value.errors()
+    assert error["type"] == NON_ASCII_MATH
+    assert error["loc"][-1] == "isCollapsed"
+    assert error["msg"] == 'Math text must be ASCII; found "γ", "θ"'
 
 
 def test_adapter_rejects_unknown_type():

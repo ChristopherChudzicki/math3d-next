@@ -138,6 +138,49 @@ test.describe("A closing bracket typed inside a fraction, root or script", () =>
   });
 });
 
+test.describe("Non-ASCII input is written as commands", () => {
+  // MathLive itself keeps a letter typed into an empty field as it came.
+  test("a Greek letter typed into an empty field", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("γ");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\gamma`);
+  });
+
+  test("keeps the caret where it was", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    // A "γ" set this way stays as it is until a keystroke rewrites the value.
+    await mf.evaluate((el: MathfieldElement) => {
+      el.setValue(String.raw`\frac{1}{γ}+x`);
+      el.executeCommand("moveToMathfieldEnd");
+    });
+    await mf.press("ArrowLeft");
+    await mf.press("2");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\frac{1}{\gamma}+2x`);
+    // Lands before "x" only if the rewrite kept the caret.
+    await mf.press("3");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\frac{1}{\gamma}+23x`);
+  });
+
+  test("undo steps back past the rewrite", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("γ");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\gamma`);
+    const undo = () =>
+      mf.evaluate((e) => (e as MathfieldElement).executeCommand("undo"));
+    // The rewrite is its own undo step, so the first undo shows "γ" again.
+    await undo();
+    await undo();
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("");
+  });
+});
+
 test("Typing an inline shortcut inserts its LaTeX", async ({
   page,
   prepareScene,
