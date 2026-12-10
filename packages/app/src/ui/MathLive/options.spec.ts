@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { mathWithTransform } from "@math3d/custom-mathjs";
-import { FUNCTION_ARITY } from "@math3d/parser";
+import { FUNCTION_ARITY, isNameCommand } from "@math3d/parser";
 import { inlineShortcuts } from "./options";
 
 // `\theta_{H}` is a name, not a command, so it isn't checked: it needs
@@ -18,4 +18,18 @@ test("the parser applies every built-in function command a shortcut produces", (
     );
   expect(functionNames).toContain("sin");
   expect(functionNames.filter((name) => !(name in FUNCTION_ARITY))).toEqual([]);
+});
+
+test("the parser reads every other bare command a shortcut produces as a name", () => {
+  const commands = Object.values(inlineShortcuts)
+    .map((latex) => latex.match(/^\\(\w+)$/)?.[1])
+    .filter(
+      (name): name is string =>
+        !!name &&
+        !(name in FUNCTION_ARITY) &&
+        // Relations, which relationRule reads.
+        !["le", "ge", "ne"].includes(name),
+    );
+  expect(commands).toContain("varphi");
+  expect(commands.filter((name) => !isNameCommand(name))).toEqual([]);
 });

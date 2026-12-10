@@ -10,6 +10,7 @@ import functionCommandSpacingRule from "./functionCommandSpacingRule";
 import relationRule, { logicWordRule } from "./relationRule";
 import casesRule from "./casesRule";
 import { FUNCTION_ARITY } from "./functionNames";
+import { isNameCommand } from "./util";
 
 export {
   RegexpParserRule,
@@ -26,4 +27,5 @@ export {
   logicWordRule,
   casesRule,
   FUNCTION_ARITY,
+  isNameCommand,
 };

@@ -140,6 +140,10 @@ const unwrapDecorativeText = (text: string) =>
 const NAME_COMMANDS =
   "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|varkappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|varGamma|varDelta|varTheta|varLambda|varXi|varPi|varSigma|varUpsilon|varPhi|varPsi|varOmega|uniti|unitj|unitk|unitx|unity|unitz";
 
+/** Whether `\command` stands for a name: `alpha` for `\alpha`. */
+const isNameCommand = (command: string): boolean =>
+  NAME_COMMANDS.split("|").includes(command);
+
 /**
  * A name at the end of text: a letter that doesn't end a command, a subscript
  * (MathLive braces a multi-letter one as `_{\operatorname{max}}`), or one of
@@ -161,6 +165,7 @@ const endsInName = (text: string, end = text.length): boolean =>
 
 export {
   endsInName,
+  isNameCommand,
   findNestedExpression,
   findTexCommand,
   replaceAllTexCommand,
