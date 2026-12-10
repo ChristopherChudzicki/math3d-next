@@ -2,7 +2,11 @@
  * Legacy audit, pass 4: the distinct strings in the math fields of translated
  * scenes, each with the scenes it appears in.
  */
-import { mathItemConfigs, WidgetType } from "@math3d/mathitem-configs";
+import {
+  MathItemType,
+  mathItemConfigs,
+  WidgetType,
+} from "@math3d/mathitem-configs";
 import type { MathItemPatch } from "@math3d/mathitem-configs";
 import type { Parseable } from "@math3d/parser";
 import { MATH_WIDGETS } from "../evaluateNext";
@@ -22,10 +26,17 @@ export type Occurrence = {
 // (app FieldWidget/MathBoolean.tsx).
 const LITERAL_BOOLEANS = new Set(["true", "false"]);
 
+// The editor has parameter fields only for an item's first expression
+// (app RangedMathItemForm); a domain's and a color function's parameters are
+// read-only.
+const paramsEditedIn = (type: string) =>
+  type === MathItemType.ImplicitSurface ? "lhs" : "expr";
+
 const leaves = (
   parseable: Parseable,
   path: string,
   role: Role,
+  editsParams: boolean,
 ): { latex: string; path: string; role: Role }[] => {
   if (typeof parseable === "string") return [{ latex: parseable, path, role }];
   switch (parseable.type) {
@@ -38,7 +49,7 @@ const leaves = (
       ];
     case "function":
       return [
-        ...parseable.params.map((p, i) => ({
+        ...(editsParams ? parseable.params : []).map((p, i) => ({
           latex: p,
           path: `${path}.params.${i}`,
           role: "param" as const,
@@ -47,7 +58,7 @@ const leaves = (
       ];
     default:
       return parseable.items.flatMap((item, i) =>
-        leaves(item, `${path}.items.${i}`, role),
+        leaves(item, `${path}.items.${i}`, role, false),
       );
   }
 };
@@ -63,7 +74,12 @@ export const mathStrings = (
       .filter((prop) => MATH_WIDGETS.has(prop.widget))
       .filter((prop) => properties[prop.name] != null)
       .flatMap((prop) =>
-        leaves(properties[prop.name], prop.name, "expr")
+        leaves(
+          properties[prop.name],
+          prop.name,
+          "expr",
+          prop.name === paramsEditedIn(item.type),
+        )
           .filter(
             (leaf) =>
               !(

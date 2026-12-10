@@ -11,6 +11,16 @@ import "./api";
 const errorsOf = (mf: MathfieldElement) =>
   mf.errors.map((e) => (e.arg ? `${e.code}:${e.arg}` : e.code));
 
+// Each argument starts with an empty atom below the top level.
+const argumentsOf = (mf: MathfieldElement) => {
+  const offsets: number[] = [];
+  for (let o = 1; o <= mf.lastOffset; o += 1) {
+    const info = mf.getElementInfo(o);
+    if (info?.depth && info.latex === "") offsets.push(o);
+  }
+  return offsets;
+};
+
 let loaded: { n: number; resolve: () => void } | undefined;
 let inputWaiter: { n: number; resolve: (ok: boolean) => void } | undefined;
 
@@ -41,7 +51,7 @@ const Harness = () => {
         }).then(() => {
           const field = mf.current!;
           field.focus();
-          field.position = caret === "start" ? 0 : field.lastOffset;
+          field.position = caret === "end" ? field.lastOffset : caret;
           return { value: field.getValue(), errors: errorsOf(field) };
         }),
       inputs: (want, timeoutMs) =>
@@ -57,6 +67,7 @@ const Harness = () => {
             resolve(false);
           }, timeoutMs);
         }),
+      arguments: () => argumentsOf(mf.current!),
       read: () => {
         const field = mf.current!;
         return {

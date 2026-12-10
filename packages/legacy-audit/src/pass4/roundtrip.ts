@@ -1,69 +1,55 @@
 /**
  * Legacy audit, pass 4, step 2: loads each string into the app's own math
- * field in a browser and reads it back, untouched and after a minimal edit
+ * field in a browser and reads it back, untouched and after a minimal edit at
+ * each end and at the start of each argument
  * (docs/reports/legacy-audit/2026-12-08-pass4-spec.md).
  *
- *   yarn pass4 --strings <strings.jsonl> --out <roundtrip.jsonl> [--limit n] [--concurrency n]
+ *   PASS4_DIR=<dir> yarn pass4 [--limit n] [--concurrency n]
  *
- * Appends to --out and skips strings already in it, except failures, so an
- * interrupted run resumes. A later line for a string replaces an earlier one.
+ * Reads strings.jsonl and appends to roundtrip.jsonl in PASS4_DIR, skipping
+ * strings already there, except failures, so an interrupted run resumes. A
+ * later line for a string replaces an earlier one.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as readline from "node:readline";
 import { parseArgs } from "node:util";
 import { chromium, type Page } from "@playwright/test";
 import { createServer } from "vite";
-import type { Caret, Loaded, Read } from "./page/api.ts";
+import {
+  dirFile,
+  readJsonl,
+  type Edit,
+  type RoundTrip,
+  type Where,
+} from "./io.ts";
+import type { Read } from "./page/api.ts";
 
 const { values } = parseArgs({
   options: {
-    strings: { type: "string" },
-    out: { type: "string" },
     limit: { type: "string" },
-    concurrency: { type: "string", default: "6" },
+    concurrency: { type: "string", default: "12" },
   },
 });
-if (!values.strings || !values.out) {
-  console.error("Usage: yarn pass4 --strings <file> --out <file>");
-  process.exit(2);
-}
+const stringsFile = dirFile("strings.jsonl");
+const outFile = dirFile("roundtrip.jsonl");
 
 const TIMEOUT_MS = 10_000;
 const INPUT_TIMEOUT_MS = 1_000;
 const APP_SRC = path.resolve(import.meta.dirname, "../../../app/src");
 
-export type Edit = Read & {
-  caret: Caret;
-  /** Both keys fired their input event within INPUT_TIMEOUT_MS. */
-  settled: boolean;
-};
-export type RoundTrip = {
-  latex: string;
-  load?: Loaded;
-  edits?: Edit[];
-  /** The edited value loaded again, when an edit changed it. */
-  reload?: Loaded;
-  failure?: string;
-};
-
-const readJsonl = async <T>(file: string, each: (row: T) => void) => {
-  if (!fs.existsSync(file)) return;
-  const lines = readline.createInterface({
-    input: fs.createReadStream(file),
-    crlfDelay: Infinity,
-  });
-  for await (const line of lines) if (line) each(JSON.parse(line));
-};
-
-const load = (page: Page, latex: string, caret: Caret) =>
+const load = (page: Page, latex: string, caret: number | "end") =>
   page.evaluate(([l, c]) => window.pass4.load(l, c), [latex, caret] as const);
 
 /**
  * Types a character at the caret and deletes it, as a user's smallest edit.
  * A digit, because no inline shortcut ends in one.
  */
-const edit = async (page: Page, latex: string, caret: Caret) => {
+const edit = async (
+  page: Page,
+  latex: string,
+  caret: number | "end",
+  where: Where,
+): Promise<Edit> => {
   await load(page, latex, caret);
   // MathLive fires `input` after the key event returns.
   const inputs = (n: number) =>
@@ -76,36 +62,47 @@ const edit = async (page: Page, latex: string, caret: Caret) => {
   await page.keyboard.press("Backspace");
   const deleted = await inputs(typed ? 2 : 1);
   const read = (await page.evaluate(() => window.pass4.read())) as Read;
-  return { ...read, caret, settled: typed && deleted };
+  return { ...read, caret, where, settled: typed && deleted };
+};
+
+/** Rejects after TIMEOUT_MS: a step stuck on a broken page. */
+const withTimeout = async <T>(promise: Promise<T>): Promise<T> => {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 const roundTrip = async (page: Page, latex: string): Promise<RoundTrip> => {
-  const loaded = await load(page, latex, "end");
+  const loaded = await withTimeout(load(page, latex, "end"));
+  const args = await withTimeout(page.evaluate(() => window.pass4.arguments()));
   const edits = [
-    await edit(page, latex, "end"),
-    await edit(page, latex, "start"),
+    await withTimeout(edit(page, latex, "end", "end")),
+    await withTimeout(edit(page, latex, 0, "start")),
   ];
-  const changed = edits.find((e) => e.stored !== null && e.stored !== latex);
-  const reload = changed ? await load(page, changed.stored!, "end") : undefined;
-  return { latex, load: loaded, edits, reload };
+  for (const offset of args) {
+    edits.push(await withTimeout(edit(page, latex, offset, "argument")));
+  }
+  return { latex, load: loaded, edits };
 };
-
-const withTimeout = <T>(promise: Promise<T>) =>
-  Promise.race([
-    promise,
-    new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS);
-    }),
-  ]);
 
 const main = async () => {
   const done = new Set<string>();
-  await readJsonl<RoundTrip>(values.out!, (r) => {
-    if (!r.failure) done.add(r.latex);
-  });
+  if (fs.existsSync(outFile)) {
+    await readJsonl<RoundTrip>(outFile, (r) => {
+      if (!r.failure) done.add(r.latex);
+    });
+  }
   const todo: string[] = [];
   const limit = values.limit ? Number(values.limit) : Infinity;
-  await readJsonl<{ latex: string }>(values.strings!, (s) => {
+  await readJsonl<{ latex: string }>(stringsFile, (s) => {
     if (todo.length < limit && !done.has(s.latex)) todo.push(s.latex);
   });
   console.error(`${done.size} done, ${todo.length} to go`);
@@ -126,7 +123,7 @@ const main = async () => {
   await server.listen();
   const url = server.resolvedUrls!.local[0];
   const browser = await chromium.launch();
-  const out = fs.openSync(values.out!, "a");
+  const out = fs.openSync(outFile, "a");
   const start = Date.now();
   let next = 0;
   let finished = 0;
@@ -139,7 +136,7 @@ const main = async () => {
     });
     // A fresh page drops its first keystroke.
     for (let i = 0; i < 5; i += 1) {
-      if ((await edit(page, "x", "end")).settled) return page;
+      if ((await edit(page, "x", "end", "end")).settled) return page;
     }
     throw new Error("The page never settled an edit");
   };
@@ -151,7 +148,7 @@ const main = async () => {
       next += 1;
       let result: RoundTrip;
       try {
-        result = await withTimeout(roundTrip(page, latex));
+        result = await roundTrip(page, latex);
       } catch (err) {
         result = { latex, failure: (err as Error).message.split("\n")[0] };
         await page.close().catch(() => {});

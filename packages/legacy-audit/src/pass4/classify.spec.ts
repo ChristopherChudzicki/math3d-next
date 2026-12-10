@@ -1,16 +1,14 @@
 /**
  * Legacy audit, pass 4, step 3: classifies each round trip, counts the scenes
- * and views behind each class, and evaluates the scenes of each candidate
+ * and weight behind each class, and evaluates the scenes of each candidate
  * meaning change before and after the edit
  * (docs/reports/legacy-audit/2026-12-08-pass4-spec.md).
  *
- * Input: PASS4_DIR holding legacy.jsonl, strings.jsonl and roundtrip.jsonl.
- * Output, in the same directory: classes.jsonl (every string that isn't
- * identical) and summary.json. Skipped unless PASS4_DIR is set.
+ * Reads legacy.jsonl, strings.jsonl and roundtrip.jsonl in PASS4_DIR and
+ * writes beside them classes.jsonl (every string that isn't identical, or
+ * carries a flag) and summary.json. Skipped unless PASS4_DIR is set.
  */
 import * as fs from "node:fs";
-import * as path from "node:path";
-import * as readline from "node:readline";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { MathItemPatch } from "@math3d/mathitem-configs";
 import { evaluateScene } from "../evaluateNext";
@@ -21,34 +19,28 @@ import {
   type Cause,
   compare,
   hasPlainBracket,
+  nonAscii,
+  rewrittenChars,
   worse,
   type Class,
   type Parsed,
 } from "./classify";
-import { mathStrings, type Role } from "./strings";
-
-const dir = process.env.PASS4_DIR;
+import {
+  dirFile,
+  readJsonl,
+  type Edit,
+  type RoundTrip,
+  type StringEntry,
+} from "./io";
+import { mathStrings } from "./strings";
 
 /** Scenes evaluated per candidate string, most-viewed first. */
 const EVAL_SCENES = 3;
 /** Examples kept per class and change signature. */
 const SIGNATURES = 40;
+/** A meaning change or an edit that breaks a string: a silent change. */
+const CANDIDATE: Class[] = ["meaning_change", "breaks_on_edit"];
 
-type StringEntry = {
-  latex: string;
-  roles: Role[];
-  scenes: number;
-  weight: number;
-  occurrences: number;
-  top: { key: string; times_accessed: number }[];
-};
-type Edit = { caret: string; stored: string | null; settled: boolean };
-type RoundTrip = {
-  latex: string;
-  load?: { value: string; errors: string[] };
-  edits?: Edit[];
-  failure?: string;
-};
 type Occurrence = {
   key: string;
   times_accessed: number;
@@ -56,16 +48,26 @@ type Occurrence = {
   itemId: string;
   path: string;
 };
-type Verdict = {
-  latex: string;
+
+/** How a string fares under a set of edits. */
+type Outcome = {
   class: Class;
+  /** The value stored by the first edit of that class. */
+  edited?: string;
+  parsed?: Record<string, [Parsed, Parsed]>;
+  signature?: string;
+  /** For a candidate: the causes of every candidate edit. */
+  causes?: Cause[];
+};
+
+type Verdict = Outcome & {
+  latex: string;
   flags: string[];
+  /** The outcome of the edits at the field's ends alone. */
+  ends: Outcome;
+  /** Every changed value the edits stored. */
   stored: string[];
   errors: string[];
-  signature?: string;
-  /** For a meaning change or an edit that breaks a string. */
-  causes?: Cause[];
-  parsed?: Record<string, [Parsed, Parsed]>;
   scenes: number;
   weight: number;
   top: StringEntry["top"];
@@ -74,7 +76,6 @@ type Verdict = {
     times_accessed: number;
     itemId: string;
     path: string;
-    edited: string;
     differs: string[];
   }[];
 };
@@ -82,17 +83,34 @@ type Verdict = {
 const FLAGS = [
   "plain_bracket",
   "mathlive_error",
-  "caret_dependent",
   "load_differs",
+  "non_ascii_kept",
 ] as const;
 
-const readJsonl = async <T>(file: string, each: (row: T) => void) => {
-  const lines = readline.createInterface({
-    input: fs.createReadStream(file),
-    crlfDelay: Infinity,
+const outcome = (s: StringEntry, edits: Edit[]): Outcome => {
+  let result: Outcome = { class: "identical" };
+  const found = new Set<Cause>();
+  edits.forEach((e) => {
+    if (!e.settled || e.stored === null) {
+      result = { ...result, class: worse(result.class, "unsettled") };
+      return;
+    }
+    const c = compare(s.latex, e.stored, s.roles);
+    if (CANDIDATE.includes(c.class)) {
+      causes(s.latex, e.stored).forEach((x) => found.add(x));
+    }
+    if (worse(result.class, c.class) !== result.class) {
+      result = {
+        class: c.class,
+        edited: e.stored,
+        parsed: c.parsed,
+        signature: changeSignature(s.latex, e.stored),
+      };
+    }
   });
-  // eslint-disable-next-line no-restricted-syntax
-  for await (const line of lines) if (line) each(JSON.parse(line));
+  return CANDIDATE.includes(result.class)
+    ? { ...result, causes: [...found] }
+    : result;
 };
 
 const classify = (s: StringEntry, rt: RoundTrip): Verdict => {
@@ -101,39 +119,27 @@ const classify = (s: StringEntry, rt: RoundTrip): Verdict => {
   const errors = rt.load?.errors ?? [];
   if (errors.length) flags.push("mathlive_error");
   if (rt.load && rt.load.value !== s.latex) flags.push("load_differs");
-  const base = {
+  const edits = rt.edits ?? [];
+  const all: Outcome = rt.edits ? outcome(s, edits) : { class: "unsettled" };
+  const ends = rt.edits
+    ? outcome(
+        s,
+        edits.filter((e) => e.where !== "argument"),
+      )
+    : all;
+  const stored = edits.flatMap((e) =>
+    e.stored === null || e.stored === s.latex ? [] : [e.stored],
+  );
+  return {
+    ...all,
     latex: s.latex,
     flags,
+    ends,
+    stored: [...new Set(stored)],
     errors,
     scenes: s.scenes,
     weight: s.weight,
     top: s.top,
-  };
-  if (!rt.edits) return { ...base, class: "unsettled", stored: [] };
-  const stored = [...new Set(rt.edits.map((e) => e.stored))];
-  if (stored.length > 1) flags.push("caret_dependent");
-  let cls = "identical" as Class;
-  let parsed: Verdict["parsed"];
-  let signature: string | undefined;
-  rt.edits.forEach((e) => {
-    const c = e.settled ? compare(s.latex, e.stored, s.roles) : null;
-    const next = c ? c.class : "unsettled";
-    if (next !== "identical" && worse(cls, next) === next) {
-      parsed = c?.parsed;
-      signature =
-        e.stored === null ? undefined : changeSignature(s.latex, e.stored);
-    }
-    cls = worse(cls, next);
-  });
-  const changed = stored.find((v): v is string => v !== null && v !== s.latex);
-  return {
-    ...base,
-    class: cls,
-    stored: stored.filter((v): v is string => v !== null),
-    parsed,
-    signature,
-    ...((cls === "meaning_change" || cls === "breaks_on_edit") &&
-      changed !== undefined && { causes: causes(s.latex, changed) }),
   };
 };
 
@@ -179,9 +185,39 @@ const differingFields = (a: SceneResult, b: SceneResult): string[] =>
     }),
   );
 
-const tally = () => ({ strings: 0, occurrences: 0, scenes: 0, weight: 0 });
+/** Strings and scenes per key: a class, a flag or a cause. */
+class Tallies {
+  readonly rows: Record<
+    string,
+    { strings: number; occurrences: number; scenes: number; weight: number }
+  > = {};
 
-describe.skipIf(!dir)("pass 4: classify", () => {
+  constructor(keys: readonly string[] = []) {
+    keys.forEach((k) => this.row(k));
+  }
+
+  private row(key: string) {
+    this.rows[key] ??= { strings: 0, occurrences: 0, scenes: 0, weight: 0 };
+    return this.rows[key];
+  }
+
+  addString(key: string, s: StringEntry) {
+    const row = this.row(key);
+    row.strings += 1;
+    row.occurrences += s.occurrences;
+  }
+
+  /** Counts a scene once under each of `keys`. */
+  addScene(keys: Set<string>, weight: number) {
+    keys.forEach((k) => {
+      const row = this.row(k);
+      row.scenes += 1;
+      row.weight += weight;
+    });
+  }
+}
+
+describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
   beforeAll(() => {
     // parser/src/evaluate.ts warns on every mathjs error.
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -193,61 +229,95 @@ describe.skipIf(!dir)("pass 4: classify", () => {
   it("classifies every round trip", async () => {
     const started = Date.now();
     const strings = new Map<string, StringEntry>();
-    await readJsonl<StringEntry>(path.join(dir!, "strings.jsonl"), (s) =>
+    await readJsonl<StringEntry>(dirFile("strings.jsonl"), (s) =>
       strings.set(s.latex, s),
     );
     const verdicts = new Map<string, Verdict>();
-    await readJsonl<RoundTrip>(path.join(dir!, "roundtrip.jsonl"), (rt) => {
+    const edits = { ends: 0, argument: 0 };
+    // Non-ASCII characters some edit writes back as something else.
+    const rewritten = new Set<string>();
+    await readJsonl<RoundTrip>(dirFile("roundtrip.jsonl"), (rt) => {
       const s = strings.get(rt.latex);
-      if (s) verdicts.set(rt.latex, classify(s, rt));
+      if (!s) return;
+      verdicts.set(rt.latex, classify(s, rt));
+      rt.edits?.forEach((e) => {
+        edits[e.where === "argument" ? "argument" : "ends"] += 1;
+        if (e.stored === null) return;
+        rewrittenChars(s.latex, e.stored).forEach((c) => rewritten.add(c));
+      });
     });
     const missing = strings.size - verdicts.size;
 
-    const byClass = Object.fromEntries(CLASSES.map((c) => [c, tally()]));
-    const byFlag = Object.fromEntries(FLAGS.map((f) => [f, tally()]));
-    const byCause: Record<string, ReturnType<typeof tally>> = {};
-    // Scenes with a string an edit changes in meaning or breaks.
-    const atRisk = { scenes: 0, weight: 0 };
-    const crossTab: Record<string, number> = {};
+    // Strings with a non-ASCII character MathLive keeps as it is.
+    const kept: Record<string, { strings: number; weight: number }> = {};
     verdicts.forEach((v) => {
-      const s = strings.get(v.latex)!;
-      byClass[v.class].strings += 1;
-      byClass[v.class].occurrences += s.occurrences;
-      v.causes?.forEach((c) => {
-        byCause[c] ??= tally();
-        byCause[c].strings += 1;
-        byCause[c].occurrences += s.occurrences;
-      });
-      v.flags.forEach((f) => {
-        byFlag[f].strings += 1;
-        byFlag[f].occurrences += s.occurrences;
-        crossTab[`${f}|${v.class}`] = (crossTab[`${f}|${v.class}`] ?? 0) + 1;
+      const chars = nonAscii(v.latex).filter((c) => !rewritten.has(c));
+      if (!chars.length) return;
+      v.flags.push("non_ascii_kept");
+      chars.forEach((c) => {
+        kept[c] ??= { strings: 0, weight: 0 };
+        kept[c].strings += 1;
+        kept[c].weight += v.weight;
       });
     });
 
-    // Scenes and views per class and flag, and the candidates' scenes.
-    const CANDIDATE: Class[] = ["meaning_change", "breaks_on_edit"];
+    const byClass = new Tallies(CLASSES);
+    const byClassEnds = new Tallies(CLASSES);
+    const byFlag = new Tallies(FLAGS);
+    const byCause = new Tallies();
+    const byCauseEnds = new Tallies();
+    const crossTab: Record<string, number> = {};
+    // Strings per MathLive error code.
+    const errorCodes: Record<string, number> = {};
+    verdicts.forEach((v) => {
+      const s = strings.get(v.latex)!;
+      byClass.addString(v.class, s);
+      byClassEnds.addString(v.ends.class, s);
+      v.causes?.forEach((c) => byCause.addString(c, s));
+      v.ends.causes?.forEach((c) => byCauseEnds.addString(c, s));
+      v.flags.forEach((f) => {
+        byFlag.addString(f, s);
+        crossTab[`${f}|${v.class}`] = (crossTab[`${f}|${v.class}`] ?? 0) + 1;
+      });
+      new Set(v.errors.map((e) => e.split(":")[0])).forEach((code) => {
+        errorCodes[code] = (errorCodes[code] ?? 0) + 1;
+      });
+    });
+
+    // Scenes and weight per class, flag and cause, each scene once; and the
+    // candidates' scenes.
     const occurrences = new Map<string, Occurrence[]>();
+    const atRisk = { scenes: 0, weight: 0 };
+    const atRiskEnds = { scenes: 0, weight: 0 };
+    const plainBracketOutsideCamera = { scenes: 0, weight: 0 };
     let scenes = 0;
     let totalWeight = 0;
     await readJsonl<{
       key: string;
-      times_accessed: number;
+      times_accessed: number | null;
       migrated: { items: MathItemPatch[] } | null;
-    }>(path.join(dir!, "legacy.jsonl"), (scene) => {
+    }>(dirFile("legacy.jsonl"), (scene) => {
       if (!scene.migrated) return;
       scenes += 1;
       const weight = scene.times_accessed ?? 0;
       totalWeight += weight;
       const classes = new Set<string>();
+      const classesEnds = new Set<string>();
       const flags = new Set<string>();
       const sceneCauses = new Set<string>();
+      const sceneCausesEnds = new Set<string>();
+      let outsideCamera = false;
       mathStrings(scene.migrated.items).forEach((o) => {
         const v = verdicts.get(o.latex);
         if (!v) return;
         classes.add(v.class);
+        classesEnds.add(v.ends.class);
         v.flags.forEach((f) => flags.add(f));
         v.causes?.forEach((c) => sceneCauses.add(c));
+        v.ends.causes?.forEach((c) => sceneCausesEnds.add(c));
+        if (o.type !== "CAMERA" && v.flags.includes("plain_bracket")) {
+          outsideCamera = true;
+        }
         if (!CANDIDATE.includes(v.class)) return;
         const list = occurrences.get(o.latex) ?? [];
         if (list.some((x) => x.key === scene.key)) return;
@@ -262,29 +332,35 @@ describe.skipIf(!dir)("pass 4: classify", () => {
         list.length = Math.min(list.length, EVAL_SCENES);
         occurrences.set(o.latex, list);
       });
-      if (CANDIDATE.some((c) => classes.has(c))) {
-        atRisk.scenes += 1;
-        atRisk.weight += weight;
-      }
-      classes.forEach((c) => {
-        byClass[c].scenes += 1;
-        byClass[c].weight += weight;
-      });
-      flags.forEach((f) => {
-        byFlag[f].scenes += 1;
-        byFlag[f].weight += weight;
-      });
-      sceneCauses.forEach((c) => {
-        byCause[c].scenes += 1;
-        byCause[c].weight += weight;
-      });
+      const addTo = (total: typeof atRisk, yes: boolean) => {
+        if (!yes) return;
+        // eslint-disable-next-line no-param-reassign
+        total.scenes += 1;
+        // eslint-disable-next-line no-param-reassign
+        total.weight += weight;
+      };
+      addTo(
+        atRisk,
+        CANDIDATE.some((c) => classes.has(c)),
+      );
+      addTo(
+        atRiskEnds,
+        CANDIDATE.some((c) => classesEnds.has(c)),
+      );
+      addTo(plainBracketOutsideCamera, outsideCamera);
+      byClass.addScene(classes, weight);
+      byClassEnds.addScene(classesEnds, weight);
+      byFlag.addScene(flags, weight);
+      byCause.addScene(sceneCauses, weight);
+      byCauseEnds.addScene(sceneCausesEnds, weight);
     });
 
-    // Evaluate each candidate's scenes as stored and as the edit leaves them.
-    const evalTally = { strings_differ: 0, strings_same: 0, crashed: 0 };
+    // Evaluate each candidate's scenes as stored and as its worst edit
+    // leaves them.
+    const evaluation = { strings_differ: 0, strings_same: 0, crashed: 0 };
     occurrences.forEach((list, latex) => {
       const v = verdicts.get(latex)!;
-      const edited = v.stored.find((x) => x !== latex);
+      const { edited } = v;
       if (edited === undefined) return;
       v.evaluated = list.map((o) => {
         let differs: string[];
@@ -294,7 +370,7 @@ describe.skipIf(!dir)("pass 4: classify", () => {
             evaluateScene({ items: withEdited(o, edited) }),
           );
         } catch (err) {
-          evalTally.crashed += 1;
+          evaluation.crashed += 1;
           differs = [`crash: ${(err as Error).message}`];
         }
         return {
@@ -302,27 +378,26 @@ describe.skipIf(!dir)("pass 4: classify", () => {
           times_accessed: o.times_accessed,
           itemId: o.itemId,
           path: o.path,
-          edited,
           differs,
         };
       });
       if (v.evaluated.some((e) => e.differs.length)) {
-        evalTally.strings_differ += 1;
+        evaluation.strings_differ += 1;
       } else {
-        evalTally.strings_same += 1;
+        evaluation.strings_same += 1;
       }
     });
 
     // The heaviest change signatures per class.
-    const signatures: Record<
-      string,
-      { signature: string; strings: number; weight: number; example: string }[]
-    > = {};
+    type Group = {
+      signature: string;
+      strings: number;
+      weight: number;
+      example: string;
+    };
+    const signatures: Record<string, Group[]> = {};
     CLASSES.filter((c) => c !== "identical").forEach((c) => {
-      const groups = new Map<
-        string,
-        { signature: string; strings: number; weight: number; example: string }
-      >();
+      const groups = new Map<string, Group>();
       verdicts.forEach((v) => {
         if (v.class !== c) return;
         const sig = v.signature ?? "(none)";
@@ -340,15 +415,8 @@ describe.skipIf(!dir)("pass 4: classify", () => {
         .sort((a, b) => b.weight - a.weight)
         .slice(0, SIGNATURES);
     });
-    const errorCodes: Record<string, number> = {};
-    verdicts.forEach((v) =>
-      v.errors.forEach((e) => {
-        const code = e.split(":")[0];
-        errorCodes[code] = (errorCodes[code] ?? 0) + 1;
-      }),
-    );
 
-    const fd = fs.openSync(path.join(dir!, "classes.jsonl"), "w");
+    const fd = fs.openSync(dirFile("classes.jsonl"), "w");
     [...verdicts.values()]
       .filter((v) => v.class !== "identical" || v.flags.length)
       .sort((a, b) => b.weight - a.weight)
@@ -359,22 +427,33 @@ describe.skipIf(!dir)("pass 4: classify", () => {
       weight: totalWeight,
       strings: strings.size,
       missing,
-      byClass,
-      byFlag,
-      byCause,
+      edits,
+      byClass: byClass.rows,
+      byClassEnds: byClassEnds.rows,
+      byFlag: byFlag.rows,
+      plainBracketOutsideCamera,
+      byCause: byCause.rows,
+      byCauseEnds: byCauseEnds.rows,
       atRisk,
+      atRiskEnds,
       crossTab,
-      evaluation: evalTally,
+      evaluation,
       errorCodes,
+      nonAscii: {
+        rewritten: [...rewritten].sort(),
+        kept: Object.fromEntries(
+          Object.entries(kept).sort((a, b) => b[1].strings - a[1].strings),
+        ),
+      },
       signatures,
       seconds: Math.round((Date.now() - started) / 1000),
     };
     fs.writeFileSync(
-      path.join(dir!, "summary.json"),
+      dirFile("summary.json"),
       `${JSON.stringify(summary, null, 2)}\n`,
     );
     process.stderr.write(
-      `${JSON.stringify({ byClass, byFlag, byCause, evaluation: evalTally }, null, 1)}\n`,
+      `${JSON.stringify({ atRisk, atRiskEnds, byCause: byCause.rows, evaluation }, null, 1)}\n`,
     );
     expect(verdicts.size).toBeGreaterThan(0);
   }, 7_200_000);

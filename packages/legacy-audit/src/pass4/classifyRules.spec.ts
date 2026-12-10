@@ -5,15 +5,15 @@ describe("compare", () => {
   it.each([
     { original: "x^2", stored: "x^2", roles: ["expr"], expected: "identical" },
     {
-      original: "x_1",
-      stored: "x_{1}",
+      original: "x_a",
+      stored: "x_{a}",
       roles: ["expr"],
       expected: "same_parse",
     },
     {
-      original: "s_v",
-      stored: "s_{v}",
-      roles: ["lhs"],
+      original: "(a)+b",
+      stored: "a+b",
+      roles: ["expr"],
       expected: "same_parse",
     },
     {
@@ -23,13 +23,25 @@ describe("compare", () => {
       expected: "meaning_change",
     },
     {
+      original: "(a+b)c",
+      stored: "a+bc",
+      roles: ["expr"],
+      expected: "meaning_change",
+    },
+    {
+      original: "x",
+      stored: "y",
+      roles: ["param"],
+      expected: "meaning_change",
+    },
+    {
       original: "\\sin((a))",
       stored: "\\sin(a))",
       roles: ["expr"],
       expected: "breaks_on_edit",
     },
     { original: "x+", stored: "x", roles: ["expr"], expected: "fixed_on_edit" },
-    { original: "x^2", stored: null, roles: ["expr"], expected: "unsettled" },
+    { original: "x+", stored: "x+{}", roles: ["expr"], expected: "both_fail" },
   ] as const)(
     "$original → $stored is $expected",
     ({ original, stored, roles, expected }) => {
@@ -43,6 +55,8 @@ describe("compare", () => {
     expect(compare("ab", "a b", ["expr", "param"]).class).toBe(
       "breaks_on_edit",
     );
+    // `2a` is a value but not a name.
+    expect(compare("a", "2a", ["expr", "lhs"]).class).toBe("breaks_on_edit");
   });
 });
 
@@ -50,7 +64,6 @@ describe("hasPlainBracket", () => {
   it.each([
     ["[0,0,0]", true],
     ["\\lbrack0,0\\rbrack", true],
-    ["v[[1]]", true],
     ["\\left[0,0\\right]", false],
     ["\\left\\lbrack0,0\\right\\rbrack", false],
     ["\\sqrt[3]{x}", false],
@@ -72,11 +85,13 @@ describe("changeSignature", () => {
 
 describe("causes", () => {
   it.each([
-    ["2γ", "2\\gamma", "unicode_greek"],
+    ["2γ", "2\\gamma", "non_ascii"],
+    ["x−1", "x-1", "non_ascii"],
+    ["γ^(2)", "γ^{(}2)", "unbraced_superscript"],
     ["x^(2)", "x^{(}2)", "unbraced_superscript"],
     ["x^.5", "x^{.}5", "unbraced_superscript"],
     ["\\sin((a))", "\\sin(a))", "paren_dropped"],
-    ["w_{1,w}_2", "w_{1,w2}", "double_script"],
+    ["a_{1,b}_2", "a_{1,b2}", "double_script"],
     ["e^{-x}^2", "e^{-x2}", "double_script"],
     ["z'", "z^{\\prime}", "prime"],
     ["a", "b", "other"],

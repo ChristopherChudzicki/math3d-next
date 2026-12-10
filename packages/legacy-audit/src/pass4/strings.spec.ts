@@ -2,53 +2,36 @@
  * Legacy audit, pass 4, step 1: the distinct strings in translated scenes'
  * math fields (docs/reports/legacy-audit/2026-12-08-pass4-spec.md).
  *
- * Input: PASS4_LEGACY, legacy.jsonl from export_legacy_audit. Output:
- * PASS4_STRINGS, one line per distinct string, most-viewed first. Skipped
- * unless PASS4_STRINGS is set.
+ * Reads legacy.jsonl from export_legacy_audit in PASS4_DIR and writes
+ * strings.jsonl beside it, one line per distinct string, most-viewed first.
+ * Skipped unless PASS4_DIR is set.
  */
 import * as fs from "node:fs";
-import * as readline from "node:readline";
 import { describe, expect, it } from "vitest";
+import type { MathItemPatch } from "@math3d/mathitem-configs";
+import { dirFile, readJsonl, type StringEntry } from "./io";
 import { mathStrings, type Role } from "./strings";
-
-const input = process.env.PASS4_LEGACY;
-const output = process.env.PASS4_STRINGS;
 
 /** The most-viewed scenes a string appears in, kept per string. */
 const TOP = 5;
 
-type Entry = {
-  latex: string;
+type Entry = Omit<StringEntry, "roles" | "fields"> & {
   roles: Set<Role>;
-  scenes: number;
-  weight: number;
-  occurrences: number;
   fields: Map<string, number>;
-  top: {
-    key: string;
-    times_accessed: number;
-    itemId: string;
-    type: string;
-    path: string;
-  }[];
 };
 
-describe.skipIf(!output)("pass 4: math strings", () => {
+describe.skipIf(!process.env.PASS4_DIR)("pass 4: math strings", () => {
   it("collects every distinct string", async () => {
-    if (!input) throw new Error("Set PASS4_LEGACY");
     const entries = new Map<string, Entry>();
-    const lines = readline.createInterface({
-      input: fs.createReadStream(input),
-      crlfDelay: Infinity,
-    });
     let scenes = 0;
-    // eslint-disable-next-line no-restricted-syntax
-    for await (const line of lines) {
-      if (!line) continue; // eslint-disable-line no-continue
-      const scene = JSON.parse(line);
-      if (!scene.migrated) continue; // eslint-disable-line no-continue
+    await readJsonl<{
+      key: string;
+      times_accessed: number | null;
+      migrated: { items: MathItemPatch[] } | null;
+    }>(dirFile("legacy.jsonl"), (scene) => {
+      if (!scene.migrated) return;
       scenes += 1;
-      const weight: number = scene.times_accessed ?? 0;
+      const weight = scene.times_accessed ?? 0;
       const seen = new Set<string>();
       mathStrings(scene.migrated.items).forEach((o) => {
         let entry = entries.get(o.latex);
@@ -85,9 +68,9 @@ describe.skipIf(!output)("pass 4: math strings", () => {
           top.length = Math.min(top.length, TOP);
         }
       });
-    }
+    });
     const sorted = [...entries.values()].sort((a, b) => b.weight - a.weight);
-    const fd = fs.openSync(output!, "w");
+    const fd = fs.openSync(dirFile("strings.jsonl"), "w");
     sorted.forEach((e) => {
       fs.writeSync(
         fd,

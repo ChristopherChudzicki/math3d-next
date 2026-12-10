@@ -2,38 +2,45 @@
  * Legacy audit, pass 4, step 3: what an edit in a MathLive field does to a
  * stored string (docs/reports/legacy-audit/2026-12-08-pass4-spec.md).
  */
-import type * as mjs from "mathjs";
 import math from "@math3d/custom-mathjs";
-import { latexParser, type Parseable } from "@math3d/parser";
+import { latexParser, type ValidatedParseable } from "@math3d/parser";
 import type { Role } from "./strings";
 
 export type Parsed = { ok: true; tree: string } | { ok: false; error: string };
 
+/** Least serious first. */
 export const CLASSES = [
   "identical",
   "same_parse",
+  "both_fail",
+  "fixed_on_edit",
+  "unsettled",
   "meaning_change",
   "breaks_on_edit",
-  "fixed_on_edit",
-  "both_fail",
-  "unsettled",
 ] as const;
 export type Class = (typeof CLASSES)[number];
 
-const stripParens = (node: mjs.MathNode): mjs.MathNode =>
-  node.transform((n) =>
-    math.isParenthesisNode(n) ? stripParens(n.content) : n,
-  );
+/** The more serious of two classes. */
+export const worse = (a: Class, b: Class): Class =>
+  CLASSES.indexOf(a) >= CLASSES.indexOf(b) ? a : b;
 
-const PARSEABLE: Record<Role, (latex: string) => Parseable> = {
+const PARSEABLE: Record<Role, (latex: string) => ValidatedParseable> = {
   expr: (latex) => latex,
   lhs: (lhs) => ({ type: "assignment", lhs, rhs: "0" }),
-  param: (param) => ({ type: "function", params: [param], rhs: "0" }),
+  // As the parser reads an item function's parameters, but named, so that
+  // the reading prints them.
+  param: (param) => ({
+    type: "assignment",
+    lhs: `_f(${param})`,
+    rhs: "0",
+    appWritten: "lhs",
+  }),
 };
 
 /**
  * The parser's reading of `latex` in `role`: its rewritten expression, read
- * back by mathjs and printed with grouping parentheses dropped.
+ * back by mathjs and printed with every operation parenthesized, so grouping
+ * parentheses drop out.
  */
 export const parse = (latex: string, role: Role): Parsed => {
   let text: string;
@@ -43,7 +50,7 @@ export const parse = (latex: string, role: Role): Parsed => {
     return { ok: false, error: (err as Error).message };
   }
   try {
-    const tree = stripParens(math.parse(text)).toString({
+    const tree = math.parse(text).toString({
       parenthesis: "all",
       implicit: "show",
     });
@@ -53,27 +60,12 @@ export const parse = (latex: string, role: Role): Parsed => {
   }
 };
 
-const RANK: Record<Class, number> = {
-  identical: 0,
-  same_parse: 1,
-  both_fail: 2,
-  fixed_on_edit: 3,
-  unsettled: 4,
-  meaning_change: 5,
-  breaks_on_edit: 6,
-};
-
-/** The more serious of two classes. */
-export const worse = (a: Class, b: Class): Class =>
-  RANK[a] >= RANK[b] ? a : b;
-
 /** How the value an edit stores compares with the original, in every role the string has. */
 export const compare = (
   original: string,
-  stored: string | null,
+  stored: string,
   roles: Role[],
 ): { class: Class; parsed: Record<string, [Parsed, Parsed]> } => {
-  if (stored === null) return { class: "unsettled", parsed: {} };
   if (stored === original) return { class: "identical", parsed: {} };
   let result: Class = "identical";
   const parsed: Record<string, [Parsed, Parsed]> = {};
@@ -98,10 +90,8 @@ export const compare = (
  */
 export const hasPlainBracket = (latex: string): boolean =>
   /(?<!\\left|\\right)(\[|\]|\\[lr]brack(?![a-zA-Z]))/.test(
-    latex
-      .replace(/\\(left|right)\\[lr]brack(?![a-zA-Z])/g, "")
-      // A root's index, \sqrt[3]{x}, is not a fence.
-      .replace(/\\sqrt\[[^\]]*\]/g, ""),
+    // A root's index, \sqrt[3]{x}, is not a fence.
+    latex.replace(/\\sqrt\[[^\]]*\]/g, ""),
   );
 
 /**
@@ -127,18 +117,34 @@ export const changeSignature = (a: string, b: string): string => {
   return `${part(a)} → ${part(b)}`;
 };
 
+const count = (s: string, c: string) => s.split(c).length - 1;
+
+/** The non-ASCII characters of `latex`, each once. */
+export const nonAscii = (latex: string): string[] => [
+  ...new Set([...latex].filter((c) => c.codePointAt(0)! > 0x7f)),
+];
+
+/** The non-ASCII characters of `a` that occur fewer times in `b`. */
+export const rewrittenChars = (a: string, b: string): string[] =>
+  nonAscii(a).filter((c) => count(b, c) < count(a, c));
+
 /** The MathLive behaviours pass 4 has found to change a stored string on edit. */
 export const CAUSES = {
-  /** Greek written as a Unicode letter loads as `\gamma` and so on. */
-  unicode_greek: (a: string, b: string) =>
-    /[\u0370-\u03ff]/.test(a) && /\\[a-zA-Z]+/.test(b) && b.length > a.length,
+  /**
+   * A non-ASCII character is written back as ASCII: `γ` → `\gamma`,
+   * `−` → `-`, `ℝ` → `\mathbb{R}`.
+   */
+  non_ascii: (a: string, b: string) => rewrittenChars(a, b).length > 0,
   /** An unbraced exponent is one character: `x^(2)` → `x^{(}2)`, `x^.5` → `x^{.}5`. */
   unbraced_superscript: (a: string, b: string) =>
     /\^[(.]/.test(a) && /\^\{[(.]\}/.test(b),
-  /** A plain `(` inside a function's plain `(…)` is dropped: `\sin((a))` → `\sin(a))`. */
-  paren_dropped: (a: string, b: string) =>
-    (a.match(/\(/g) ?? []).length > (b.match(/\(/g) ?? []).length,
-  /** A second subscript or exponent joins the first: `w_{1,w}_2` → `w_{1,w2}`. */
+  /**
+   * A plain `(` nested in a function's plain `(…)` is dropped, and a later
+   * group's can be too: `\sin((a))` → `\sin(a))`, `\exp(-(a))*(b)` →
+   * `\exp(-a)*b)` (arnog/mathlive#3141).
+   */
+  paren_dropped: (a: string, b: string) => count(a, "(") > count(b, "("),
+  /** A second subscript or exponent joins the first: `a_{1,b}_2` → `a_{1,b2}`. */
   double_script: (a: string) => /([_^])\{[^{}]*\}\1/.test(a),
   /** `z'` becomes `z^{\prime}`. */
   prime: (a: string, b: string) => a.includes("'") && b.includes("\\prime"),
