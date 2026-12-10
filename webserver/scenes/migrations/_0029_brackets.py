@@ -1,12 +1,72 @@
-"""A frozen copy of scenes/legacy_scene_utils/brackets.py and the part of
-definitions.py it uses, as of migration 0029, so later edits there don't change
-what 0029 does. The tokens come from 0028's frozen copy. Django skips migration
-modules starting with `_`.
+"""A frozen copy of scenes/legacy_scene_utils/brackets.py and the parts of
+latex_tokens.py and definitions.py it uses, as of migration 0029, so later edits
+there don't change what 0029 does. Django skips migration modules starting
+with `_`.
 """
 
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 
-from scenes.migrations._0028_definitions import NOT_MATH, SPACE, Group, Node, fold, text
+# `other` consumes escapes such as `\{` and `\,` whole, so they don't count as
+# brackets or commas.
+TOKEN = re.compile(
+    r"""
+    (?P<open>\\left(?![A-Za-z])(?:\\[A-Za-z]+|\\.|.)|[(\[{])
+    | (?P<close>\\right(?![A-Za-z])(?:\\[A-Za-z]+|\\.|.)|[)\]}])
+    | (?P<comma>,)
+    | (?P<other>\\[A-Za-z]+|\\.|.)
+    """,
+    re.VERBOSE | re.DOTALL,
+)
+
+# Leading or trailing spaces.
+SPACE = re.compile(r"^(?:\s|\\ )+|(?:\s|\\ )+$")
+
+# Properties whose text is not math.
+NOT_MATH = frozenset({"description", "color", "label", "axis", "axes"})
+
+
+@dataclass(frozen=True)
+class Group:
+    open: str
+    # Already rewritten, brackets included.
+    text: str
+
+
+type Node = Group | str
+
+
+def text(nodes: list[Node]) -> str:
+    return "".join(n if isinstance(n, str) else n.text for n in nodes)
+
+
+def fold(
+    latex: str, render: Callable[[list[Node]], str], *, subscripts: bool = False
+) -> str | None:
+    """``latex`` with ``render`` applied to each bracket's contents as it
+    closes, innermost first, then to the top level; None if its brackets are
+    unbalanced. With ``subscripts``, a subscript's contents are left as
+    written: the parser removes its braces, so they are not a bracket."""
+    levels: list[list[Node]] = [[]]
+    opens: list[str] = []
+    for match in TOKEN.finditer(latex):
+        if match.lastgroup == "open":
+            opens.append(match.group())
+            levels.append([])
+        elif match.lastgroup == "close" and opens:
+            body = levels.pop()
+            raw = subscripts and levels[-1][-1:] == ["_"]
+            rendered = text(body) if raw else render(body)
+            levels[-1].append(
+                Group(opens[-1], f"{opens.pop()}{rendered}{match.group()}")
+            )
+        elif match.lastgroup == "close":
+            return None
+        else:
+            levels[-1].append(match.group())
+    return None if opens else render(levels[0])
+
 
 # A row gap's dimension, as the parser's `casesRule` reads one.
 _ROW_GAP = re.compile(r"\[\s*-?[\d.]+\s*[a-z]{2}\s*\]")
