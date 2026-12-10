@@ -13,6 +13,7 @@ from scenes.legacy_scene_utils import (
     brackets,
     definitions,
     mathjs3,
+    mathquill,
     operators,
     pdiff,
 )
@@ -67,9 +68,11 @@ def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]
     parameters of the function ``value`` is the body of."""
     if not isinstance(value, str):
         return value, []
-    # The translator's order: rewrite_mathjs3, rewrite_pdiff, rewrite_operators,
-    # then translate_item's removal of definitions and bracket fence.
+    # The translator's order: rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff,
+    # rewrite_operators, then translate_item's removal of definitions and
+    # bracket fence.
     rewrites: list[tuple[str, Callable[[str], tuple[str, list[str]]]]] = [
+        ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), [])),
         ("mathjs3_rewrite", lambda v: (mathjs3.rewrite(v), [])),
         ("pdiff_rewrite", pdiff.rewrite),
         ("operator_rewrite", operators.rewrite),

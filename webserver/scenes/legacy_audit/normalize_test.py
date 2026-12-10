@@ -38,8 +38,8 @@ def test_rewritten_removes_a_parameters_definition_read_elsewhere():
     assert rewritten(body, ("t",)) == ("e\\left(0\\right)+t", ["definition_rewrite"])
 
 
-def test_rewritten_applies_the_mathjs3_rewrite_and_the_bracket_fence():
-    assert rewritten("[w.re,1]") == (
-        "\\left[\\operatorname{re}\\left(w\\right),1\\right]",
-        ["mathjs3_rewrite", "bracket_fence"],
+def test_rewritten_applies_the_mathquill_and_mathjs3_rewrites_and_the_fence():
+    assert rewritten("[w.re,x_12]") == (
+        "\\left[\\operatorname{re}\\left(w\\right),x_{12}\\right]",
+        ["mathquill_rewrite", "mathjs3_rewrite", "bracket_fence"],
     )

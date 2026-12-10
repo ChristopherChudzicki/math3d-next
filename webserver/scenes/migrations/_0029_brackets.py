@@ -1,71 +1,21 @@
-"""A frozen copy of scenes/legacy_scene_utils/brackets.py and the parts of
-latex_tokens.py and definitions.py it uses, as of migration 0029, so later edits
-there don't change what 0029 does. Django skips migration modules starting
-with `_`.
+"""A frozen copy of scenes/legacy_scene_utils/brackets.py and the part of
+definitions.py it uses, as of migration 0029, so later edits there don't change
+what 0029 does. The tokens come from 0028's frozen copy. Django skips migration
+modules starting with `_`.
 """
 
 import re
-from collections.abc import Callable
-from dataclasses import dataclass
 
-# `other` consumes escapes such as `\{` and `\,` whole, so they don't count as
-# brackets.
-TOKEN = re.compile(
-    r"""
-    (?P<open>\\left(?![A-Za-z])(?:\\[A-Za-z]+|\\.|.)|[(\[{])
-    | (?P<close>\\right(?![A-Za-z])(?:\\[A-Za-z]+|\\.|.)|[)\]}])
-    | (?P<comma>,)
-    | (?P<other>\\[A-Za-z]+|\\.|.)
-    """,
-    re.VERBOSE | re.DOTALL,
-)
+from scenes.migrations._0028_definitions import NOT_MATH, SPACE, Group, Node, fold, text
 
-# Leading or trailing spaces.
-SPACE = re.compile(r"^(?:\s|\\ )+|(?:\s|\\ )+$")
-
-# Properties whose text is not math.
-NOT_MATH = frozenset({"description", "color", "label", "axis", "axes"})
-
-
-@dataclass(frozen=True)
-class Group:
-    open: str
-    # Already rewritten, brackets included.
-    text: str
-
-
-type Node = Group | str
-
-
-def text(nodes: list[Node]) -> str:
-    return "".join(n if isinstance(n, str) else n.text for n in nodes)
-
-
-def fold(latex: str, render: Callable[[list[Node]], str]) -> str | None:
-    """``latex`` with ``render`` applied to each bracket's contents as it
-    closes, innermost first, then to the top level; None if its brackets are
-    unbalanced."""
-    levels: list[list[Node]] = [[]]
-    opens: list[str] = []
-    for match in TOKEN.finditer(latex):
-        if match.lastgroup == "open":
-            opens.append(match.group())
-            levels.append([])
-        elif match.lastgroup == "close" and opens:
-            body = levels.pop()
-            levels[-1].append(
-                Group(opens[-1], f"{opens.pop()}{render(body)}{match.group()}")
-            )
-        elif match.lastgroup == "close":
-            return None
-        else:
-            levels[-1].append(match.group())
-    return None if opens else render(levels[0])
+# A row gap's dimension, as the parser's `casesRule` reads one.
+_ROW_GAP = re.compile(r"\[\s*-?[\d.]+\s*[a-z]{2}\s*\]")
 
 
 def _render(nodes: list[Node]) -> str:
     out: list[str] = []
-    # The last node that isn't a space: MathLive reads `\sqrt [3]` as an index.
+    # The last node that isn't a space: `\sqrt [3]` is still an index, and
+    # `\\ [4pt]` still a row gap.
     before: Node | None = None
     for node in nodes:
         if (
@@ -74,6 +24,7 @@ def _render(nodes: list[Node]) -> str:
             and node.text.endswith("]")
             and not node.text.endswith(("\\right]", "\\right\\]"))
             and before != "\\sqrt"
+            and not (before == "\\\\" and _ROW_GAP.fullmatch(node.text))
         ):
             out.append(f"\\left[{node.text[1:-1]}\\right]")
         else:
@@ -85,8 +36,8 @@ def _render(nodes: list[Node]) -> str:
 
 def fence(latex: str) -> str:
     """``latex`` with each plain ``[…]`` written as ``\\left[…\\right]``;
-    unchanged if its brackets are unbalanced. A root's index and a ``[``
-    closed by another bracket are kept."""
+    unchanged if its brackets are unbalanced. A root's index, a row gap and a
+    ``[`` closed by another bracket are kept."""
     fenced = fold(latex, _render)
     return latex if fenced is None else fenced
 

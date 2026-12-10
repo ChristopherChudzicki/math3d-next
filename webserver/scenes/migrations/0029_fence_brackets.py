@@ -10,8 +10,7 @@ def _migrate(item):
 
 
 def forwards(apps, schema_editor):
-    # MathLive can't pair a retyped `[` with a plain `]`. Legacy rows are
-    # fenced by the translator when they are re-translated.
+    # Legacy rows are re-translated, so fenced, on each GET (api.get_scene).
     Scene = apps.get_model("scenes", "Scene")
     changed = []
     scenes = Scene.objects.filter(is_legacy=False).only("id", "items")
