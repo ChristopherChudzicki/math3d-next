@@ -22,8 +22,7 @@ from scenes.legacy_scene_utils.non_ascii import convert, convert_items
         # Folded: mathematical alphanumerics, Greek variants to their own form,
         # and full-width ASCII without MathLive.
         ("𝜙+𝜛+𝜖", "\\phi+\\varpi+\\epsilon"),
-        ("a＝１", "a=1"),
-        ("｛x｝+x＾2", "{x}+x^2"),
+        ("｛x｝+x＾2＝１", "{x}+x^2=1"),
         # A letter inside a longer name is written as letters.
         ("Δx", "Deltax"),
         ("eθ_x", "etheta_x"),
@@ -57,7 +56,8 @@ def test_converts(latex, expected):
         # NFKC folds only mathematical alphanumerics and full-width ASCII. A
         # limit, not a goal.
         "ℯ^x",
-        # Legacy read these as an error, and the ASCII form has a value.
+        # Their ASCII form could read differently, or (superscripts) isn't
+        # converted.
         "x²+2½+x＃y",
         # Not a clear operand, or no letter before it.
         "√xy",

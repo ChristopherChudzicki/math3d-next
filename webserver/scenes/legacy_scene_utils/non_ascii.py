@@ -13,8 +13,10 @@ exceptions:
 - ``√`` before a number or one letter becomes ``\\sqrt{…}``, and subscript
   digits after a letter become ``_{…}``. MathLive writes ``\\surd`` and
   ``\\_{1}``, which the parser doesn't read as a root or a subscript.
-- Characters legacy read as an error stay when their ASCII form has a meaning
-  (any other ``√``, superscripts, ``½``, full-width ``＃``).
+- These stay, so the scene 404s: ``√`` before anything but a number or one
+  letter, whose operand is unclear; ``½`` and full-width ``＃＄％＆＼``, whose
+  ASCII forms read differently (``2\\frac12`` is 1, ``x#y`` is ``x`` and a
+  comment); and superscripts, left out to keep this simple.
 
 A character with no form as letters (``ê``) stays, and so does the whole name
 it is in.
@@ -34,9 +36,7 @@ _TABLE: dict[str, str] = json.loads(
 
 # MathLive writes `₁` as `\_{1}`; a run is braced whole, `x₁₂` as `x_{12}`.
 _SUBSCRIPTS = {c: v[3:-1] for c, v in _TABLE.items() if v.startswith("\\_{")}
-# Left as they are, so the scene 404s: legacy read each as an error, and its
-# ASCII form has a value (`x²` is `x^{2}`, `2½` is `2\frac12`, `x＃y` is `x`
-# and a comment).
+# Left as they are, so the scene 404s; see the module docstring.
 _KEPT = {c for c, v in _TABLE.items() if v.startswith("^{")} | set("√¼½¾＃＄％＆＼")
 _SYMBOLS = {c: v for c, v in _TABLE.items() if c not in _SUBSCRIPTS and c not in _KEPT}
 
