@@ -248,17 +248,15 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
     });
     const missing = strings.size - verdicts.size;
 
-    // Strings with a non-ASCII character MathLive keeps as it is.
-    const kept: Record<string, { strings: number; weight: number }> = {};
+    // Non-ASCII characters MathLive keeps as they are, per string.
+    const keptChars = new Map<string, string[]>();
+    const byKept = new Tallies();
     verdicts.forEach((v) => {
       const chars = nonAscii(v.latex).filter((c) => !rewritten.has(c));
       if (!chars.length) return;
       v.flags.push("non_ascii_kept");
-      chars.forEach((c) => {
-        kept[c] ??= { strings: 0, weight: 0 };
-        kept[c].strings += 1;
-        kept[c].weight += v.weight;
-      });
+      keptChars.set(v.latex, chars);
+      chars.forEach((c) => byKept.addString(c, strings.get(v.latex)!));
     });
 
     const byClass = new Tallies(CLASSES);
@@ -306,6 +304,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
       const flags = new Set<string>();
       const sceneCauses = new Set<string>();
       const sceneCausesEnds = new Set<string>();
+      const sceneKept = new Set<string>();
       let outsideCamera = false;
       mathStrings(scene.migrated.items).forEach((o) => {
         const v = verdicts.get(o.latex);
@@ -315,6 +314,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
         v.flags.forEach((f) => flags.add(f));
         v.causes?.forEach((c) => sceneCauses.add(c));
         v.ends.causes?.forEach((c) => sceneCausesEnds.add(c));
+        keptChars.get(o.latex)?.forEach((c) => sceneKept.add(c));
         if (o.type !== "CAMERA" && v.flags.includes("plain_bracket")) {
           outsideCamera = true;
         }
@@ -353,6 +353,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
       byFlag.addScene(flags, weight);
       byCause.addScene(sceneCauses, weight);
       byCauseEnds.addScene(sceneCausesEnds, weight);
+      byKept.addScene(sceneKept, weight);
     });
 
     // Evaluate each candidate's scenes as stored and as its worst edit
@@ -442,7 +443,7 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
       nonAscii: {
         rewritten: [...rewritten].sort(),
         kept: Object.fromEntries(
-          Object.entries(kept).sort((a, b) => b[1].strings - a[1].strings),
+          Object.entries(byKept.rows).sort((a, b) => b[1].weight - a[1].weight),
         ),
       },
       signatures,

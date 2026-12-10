@@ -146,6 +146,11 @@ export const CAUSES = {
   paren_dropped: (a: string, b: string) => count(a, "(") > count(b, "("),
   /** A second subscript or exponent joins the first: `a_{1,b}_2` → `a_{1,b2}`. */
   double_script: (a: string) => /([_^])\{[^{}]*\}\1/.test(a),
+  /**
+   * A typed character and its Backspace inside a `\log`'s base delete the
+   * whole `\log_{…}`: `\log_3\left(t\right)` → `\left(t\right)`.
+   */
+  log_base: (a: string, b: string) => count(a, "\\log_") > count(b, "\\log_"),
   /** `z'` becomes `z^{\prime}`. */
   prime: (a: string, b: string) => a.includes("'") && b.includes("\\prime"),
 } as const;

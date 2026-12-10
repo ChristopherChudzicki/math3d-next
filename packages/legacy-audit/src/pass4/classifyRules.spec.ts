@@ -93,6 +93,7 @@ describe("causes", () => {
     ["\\sin((a))", "\\sin(a))", "paren_dropped"],
     ["a_{1,b}_2", "a_{1,b2}", "double_script"],
     ["e^{-x}^2", "e^{-x2}", "double_script"],
+    ["\\log_2(x)", "(x)", "log_base"],
     ["z'", "z^{\\prime}", "prime"],
     ["a", "b", "other"],
   ])("%s → %s is %s", (a, b, expected) => {
