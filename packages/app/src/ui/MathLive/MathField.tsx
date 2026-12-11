@@ -6,7 +6,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
 import { handleCloserKeydown } from "./closers";
-import { handleSlotBeforeInput } from "./slots";
 import type { MathFieldWebComponentProps } from "./types";
 
 type MathfieldPropsOptions = Pick<
@@ -21,12 +20,20 @@ interface MathfieldProps extends MathFieldWebComponentProps {
 type OnMathFieldChange = NonNullable<MathfieldProps["onChange"]>;
 
 /**
- * MathLive's Escape switches math and text mode to raw-LaTeX mode, stranding
- * later typing. Without the binding, Escape passes through to the page, as in
- * a text input, so an enclosing popover or dialog still closes.
+ * MathLive's LaTeX command mode takes any command, and the parser reads only
+ * those with a shortcut or a key. Escape, `\` and the ISO key left of Z
+ * enter it. Without its binding, Escape passes through to the page, as in a
+ * text input, so an enclosing popover or dialog still closes.
  */
-const withoutEscapeToLatex = (keybindings: readonly Keybinding[]) =>
-  keybindings.filter((kb) => !(kb.key === "[Escape]" && kb.ifMode !== "latex"));
+const withoutLatexMode = (keybindings: readonly Keybinding[]) =>
+  keybindings.filter(
+    (kb) =>
+      !(
+        Array.isArray(kb.command) &&
+        kb.command[0] === "switchMode" &&
+        kb.command[1] === "latex"
+      ),
+  );
 
 let textSizeSheet: CSSStyleSheet | undefined;
 
@@ -70,11 +77,8 @@ const MathField = (props: MathfieldProps) => {
   useEffect(() => {
     if (!mf) return undefined;
     addTextSizeSheet(mf);
-    // The suggestion list can't be filtered, and it offers commands the
-    // parser rejects (`\mathbb`, `\overline`).
-    mf.popoverPolicy = "off";
     const apply = () => {
-      mf.keybindings = withoutEscapeToLatex(mf.keybindings);
+      mf.keybindings = withoutLatexMode(mf.keybindings);
     };
     apply();
     // MathLive resets keybindings when the element is moved in the DOM.
@@ -84,15 +88,15 @@ const MathField = (props: MathfieldProps) => {
 
   useEffect(() => {
     if (!mf) return undefined;
-    const onBeforeInput = (event: InputEvent) =>
-      handleSlotBeforeInput(mf, event);
-    mf.addEventListener("beforeinput", onBeforeInput);
-    return () => mf.removeEventListener("beforeinput", onBeforeInput);
-  }, [mf]);
-
-  useEffect(() => {
-    if (!mf) return undefined;
-    const onKeydown = (event: KeyboardEvent) => handleCloserKeydown(mf, event);
+    const onKeydown = (event: KeyboardEvent) => {
+      // Unbound, `\` would type `\backslash`.
+      if (event.key === "\\") {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      handleCloserKeydown(mf, event);
+    };
     // Capture, so it runs before MathLive's keyboard handling.
     mf.addEventListener("keydown", onKeydown, { capture: true });
     return () =>

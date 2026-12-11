@@ -50,6 +50,11 @@ export const inlineShortcuts = {
   heaviside: "\\theta_{H}",
   // sqrt
   sqrt: "\\sqrt{#?}",
+  // accents; each is a name of its own
+  hat: "\\hat{#?}",
+  vec: "\\vec{#?}",
+  bar: "\\bar{#?}",
+  tilde: "\\tilde{#?}",
   // exp
   exp: "\\exp",
   ln: "\\ln",
