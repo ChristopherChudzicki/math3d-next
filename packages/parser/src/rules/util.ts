@@ -135,10 +135,14 @@ const replaceDecorativeText = (text: string, replacer: CommandReplacer) =>
 const unwrapDecorativeText = (text: string) =>
   replaceDecorativeText(text, (command) => command.params[0]);
 
-// Commands that stand for a name: Greek letters, and the unit vectors the
-// on-screen keyboard inserts.
-const NAME_COMMANDS =
-  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|varkappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|varGamma|varDelta|varTheta|varLambda|varXi|varPi|varSigma|varUpsilon|varPhi|varPsi|varOmega|uniti|unitj|unitk|unitx|unity|unitz";
+const GREEK_LETTERS =
+  "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|varkappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|varGamma|varDelta|varTheta|varLambda|varXi|varPi|varSigma|varUpsilon|varPhi|varPsi|varOmega";
+
+/** The unit-vector macros `\uniti` … `\unitz`. */
+const UNIT_VECTORS = "uniti|unitj|unitk|unitx|unity|unitz";
+
+/** Commands that stand for a name. */
+const NAME_COMMANDS = `${GREEK_LETTERS}|${UNIT_VECTORS}`;
 
 /** Whether `\command` stands for a name: `alpha` for `\alpha`. */
 const isNameCommand = (command: string): boolean =>
@@ -164,6 +168,7 @@ const endsInName = (text: string, end = text.length): boolean =>
   ENDS_IN_NAME.test(text.slice(Math.max(0, end - 64), end));
 
 export {
+  GREEK_LETTERS,
   endsInName,
   isNameCommand,
   findNestedExpression,

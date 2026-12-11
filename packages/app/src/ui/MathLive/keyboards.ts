@@ -176,19 +176,19 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         { latex: "\\arctan", class: "small" },
         "[separator-5]",
         {
-          latex: "\\operatorname{unitT}(\\vec{r},t)",
+          latex: "\\operatorname{unitT}(r,t)",
           insert: "\\operatorname{unitT}(#0, #1)",
           width: 1.0,
           class: "small",
         },
         {
-          latex: "\\operatorname{unitN}(\\vec{r},t)",
+          latex: "\\operatorname{unitN}(r,t)",
           insert: "\\operatorname{unitN}(#0, #1)",
           width: 1.0,
           class: "small",
         },
         {
-          latex: "\\operatorname{unitB}(\\vec{r},t)",
+          latex: "\\operatorname{unitB}(r,t)",
           insert: "\\operatorname{unitB}(#0, #1)",
           width: 1.0,
           class: "small",

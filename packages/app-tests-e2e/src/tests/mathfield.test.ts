@@ -196,6 +196,57 @@ test("Typing a variant Greek letter's name inserts its command", async ({
   await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\varphi`);
 });
 
+test.describe("Typing a letter, then an accent's name, accents the letter", () => {
+  const cases = [
+    ["the caret ends after the accent", "ehatx", String.raw`\hat{e}x`],
+    ["a subscript goes after it", "ehat_r", String.raw`\hat{e}_{r}`],
+    [
+      "a Greek letter keeps its whole name",
+      "phihat+varphihat",
+      String.raw`\hat{\phi}+\hat{\varphi}`,
+    ],
+  ];
+  cases.forEach(([name, keys, latex]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await mf.pressSequentially(keys);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(latex);
+    });
+  });
+
+  test("undo turns it back into letters", async ({ page, prepareScene }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("what");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\hat{w}`);
+    await mf.evaluate((e) => (e as MathfieldElement).executeCommand("undo"));
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("what");
+  });
+});
+
+test("Nothing enters LaTeX command mode; \\ types nothing", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  await mf.pressSequentially("a\\b");
+  await expect.poll(() => mf.evaluate(getLatex)).toBe("ab");
+  const mode = await mf.evaluate((e) => {
+    const field = e as MathfieldElement;
+    field.executeCommand(["switchMode", "latex"]);
+    return field.mode;
+  });
+  expect(mode).toBe("math");
+});
+
+test("Typing ihat after an exponent inserts the unit vector", async ({
+  page,
+  prepareScene,
+}) => {
+  const mf = await focusEmptyCoords(page, prepareScene);
+  await mf.pressSequentially("t^2ihat");
+  await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`t^2\hat{i}`);
+});
+
 test.describe("Typing a function name inserts the bare function", () => {
   const cases = [
     ["sin(x)", String.raw`\sin\left(x\right)`],
@@ -649,45 +700,6 @@ test.describe("Editing a piecewise function", () => {
       .poll(() => mf.evaluate(getLatex))
       .toBe(
         String.raw`x+1\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
-      );
-  });
-
-  test("Enter while typing a command only commits it", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await setLatexWithCaret(
-      mf,
-      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
-      "a",
-    );
-    await mf.pressSequentially("\\alpha");
-    await mf.press("Enter");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(
-        String.raw`\begin{cases}a\alpha & b\\ c & \text{otherwise}\end{cases}`,
-      );
-  });
-
-  test("Tab while typing a command takes MathLive's suggestion", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await setLatexWithCaret(
-      mf,
-      String.raw`\begin{cases}a & b\\ c & \text{otherwise}\end{cases}`,
-      "a",
-    );
-    await mf.pressSequentially("\\alph");
-    await mf.press("Tab");
-    await mf.press("Enter");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(
-        String.raw`\begin{cases}a\alpha & b\\ c & \text{otherwise}\end{cases}`,
       );
   });
 

@@ -1,6 +1,6 @@
 ---
 name: elementwise product
-latex: \operatorname{dotMultiply}(\mathbf{u}, \mathbf{v})
+latex: \operatorname{dotMultiply}(u, v)
 keyboard: dotMultiply(u, v)
 summary: Multiplies two vectors entry by entry
 tags:

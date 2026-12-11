@@ -42,6 +42,7 @@ const getDiffNode = (node: mjs.MathNode): mjs.MathNode | null => {
 };
 
 const getDummyVarName = (varName: string, depth: number) => {
+  // A dummy needs only to be unique, so an accent goes: `u$hat` → `u$0`.
   const [baseVarName] = varName.split("$");
   return `${baseVarName}$${depth}`;
 };

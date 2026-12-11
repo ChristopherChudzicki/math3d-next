@@ -1,60 +1,9 @@
+import { ACCENTS } from "@math3d/parser";
+
 /** A two-piece `cases`, caret in the first value. */
 export const CASES_TEMPLATE = String.raw`\begin{cases}#? & #? \\ #? & \text{otherwise}\end{cases}`;
 
-export const inlineShortcuts = {
-  // trig
-  sin: "\\sin",
-  cos: "\\cos",
-  tan: "\\tan",
-  csc: "\\csc",
-  sec: "\\sec",
-  cot: "\\cot",
-  // inverse trig
-  arcsin: "\\arcsin",
-  arccos: "\\arccos",
-  arctan: "\\arctan",
-  arccsc: "\\arccsc",
-  arcsec: "\\arcsec",
-  arccot: "\\arccot",
-  // hyperbolic trig
-  sinh: "\\sinh",
-  cosh: "\\cosh",
-  tanh: "\\tanh",
-  csch: "\\csch",
-  sech: "\\sech",
-  coth: "\\coth",
-  // inverse hyperbolic trig
-  arcsinh: "\\operatorname{arcsinh}",
-  arccosh: "\\operatorname{arccosh}",
-  arctanh: "\\operatorname{arctanh}",
-  arccsch: "\\operatorname{arccsch}",
-  arcsech: "\\operatorname{arcsech}",
-  arccoth: "\\operatorname{arccoth}",
-  // misc
-  abs: "\\operatorname{abs}",
-  norm: "\\operatorname{norm}",
-  sign: "\\operatorname{sign}",
-  floor: "\\operatorname{floor}",
-  ceil: "\\operatorname{ceil}",
-  root: "\\operatorname{root}",
-  max: "\\operatorname{max}",
-  min: "\\operatorname{min}",
-  sum: "\\operatorname{sum}",
-  mean: "\\operatorname{mean}",
-  lcm: "\\operatorname{lcm}",
-  arg: "\\operatorname{arg}",
-  ones: "\\operatorname{ones}",
-  identity: "\\operatorname{identity}",
-  dotMultiply: "\\operatorname{dotMultiply}",
-  rescale: "\\operatorname{rescale}",
-  heaviside: "\\theta_{H}",
-  // sqrt
-  sqrt: "\\sqrt{#?}",
-  // exp
-  exp: "\\exp",
-  ln: "\\ln",
-  log: "\\log",
-  // greek
+const GREEK = {
   alpha: "\\alpha",
   beta: "\\beta",
   gamma: "\\gamma",
@@ -111,6 +60,62 @@ export const inlineShortcuts = {
   varPhi: "\\varPhi",
   varPsi: "\\varPsi",
   varOmega: "\\varOmega",
+};
+
+const shortcuts = {
+  // trig
+  sin: "\\sin",
+  cos: "\\cos",
+  tan: "\\tan",
+  csc: "\\csc",
+  sec: "\\sec",
+  cot: "\\cot",
+  // inverse trig
+  arcsin: "\\arcsin",
+  arccos: "\\arccos",
+  arctan: "\\arctan",
+  arccsc: "\\arccsc",
+  arcsec: "\\arcsec",
+  arccot: "\\arccot",
+  // hyperbolic trig
+  sinh: "\\sinh",
+  cosh: "\\cosh",
+  tanh: "\\tanh",
+  csch: "\\csch",
+  sech: "\\sech",
+  coth: "\\coth",
+  // inverse hyperbolic trig
+  arcsinh: "\\operatorname{arcsinh}",
+  arccosh: "\\operatorname{arccosh}",
+  arctanh: "\\operatorname{arctanh}",
+  arccsch: "\\operatorname{arccsch}",
+  arcsech: "\\operatorname{arcsech}",
+  arccoth: "\\operatorname{arccoth}",
+  // misc
+  abs: "\\operatorname{abs}",
+  norm: "\\operatorname{norm}",
+  sign: "\\operatorname{sign}",
+  floor: "\\operatorname{floor}",
+  ceil: "\\operatorname{ceil}",
+  root: "\\operatorname{root}",
+  max: "\\operatorname{max}",
+  min: "\\operatorname{min}",
+  sum: "\\operatorname{sum}",
+  mean: "\\operatorname{mean}",
+  lcm: "\\operatorname{lcm}",
+  arg: "\\operatorname{arg}",
+  ones: "\\operatorname{ones}",
+  identity: "\\operatorname{identity}",
+  dotMultiply: "\\operatorname{dotMultiply}",
+  rescale: "\\operatorname{rescale}",
+  heaviside: "\\theta_{H}",
+  // sqrt
+  sqrt: "\\sqrt{#?}",
+  // exp
+  exp: "\\exp",
+  ln: "\\ln",
+  log: "\\log",
+  ...GREEK,
   // unit vectors
   uniti: "\\uniti",
   unitj: "\\unitj",
@@ -141,6 +146,29 @@ export const inlineShortcuts = {
   cases: CASES_TEMPLATE,
   otherwise: "\\text{otherwise}",
 };
+
+const LETTERS = {
+  ...Object.fromEntries(
+    [..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((l) => [
+      l,
+      l,
+    ]),
+  ),
+  ...GREEK,
+};
+
+/**
+ * A letter or Greek letter, then an accent's name: `ehat` → `\hat{e}`. The
+ * letter comes first so that the caret ends after the accent. MathLive tries
+ * the longest typed suffix first, so `thetahat` beats `etahat` and `ahat`.
+ */
+const accentShortcuts = Object.fromEntries(
+  Object.entries(LETTERS).flatMap(([name, latex]) =>
+    ACCENTS.map((accent) => [`${name}${accent}`, `\\${accent}{${latex}}`]),
+  ),
+);
+
+export const inlineShortcuts = { ...shortcuts, ...accentShortcuts };
 
 export const extraMacros = {
   // unit vectors

@@ -248,6 +248,12 @@ describe("mathjs instance", () => {
     expect(math.unitx).toEqual([1, 0, 0]);
     expect(math.unity).toEqual([0, 1, 0]);
     expect(math.unitz).toEqual([0, 0, 1]);
+    expect(math.i$hat).toEqual([1, 0, 0]);
+    expect(math.j$hat).toEqual([0, 1, 0]);
+    expect(math.k$hat).toEqual([0, 0, 1]);
+    expect(math.x$hat).toEqual([1, 0, 0]);
+    expect(math.y$hat).toEqual([0, 1, 0]);
+    expect(math.z$hat).toEqual([0, 0, 1]);
     expect(math.I.re).toBe(0);
     expect(math.I.im).toBe(1);
   });

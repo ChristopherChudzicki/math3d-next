@@ -59,7 +59,7 @@ const useCasesPosition = (mf: MathfieldElement) => {
         event.key === "Tab" &&
         !event.ctrlKey &&
         !event.metaKey &&
-        (mf.mode === "latex" || casesPosition(mf) !== null);
+        casesPosition(mf) !== null;
       if (staysInField) return;
       flushSync(() => setPosition(null));
     };
