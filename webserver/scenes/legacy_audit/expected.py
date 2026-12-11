@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, Literal
 
+from scenes.legacy_scene_utils import non_ascii
 from scenes.legacy_scene_utils.definitions import params_of
 
 Severity = Literal["render", "editor", "none"]
@@ -772,6 +773,8 @@ def _color_expr(out: _Out, item: dict, explicit: bool) -> None:
         out.func_assignment("colorExpr", item.get("colorExpr"), "colorExpr")
         return
     _, _, body = color
+    # Converted first, as the translator does, so `Xθ` stays one name.
+    body = non_ascii.convert(body)
     surface_params = expr[1]
     coordinates = ["z"] if explicit else ["x", "y", "z"]
     slots = {

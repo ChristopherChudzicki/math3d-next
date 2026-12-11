@@ -9,7 +9,7 @@ _UPRIGHT = re.compile(r"\\operatorname\{([A-Za-z]+)\}")
 _MID_WORD = frozenset({"re", "im"})
 
 
-def _ends_in_command(text: str, end: int) -> bool:
+def ends_in_command(text: str, end: int) -> bool:
     """Whether ``text`` before ``end`` ends in a command such as ``\\cdot``."""
     start = end
     while start > 0 and text[start - 1].isalpha():
@@ -26,7 +26,7 @@ def _unwrap_upright(latex: str) -> str:
     for match in _UPRIGHT.finditer(latex):
         start = match.start()
         after = latex[match.end() :]
-        after_command = _ends_in_command(latex, start)
+        after_command = ends_in_command(latex, start)
         letter_before = latex[start - 1 : start].isalpha() and not after_command
         called = after.startswith(("\\left(", "("))
         unwrap = bool(_NAME_CHAR.match(after)) or (
@@ -81,7 +81,7 @@ def _brace_subscript_runs(latex: str) -> str:
         while k < len(latex) and _NAME_CHAR.fullmatch(latex[k]):
             k += 1
         # A run after a command (`x_{\alpha}y`) would rename the command.
-        if k > j and not _ends_in_command(first, len(first)):
+        if k > j and not ends_in_command(first, len(first)):
             out.append(f"_{{{first}{latex[j:k]}}}")
         else:
             out.append(latex[i:k])

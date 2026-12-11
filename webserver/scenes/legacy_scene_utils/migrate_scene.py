@@ -10,6 +10,7 @@ from django.db import transaction
 
 from scenes.legacy_scene_utils.default_data import set_defaults
 from scenes.legacy_scene_utils.issue_log import Issue, IssueLog
+from scenes.legacy_scene_utils.non_ascii import convert_items
 from scenes.legacy_scene_utils.translate import (
     INITIAL_ITEMS,
     ItemMigrator,
@@ -119,6 +120,8 @@ def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
     }
     for item_id, defaults in INITIAL_ITEMS.items():
         old_items[item_id] = {**defaults, **old_items[item_id]}
+    # Before the axis scales are read, so `−2` is read as a number.
+    old_items = convert_items(old_items)
 
     log = IssueLog()
     flatten_zero_axis_scales(old_items)

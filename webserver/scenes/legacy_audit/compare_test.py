@@ -155,6 +155,28 @@ def test_an_expression_must_arrive_rewritten_and_text_never(
     assert _outcomes(result)["description"] == "mismatch"
 
 
+def test_a_name_arrives_with_the_ascii_and_mathquill_rewrites_alone():
+    def point(item, ctx):
+        return [Expectation("name", item["name"], "render", "name")]
+
+    table = SimpleNamespace(
+        **{**vars(TABLE), "EXPECTATIONS": {"POINT": point, "FOLDER": _folder}}
+    )
+    legacy = {**POINT, "name": "θ|v_uf"}
+
+    def comparison(name):
+        scene = _scene(legacy, {**POINT, "name": name})
+        result = compare_scene(*scene, DEFAULTS, table)
+        [found] = [c for c in result.comparisons if c.path == "name"]
+        return found.outcome, found.normalization
+
+    assert comparison("\\theta|v_{uf}") == (
+        "match_normalized",
+        "ascii_rewrite+mathquill_rewrite",
+    )
+    assert comparison("\\theta\\cdot v_{uf}")[0] == "mismatch"
+
+
 def test_needs_eval_and_missing_target_field():
     scene = _scene({**POINT, "size": "2\\pi"}, {"color": "red", "description": "Point"})
     result = compare_scene(*scene, DEFAULTS, TABLE)

@@ -43,3 +43,11 @@ def test_rewritten_applies_the_mathquill_and_mathjs3_rewrites_and_the_fence():
         "\\left[\\operatorname{re}\\left(w\\right),x_{12}\\right]",
         ["mathquill_rewrite", "mathjs3_rewrite", "bracket_fence"],
     )
+
+
+def test_rewritten_converts_non_ascii_first():
+    assert rewritten("f(θ)=θ") == ("\\theta", ["ascii_rewrite", "definition_rewrite"])
+
+
+def test_rewritten_converts_the_params():
+    assert rewritten("θ=θ+1", ("θ",))[0] == "\\theta+1"

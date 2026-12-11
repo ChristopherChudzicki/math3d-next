@@ -14,6 +14,7 @@ from scenes.legacy_scene_utils import (
     definitions,
     mathjs3,
     mathquill,
+    non_ascii,
     operators,
     pdiff,
 )
@@ -61,24 +62,14 @@ def _close(a: float, b: float) -> bool:
     return math.isclose(a, b, rel_tol=REL_TOL, abs_tol=ABS_TOL)
 
 
-def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]:
-    """``value`` with the translator's rewrites applied in its order, and the
-    names of those that changed it. They are the translator's own code, so
-    pass 2 checks them, by evaluating both sides. ``params`` are the
-    parameters of the function ``value`` is the body of."""
+_Rewrite = tuple[str, Callable[[str], tuple[str, list[str]]]]
+
+
+def _applied(value: Any, rewrites: list[_Rewrite]) -> tuple[Any, list[str]]:
+    """``value`` with ``rewrites`` applied in order, and the names of those
+    that changed it."""
     if not isinstance(value, str):
         return value, []
-    # The translator's order: rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff,
-    # rewrite_operators, then translate_item's removal of definitions and
-    # bracket fence.
-    rewrites: list[tuple[str, Callable[[str], tuple[str, list[str]]]]] = [
-        ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), [])),
-        ("mathjs3_rewrite", lambda v: (mathjs3.rewrite(v), [])),
-        ("pdiff_rewrite", pdiff.rewrite),
-        ("operator_rewrite", operators.rewrite),
-        ("definition_rewrite", lambda v: definitions.rewrite(v, params)),
-        ("bracket_fence", lambda v: (brackets.fence(v), [])),
-    ]
     names = []
     for name, rewrite in rewrites:
         before = value
@@ -86,6 +77,40 @@ def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]
         if value != before:
             names.append(name)
     return value, names
+
+
+_ASCII: _Rewrite = ("ascii_rewrite", lambda v: (non_ascii.convert(v), []))
+_MATHQUILL: _Rewrite = ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), []))
+
+
+def name_rewritten(value: Any) -> tuple[Any, list[str]]:
+    """``value`` with the rewrites the translator gives a name."""
+    return _applied(value, [_ASCII, _MATHQUILL])
+
+
+def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]:
+    """``value`` with the translator's rewrites applied in its order, and the
+    names of those that changed it. They are the translator's own code, so
+    pass 2 checks them, by evaluating both sides. ``params`` are the
+    parameters of the function ``value`` is the body of."""
+    params = tuple(non_ascii.convert(p) for p in params)
+    # The translator's order: translate_legacy_scene's ASCII conversion, then
+    # rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff, rewrite_operators, then
+    # translate_item's removal of definitions and bracket fence. The ASCII
+    # conversion here is per value, so it skips the translator's scene-wide
+    # collision check.
+    return _applied(
+        value,
+        [
+            _ASCII,
+            _MATHQUILL,
+            ("mathjs3_rewrite", lambda v: (mathjs3.rewrite(v), [])),
+            ("pdiff_rewrite", pdiff.rewrite),
+            ("operator_rewrite", operators.rewrite),
+            ("definition_rewrite", lambda v: definitions.rewrite(v, params)),
+            ("bracket_fence", lambda v: (brackets.fence(v), [])),
+        ],
+    )
 
 
 def equivalence(expected: Any, actual: Any) -> str | None:

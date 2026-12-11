@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from scenes.legacy_audit.normalize import equivalence, rewritten
+from scenes.legacy_audit.normalize import equivalence, name_rewritten, rewritten
 
 MISSING = "<missing>"
 FOLDER = "FOLDER"
@@ -242,13 +242,14 @@ def _compare_item(
         if isinstance(exp.value, table.NeedsEval):
             comparison.outcome = "needs_eval"
         else:
-            # An expression must arrive with the translator's rewrites; text
-            # never gets them.
-            target, rewrites = (
-                rewritten(exp.value, exp.params)
-                if table.is_math(exp.source)
-                else (exp.value, [])
-            )
+            # An expression must arrive with the translator's rewrites, and a
+            # name with those a name gets; other text never gets them.
+            if table.is_math(exp.source):
+                target, rewrites = rewritten(exp.value, exp.params)
+            elif "name" in exp.source.split(","):
+                target, rewrites = name_rewritten(exp.value)
+            else:
+                target, rewrites = exp.value, []
             comparison.expected = target
             kind = None if value == MISSING else equivalence(target, value)
             if kind is not None and rewrites:
