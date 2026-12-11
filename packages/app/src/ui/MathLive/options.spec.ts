@@ -39,12 +39,12 @@ test("each accent shortcut is the letter, then the accent, and parses as that na
     const match = latex.match(/^\\(hat|vec|bar|tilde)\{\\?(\w+)\}$/);
     return match ? [{ typed, latex, accent: match[1], letter: match[2] }] : [];
   });
-  expect(accented).toContainEqual({
-    typed: "thetahat",
-    latex: "\\hat{\\theta}",
-    accent: "hat",
-    letter: "theta",
-  });
+  expect(accented).toContainEqual(
+    expect.objectContaining({ typed: "thetahat", latex: "\\hat{\\theta}" }),
+  );
+  expect(accented).toContainEqual(
+    expect.objectContaining({ typed: "Atilde", latex: "\\tilde{A}" }),
+  );
   accented.forEach(({ typed, latex, accent, letter }) => {
     expect(typed).toBe(`${letter}${accent}`);
     expect(latexParser.parse(latex).dependencies).toEqual(

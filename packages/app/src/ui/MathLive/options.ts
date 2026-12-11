@@ -2,7 +2,6 @@
 export const CASES_TEMPLATE = String.raw`\begin{cases}#? & #? \\ #? & \text{otherwise}\end{cases}`;
 
 const GREEK = {
-  // greek
   alpha: "\\alpha",
   beta: "\\beta",
   gamma: "\\gamma",
@@ -148,20 +147,24 @@ const shortcuts = {
 
 const ACCENTS = ["hat", "vec", "bar", "tilde"];
 
+const LETTERS = {
+  ...Object.fromEntries(
+    [..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((l) => [
+      l,
+      l,
+    ]),
+  ),
+  ...GREEK,
+};
+
 /**
- * A letter or Greek letter, then an accent's name: `ehat` → `\hat{e}`,
- * `thetahat` → `\hat{\theta}`. The letter comes first so that the caret ends
- * after the accent: in a box, `\hat{ex}` would look like `\hat{e}x`.
+ * A letter or Greek letter, then an accent's name: `ehat` → `\hat{e}`. The
+ * letter comes first so that the caret ends after the accent. MathLive tries
+ * the longest typed suffix first, so `thetahat` beats `etahat` and `ahat`.
  */
 const accentShortcuts = Object.fromEntries(
-  [
-    ..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    ...Object.keys(GREEK),
-  ].flatMap((letter) =>
-    ACCENTS.map((accent) => [
-      `${letter}${accent}`,
-      `\\${accent}{${letter.length > 1 ? `\\${letter}` : letter}}`,
-    ]),
+  Object.entries(LETTERS).flatMap(([name, latex]) =>
+    ACCENTS.map((accent) => [`${name}${accent}`, `\\${accent}{${latex}}`]),
   ),
 );
 
