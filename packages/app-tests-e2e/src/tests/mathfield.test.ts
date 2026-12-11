@@ -196,46 +196,31 @@ test("Typing a variant Greek letter's name inserts its command", async ({
   await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\varphi`);
 });
 
-test.describe("Typing an accent's name inserts the accent", () => {
-  test("the letter goes under it, and Space leaves it", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await mf.pressSequentially("hate x");
-    await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\hat{e}x`);
-  });
-
-  test("after a Greek letter ending in i, the letter stays", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await mf.pressSequentially("phihate varphihate");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(String.raw`\phi\hat{e}\varphi\hat{e}`);
+test.describe("Typing a letter, then an accent's name, accents the letter", () => {
+  const cases = [
+    ["the caret ends after the accent", "ehatx", String.raw`\hat{e}x`],
+    ["a subscript goes after it", "ehat_r", String.raw`\hat{e}_{r}`],
+    [
+      "a Greek letter keeps its whole name",
+      "phihat+varphihat",
+      String.raw`\hat{\phi}+\hat{\varphi}`,
+    ],
+    ["each accent", "vvec+xbar+ytilde", String.raw`\vec{v}+\bar{x}+\tilde{y}`],
+  ];
+  cases.forEach(([name, keys, latex]) => {
+    test(name, async ({ page, prepareScene }) => {
+      const mf = await focusEmptyCoords(page, prepareScene);
+      await mf.pressSequentially(keys);
+      await expect.poll(() => mf.evaluate(getLatex)).toBe(latex);
+    });
   });
 
   test("undo turns it back into letters", async ({ page, prepareScene }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
     await mf.pressSequentially("what");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(String.raw`w\hat{\placeholder{}}`);
+    await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\hat{w}`);
     await mf.evaluate((e) => (e as MathfieldElement).executeCommand("undo"));
     await expect.poll(() => mf.evaluate(getLatex)).toBe("what");
-  });
-
-  test("a closing bracket typed under it closes the bracket", async ({
-    page,
-    prepareScene,
-  }) => {
-    const mf = await focusEmptyCoords(page, prepareScene);
-    await mf.pressSequentially("[hate]+");
-    await expect
-      .poll(() => mf.evaluate(getLatex))
-      .toBe(String.raw`\left\lbrack\hat{e}\right\rbrack+`);
   });
 });
 

@@ -38,7 +38,7 @@ const UNSUPPORTED: {
   {
     commands: [...BOLD, "bf", "textbf"],
     message: () =>
-      "Bold names aren't supported. For a vector, type vec, then a letter.",
+      "Bold names aren't supported. For a vector, type the letter, then vec: vvec.",
   },
   {
     commands: ["dot", "ddot"],
@@ -57,7 +57,7 @@ const UNSUPPORTED: {
       "grave",
     ],
     message: (command) =>
-      `\\${command} isn't supported. Type hat, vec, bar or tilde, then a letter.`,
+      `\\${command} isn't supported. Type the letter, then hat, vec, bar or tilde: ehat.`,
   },
   {
     commands: ["mathbb", "sum", "prod", "int", "iint", "iiint", "oint"],
@@ -133,11 +133,8 @@ const decoratedName = (
   const base = BASE.exec(content);
   const subscript = base ? content.slice(base[0].length) : "";
   if (!base || !(subscript === "" || isSubscript(subscript))) {
-    const hint = /^[a-zA-Z]{2,}$/.test(content)
-      ? " Press Space after the letter to leave the accent."
-      : "";
     throw new DecoratedNameError(
-      `\\${accent} goes over one letter, like \\${accent}{e}.${hint}`,
+      `\\${accent} goes over one letter, like \\${accent}{e}.`,
     );
   }
   const letter = base[1] ?? DOTLESS[base[2]] ?? base[2];

@@ -34,14 +34,21 @@ test("the parser reads every other bare command a shortcut produces as a name", 
   expect(commands.filter((name) => !isNameCommand(name))).toEqual([]);
 });
 
-test("the parser reads each accent a shortcut produces as a name", () => {
-  const accents = Object.values(inlineShortcuts)
-    .map((latex) => latex.match(/^\\(\w+)\{#\?\}$/)?.[1])
-    .filter((name): name is string => !!name && name !== "sqrt");
-  expect(accents).toContain("hat");
-  accents.forEach((accent) => {
-    expect(latexParser.parse(`\\${accent}{e}`).dependencies).toEqual(
-      new Set([`e$${accent}`]),
+test("each accent shortcut is the letter, then the accent, and parses as that name", () => {
+  const accented = Object.entries(inlineShortcuts).flatMap(([typed, latex]) => {
+    const match = latex.match(/^\\(hat|vec|bar|tilde)\{\\?(\w+)\}$/);
+    return match ? [{ typed, latex, accent: match[1], letter: match[2] }] : [];
+  });
+  expect(accented).toContainEqual({
+    typed: "thetahat",
+    latex: "\\hat{\\theta}",
+    accent: "hat",
+    letter: "theta",
+  });
+  accented.forEach(({ typed, latex, accent, letter }) => {
+    expect(typed).toBe(`${letter}${accent}`);
+    expect(latexParser.parse(latex).dependencies).toEqual(
+      new Set([`${letter}$${accent}`]),
     );
   });
 });

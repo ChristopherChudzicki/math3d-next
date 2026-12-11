@@ -130,10 +130,7 @@ describe("errors", () => {
     ["\\hat{}", "\\hat needs a letter under it, like \\hat{e}."],
     ["x+\\hat", "\\hat needs a letter under it, like \\hat{e}."],
     ["\\vec{\\placeholder{}}", "\\vec needs a letter under it, like \\vec{e}."],
-    [
-      "\\vec{ex}",
-      "\\vec goes over one letter, like \\vec{e}. Press Space after the letter to leave the accent.",
-    ],
+    ["\\vec{ex}", "\\vec goes over one letter, like \\vec{e}."],
     ["\\hat{2}", ONE_LETTER],
     ["\\hat{\\vec{v}}", ONE_LETTER],
     ["\\hat{\\uniti}", ONE_LETTER],
@@ -143,10 +140,11 @@ describe("errors", () => {
   });
 
   const BOLD =
-    "Bold names aren't supported. For a vector, type vec, then a letter.";
+    "Bold names aren't supported. For a vector, type the letter, then vec: vvec.";
   const DERIVATIVE =
     "isn't supported. Give the derivative its own name, like v.";
-  const ACCENT = "isn't supported. Type hat, vec, bar or tilde, then a letter.";
+  const ACCENT =
+    "isn't supported. Type the letter, then hat, vec, bar or tilde: ehat.";
   test.each([
     ["\\mathbf{w}", BOLD],
     ["\\bm{w}", BOLD],
@@ -186,9 +184,7 @@ describe("errors", () => {
   test("a left side names the problem", () => {
     const err = parseError({ type: "assignment", lhs: "\\hat{ex}", rhs: "1" });
     invariant(err instanceof DetailedAssignmentError);
-    expect(err.lhs?.message).toBe(
-      "\\hat goes over one letter, like \\hat{e}. Press Space after the letter to leave the accent.",
-    );
+    expect(err.lhs?.message).toBe(ONE_LETTER);
   });
 
   test("an item function's parameter has its own error", () => {
@@ -200,9 +196,6 @@ describe("errors", () => {
     invariant(err instanceof DetailedAssignmentError);
     invariant(err.lhs instanceof ParameterErrors);
     expect(Object.keys(err.lhs.paramErrors)).toEqual(["1"]);
-    expectDecoratedNameError(
-      err.lhs.paramErrors[1],
-      "\\hat goes over one letter, like \\hat{e}. Press Space after the letter to leave the accent.",
-    );
+    expectDecoratedNameError(err.lhs.paramErrors[1], ONE_LETTER);
   });
 });
