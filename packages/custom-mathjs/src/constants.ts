@@ -6,12 +6,6 @@ declare module "mathjs" {
     i: [number, number, number];
     j: [number, number, number];
     k: [number, number, number];
-    uniti: [number, number, number];
-    unitj: [number, number, number];
-    unitk: [number, number, number];
-    unitx: [number, number, number];
-    unity: [number, number, number];
-    unitz: [number, number, number];
     i$hat: [number, number, number];
     j$hat: [number, number, number];
     k$hat: [number, number, number];
@@ -30,13 +24,7 @@ const constants = {
   i: vector("i", [1, 0, 0]),
   j: vector("j", [0, 1, 0]),
   k: vector("k", [0, 0, 1]),
-  uniti: vector("uniti", [1, 0, 0]),
-  unitj: vector("unitj", [0, 1, 0]),
-  unitk: vector("unitk", [0, 0, 1]),
-  unitx: vector("unitx", [1, 0, 0]),
-  unity: vector("unity", [0, 1, 0]),
-  unitz: vector("unitz", [0, 0, 1]),
-  // `\hat{i}` … `\hat{z}`: the plain-hat names of the unit vectors.
+  // `\hat{i}` … `\hat{z}` parse to these names.
   i$hat: vector("i$hat", [1, 0, 0]),
   j$hat: vector("j$hat", [0, 1, 0]),
   k$hat: vector("k$hat", [0, 0, 1]),

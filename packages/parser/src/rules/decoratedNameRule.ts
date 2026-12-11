@@ -9,33 +9,15 @@ import {
 class DecoratedNameError extends Error {}
 
 const BOLD = ["mathbf", "bm", "boldsymbol", "bold"];
-const BOLD_COMMAND = `(?:${BOLD.join("|")})`;
 
 /** A backslash that starts a command, not the second of a `\\` pair. */
 const COMMAND = String.raw`(?<=(?:^|[^\\])(?:\\\\)*)\\`;
 
 const ACCENTS = ["hat", "vec", "bar", "tilde"];
 
-/** An accent's or bold command's lone argument, braced: `\hat e` → `\hat{e}`. */
+/** An accent's lone argument, braced: `\hat e` → `\hat{e}`. */
 const UNBRACED_ARGUMENT = new RegExp(
-  String.raw`${COMMAND}(${[...ACCENTS, ...BOLD].join("|")})(?![a-zA-Z])\s*([a-zA-Z0-9]|\\[a-zA-Z]+)`,
-  "g",
-);
-
-/** `\command{inner}` as a pattern. */
-const group = (command: string, inner: string) =>
-  String.raw`${COMMAND}${command}\s*\{\s*${inner}\s*\}`;
-const UNIT_LETTER = String.raw`(?:[ijkxyz]|\\[ij]math)`;
-/** The unit vector's letter at the end of a `BOLD_HAT_UNIT` match. */
-const UNIT_LETTER_AT_END = /(?:\\([ij])math|([ijkxyz]))[\s}]*$/;
-
-/**
- * `\uniti` displays as `\hat{\mathbf{i}}`, so bold plus hat over i j k x y z,
- * in either order and any bold spelling, reads as `\uniti`. With a subscript
- * after it, it's a bold name, which errors.
- */
-const BOLD_HAT_UNIT = new RegExp(
-  String.raw`(?:${group(BOLD_COMMAND, group("hat", UNIT_LETTER))}|${group("hat", group(BOLD_COMMAND, UNIT_LETTER))})(?!\s*_)`,
+  String.raw`${COMMAND}(${ACCENTS.join("|")})(?![a-zA-Z])\s*([a-zA-Z0-9]|\\[a-zA-Z]+)`,
   "g",
 );
 
@@ -154,16 +136,7 @@ const replaceAccents = (text: string, from = 0): string => {
 const decoratedNameRule: TextParserRule = {
   type: ParserRuleType.Text,
   transform: (input) => {
-    const text = input
-      .replace(UNBRACED_ARGUMENT, "\\$1{$2}")
-      .replace(
-        BOLD_HAT_UNIT,
-        (match: string, offset: number, whole: string) => {
-          const [, dotless, letter] = UNIT_LETTER_AT_END.exec(match) ?? [];
-          const next = whole[offset + match.length] ?? "";
-          return `\\unit${dotless ?? letter}${/[a-zA-Z0-9]/.test(next) ? " " : ""}`;
-        },
-      );
+    const text = input.replace(UNBRACED_ARGUMENT, "\\$1{$2}");
     const command = UNSUPPORTED_COMMAND.exec(text)?.[1] ?? "";
     const unsupported = UNSUPPORTED.find(({ commands }) =>
       commands.includes(command),
