@@ -20,20 +20,19 @@ interface MathfieldProps extends MathFieldWebComponentProps {
 type OnMathFieldChange = NonNullable<MathfieldProps["onChange"]>;
 
 /**
- * MathLive's LaTeX command mode takes any command, and the parser reads only
- * those with a shortcut or a key. Escape, `\` and the ISO key left of Z
- * enter it. Without its binding, Escape passes through to the page, as in a
- * text input, so an enclosing popover or dialog still closes.
+ * MathLive's LaTeX command mode takes any command, most of which the parser
+ * rejects, so the field vetoes it (`vetoLatexMode`). Escape would enter it
+ * too; without its binding, Escape passes through to the page, as in a text
+ * input, so an enclosing popover or dialog still closes.
  */
-const withoutLatexMode = (keybindings: readonly Keybinding[]) =>
-  keybindings.filter(
-    (kb) =>
-      !(
-        Array.isArray(kb.command) &&
-        kb.command[0] === "switchMode" &&
-        kb.command[1] === "latex"
-      ),
-  );
+const withoutEscapeToLatex = (keybindings: readonly Keybinding[]) =>
+  keybindings.filter((kb) => !(kb.key === "[Escape]" && kb.ifMode !== "latex"));
+
+/** `mode-change` fires before the switch, with `mode` already the new one. */
+const vetoLatexMode = (event: Event) => {
+  const mf = event.target as MathfieldElement;
+  if (mf.mode === "latex") event.preventDefault();
+};
 
 let textSizeSheet: CSSStyleSheet | undefined;
 
@@ -78,25 +77,21 @@ const MathField = (props: MathfieldProps) => {
     if (!mf) return undefined;
     addTextSizeSheet(mf);
     const apply = () => {
-      mf.keybindings = withoutLatexMode(mf.keybindings);
+      mf.keybindings = withoutEscapeToLatex(mf.keybindings);
     };
     apply();
     // MathLive resets keybindings when the element is moved in the DOM.
     mf.addEventListener("mount", apply);
-    return () => mf.removeEventListener("mount", apply);
+    mf.addEventListener("mode-change", vetoLatexMode);
+    return () => {
+      mf.removeEventListener("mount", apply);
+      mf.removeEventListener("mode-change", vetoLatexMode);
+    };
   }, [mf]);
 
   useEffect(() => {
     if (!mf) return undefined;
-    const onKeydown = (event: KeyboardEvent) => {
-      // Unbound, `\` would type `\backslash`.
-      if (event.key === "\\") {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      handleCloserKeydown(mf, event);
-    };
+    const onKeydown = (event: KeyboardEvent) => handleCloserKeydown(mf, event);
     // Capture, so it runs before MathLive's keyboard handling.
     mf.addEventListener("keydown", onKeydown, { capture: true });
     return () =>

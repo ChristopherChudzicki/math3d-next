@@ -27,7 +27,7 @@ Each shape may also carry `validate`, a validator for the result such as "must b
 
 ## From text to a node
 
-1. **Text rules** rewrite the string into mathjs syntax: `\frac{a}{b}` becomes `divide(a, b)`, and `x \le 1 \operatorname{and} y \ne 0` becomes `x <= 1 and y != 0`. The first, `decoratedNameRule`, turns each accented name into a name of its own (`\hat{e}_{r}` becomes `e$hat_r`) and rejects bold names, `\dot`, sums and the accents it doesn't read. The next, `casesRule`, lowers each `cases`, `dcases` or `rcases` environment (and a pasted `\left\{\begin{array}…\right.`) to a nested `c ? v : …`, `NaN` where no piece matches, and rejects a malformed piece by name: an empty cell, a placeholder, an "otherwise" before the last piece, or an extra `&` (`Piece 2, condition: Fill this in.`).
+1. **Text rules** rewrite the string into mathjs syntax: `\frac{a}{b}` becomes `divide(a, b)`, and `x \le 1 \operatorname{and} y \ne 0` becomes `x <= 1 and y != 0`. The first, `decoratedNameRule`, turns each accented name into a name of its own (`\hat{e}_{r}` becomes `e$hat_r`) and rejects bold names, `\dot`, `\mathbb`, sums, integrals and the accents it doesn't read. The next, `casesRule`, lowers each `cases`, `dcases` or `rcases` environment (and a pasted `\left\{\begin{array}…\right.`) to a nested `c ? v : …`, `NaN` where no piece matches, and rejects a malformed piece by name: an empty cell, a placeholder, an "otherwise" before the last piece, or an extra `&` (`Piece 2, condition: Fill this in.`).
 2. **mathjs parses** the string into a tree. If a lowered `cases` doesn't parse, each piece is parsed alone, so that the error names the one at fault.
 3. **Checks**: the rules for [text a user wrote](#text-a-user-wrote), and the shape of an `assignment`'s sides, each side on its own. They run before the next step, whose derivative rule adds a definition of its own.
 4. **Tree rules** rewrite the tree: `\frac{\partial f}{\partial x}` becomes a call to `diff`.
@@ -40,7 +40,7 @@ The text and tree rules are in `src/rules/`; the checks are in `src/MathJsParser
 
 Names come in three kinds:
 
-- **A user's names**, such as `a` or `f(x)`: a user defines and reads them. An accent makes a name of its own, marked with a `$` after the letter: `\hat{e}_{r}` is `e$hat_r`, and `\vec{v}` is `v$vec`. The `$` checks below look only at how a name starts, so these pass.
+- **A user's names**, such as `a` or `f(x)`: a user defines and reads them. An accent makes a name of its own, marked with a `$` after the name: `\hat{e}_{r}` is `e$hat_r`, and `\vec{v}` is `v$vec`. The `$` checks below look only at how a name starts, so these pass.
 - **`$` names**, such as `$x`: stand-ins the app gives a user to read. A color function's coordinate is `$x` when a surface parameter already takes `x`. A user types it as `\$x`, and can't define one.
 - **`$$` names**, such as `$$x_min`: the app's own. An axis writes its bounds to scope as `$$x_min` and `$$x_max`, and the app's definitions of `x_min`, `x_max` and `rescale_x(t)` read them. No user text reads or defines one.
 

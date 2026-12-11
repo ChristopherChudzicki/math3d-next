@@ -30,6 +30,10 @@ from scenes.legacy_scene_utils.mathquill import rewrite
         ("x_1+y_{12}", "x_1+y_{12}"),
         # Joining `y` to `\alpha` would make `\alphay`.
         ("x_{\\alpha}y", "x_{\\alpha}y"),
+        (
+            "\\cos\\left(\\overline{\\alpha}\\right)",
+            "\\cos\\left(\\bar{\\alpha}\\right)",
+        ),
     ],
 )
 def test_rewrite(legacy, expected):

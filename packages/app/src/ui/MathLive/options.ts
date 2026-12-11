@@ -1,7 +1,7 @@
 /** A two-piece `cases`, caret in the first value. */
 export const CASES_TEMPLATE = String.raw`\begin{cases}#? & #? \\ #? & \text{otherwise}\end{cases}`;
 
-export const inlineShortcuts = {
+const shortcuts = {
   // trig
   sin: "\\sin",
   cos: "\\cos",
@@ -152,6 +152,19 @@ export const inlineShortcuts = {
   cases: CASES_TEMPLATE,
   otherwise: "\\text{otherwise}",
 };
+
+/**
+ * A shortcut ending in a unit vector's letter, then `hat`. Without these,
+ * `ihat` matches on the typed letters and takes the letter: `phihat` →
+ * `ph\hat{i}`.
+ */
+const hatAfterUnitLetter = Object.fromEntries(
+  Object.entries(shortcuts)
+    .filter(([name]) => /[ijkxyz]$/.test(name))
+    .map(([name, latex]) => [`${name}hat`, `${latex}\\hat{#?}`]),
+);
+
+export const inlineShortcuts = { ...shortcuts, ...hatAfterUnitLetter };
 
 export const extraMacros = {
   // unit vectors

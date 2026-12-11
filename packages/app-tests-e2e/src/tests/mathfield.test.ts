@@ -206,6 +206,17 @@ test.describe("Typing an accent's name inserts the accent", () => {
     await expect.poll(() => mf.evaluate(getLatex)).toBe(String.raw`\hat{e}x`);
   });
 
+  test("after a Greek letter ending in i, the letter stays", async ({
+    page,
+    prepareScene,
+  }) => {
+    const mf = await focusEmptyCoords(page, prepareScene);
+    await mf.pressSequentially("phihate varphihate");
+    await expect
+      .poll(() => mf.evaluate(getLatex))
+      .toBe(String.raw`\phi\hat{e}\varphi\hat{e}`);
+  });
+
   test("undo turns it back into letters", async ({ page, prepareScene }) => {
     const mf = await focusEmptyCoords(page, prepareScene);
     await mf.pressSequentially("what");
@@ -228,25 +239,19 @@ test.describe("Typing an accent's name inserts the accent", () => {
   });
 });
 
-// MathLive's LaTeX command mode would let a user enter any command, most of
-// which the parser rejects.
-test("No key enters LaTeX command mode; \\ types nothing", async ({
+test("Nothing enters LaTeX command mode; \\ types nothing", async ({
   page,
   prepareScene,
 }) => {
   const mf = await focusEmptyCoords(page, prepareScene);
   await mf.pressSequentially("a\\b");
   await expect.poll(() => mf.evaluate(getLatex)).toBe("ab");
-  // Escape and the ISO key left of Z, which Playwright's layout lacks.
-  const latexModeBindings = await mf.evaluate((e) =>
-    (e as MathfieldElement).keybindings.filter(
-      (kb) =>
-        Array.isArray(kb.command) &&
-        kb.command[0] === "switchMode" &&
-        kb.command[1] === "latex",
-    ),
-  );
-  expect(latexModeBindings).toEqual([]);
+  const mode = await mf.evaluate((e) => {
+    const field = e as MathfieldElement;
+    field.executeCommand(["switchMode", "latex"]);
+    return field.mode;
+  });
+  expect(mode).toBe("math");
 });
 
 test("Typing ihat after an exponent inserts the unit vector", async ({

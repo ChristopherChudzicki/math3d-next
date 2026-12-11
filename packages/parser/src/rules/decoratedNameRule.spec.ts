@@ -3,9 +3,15 @@ import invariant from "tiny-invariant";
 import { DetailedAssignmentError } from "../MathJsParser";
 import { latexParser as parser } from "../parsers";
 import { ParameterErrors } from "./validateParameters";
+import { DecoratedNameError } from "./decoratedNameRule";
 
 const evaluate = (latex: string, scope: Record<string, unknown> = {}) =>
   parser.parse(latex).evaluate(new Map(Object.entries(scope)));
+
+const expectDecoratedNameError = (err: unknown, message: string) => {
+  expect(err).toBeInstanceOf(DecoratedNameError);
+  expect(err).toHaveProperty("message", message);
+};
 
 /** The error parsing `parseable` throws. */
 const parseError = (parseable: Parameters<typeof parser.parse>[0]) => {
@@ -42,15 +48,20 @@ describe("an accent makes a name of its own", () => {
     ["\\hat{\\imath}", [1, 0, 0]],
     ["\\hat{\\jmath}", [0, 1, 0]],
     ["\\hat{z}", [0, 0, 1]],
-    ["\\hat{\\mathbf{i}}", [1, 0, 0]],
-    ["\\mathbf{\\hat{i}}", [1, 0, 0]],
-    ["\\bm{\\hat{y}}", [0, 1, 0]],
-    ["\\boldsymbol{\\hat{k}}", [0, 0, 1]],
-    ["\\bold{\\hat{x}}", [1, 0, 0]],
-    ["\\boldsymbol{\\hat{\\imath}}", [1, 0, 0]],
-    ["\\mathbf{\\hat j}", [0, 1, 0]],
   ])("%s is the unit vector %o", (latex, expected) => {
     expect(evaluate(latex)).toEqual(expected);
+  });
+
+  test.each([
+    ["\\hat{\\mathbf{i}}", "uniti"],
+    ["\\mathbf{\\hat{i}}", "uniti"],
+    ["\\bm{\\hat{y}}", "unity"],
+    ["\\boldsymbol{\\hat{k}}", "unitk"],
+    ["\\bold{\\hat{x}}", "unitx"],
+    ["\\boldsymbol{\\hat{\\imath}}", "uniti"],
+    ["\\mathbf{\\hat j}", "unitj"],
+  ])("%s is %s", (latex, name) => {
+    expect(parser.parse(latex).dependencies).toEqual(new Set([name]));
   });
 
   test("a user's \\hat{x} replaces only the plain-hat x", () => {
@@ -77,6 +88,7 @@ describe("a decorated name reads as any other name", () => {
       12,
     ],
     ["\\hat{e}(2)", { e$hat: (t: number) => t + 1 }, 3],
+    ["x_{1}\\hat{e}", { x_1: 2, e$hat: 3 }, 6],
   ])("%s at %o", (latex, scope, expected) => {
     expect(evaluate(latex, scope)).toBeCloseTo(expected);
   });
@@ -126,33 +138,57 @@ describe("errors", () => {
     ["\\hat{\\vec{v}}", ONE_LETTER],
     ["\\hat{\\uniti}", ONE_LETTER],
     ["\\hat{e_{r}x}", ONE_LETTER],
-    ["\\mathbf{w}", "Bold names aren't supported. For a vector, use \\vec{w}."],
-    [
-      "\\hat{\\mathbf{i}}_1",
-      "Bold names aren't supported. For a vector, use \\vec{w}.",
-    ],
-    [
-      "\\dot{x}",
-      "\\dot isn't supported. Give the derivative its own name, like v.",
-    ],
-    [
-      "\\ddot{x}",
-      "\\ddot isn't supported. Give the derivative its own name, like v.",
-    ],
-    [
-      "\\mathbb{R}",
-      "\\mathbb isn't supported. Use \\hat, \\vec, \\bar or \\tilde.",
-    ],
-    ["\\sum_{n=1}^{3}n", "Sums and integrals aren't supported."],
-    ["\\int_0^1x", "Sums and integrals aren't supported."],
   ])("%s", (latex, message) => {
-    expect(() => parser.parse(latex)).toThrow(message);
+    expectDecoratedNameError(parseError(latex), message);
+  });
+
+  const BOLD =
+    "Bold names aren't supported. For a vector, type vec, then a letter.";
+  const DERIVATIVE =
+    "isn't supported. Give the derivative its own name, like v.";
+  const ACCENT = "isn't supported. Type hat, vec, bar or tilde, then a letter.";
+  test.each([
+    ["\\mathbf{w}", BOLD],
+    ["\\bm{w}", BOLD],
+    ["\\boldsymbol{w}", BOLD],
+    ["\\bold{w}", BOLD],
+    ["{\\bf w}", BOLD],
+    ["\\textbf{w}", BOLD],
+    ["\\hat{\\mathbf{i}}_1", BOLD],
+    ["\\dot{x}", `\\dot ${DERIVATIVE}`],
+    ["\\ddot{x}", `\\ddot ${DERIVATIVE}`],
+    ["\\overline{x}", `\\overline ${ACCENT}`],
+    ["\\overrightarrow{x}", `\\overrightarrow ${ACCENT}`],
+    ["\\widehat{x}", `\\widehat ${ACCENT}`],
+    ["\\widetilde{x}", `\\widetilde ${ACCENT}`],
+    ["\\check{x}", `\\check ${ACCENT}`],
+    ["\\breve{x}", `\\breve ${ACCENT}`],
+    ["\\acute{x}", `\\acute ${ACCENT}`],
+    ["\\grave{x}", `\\grave ${ACCENT}`],
+    ["\\mathbb{R}", "\\mathbb isn't supported."],
+    ["\\sum_{n=1}^{3}n", "\\sum isn't supported."],
+    ["\\prod_{n=1}^{3}n", "\\prod isn't supported."],
+    ["\\int_0^1x", "\\int isn't supported."],
+    ["\\iint x", "\\iint isn't supported."],
+    ["\\iiint x", "\\iiint isn't supported."],
+    ["\\oint x", "\\oint isn't supported."],
+  ])("%s", (latex, message) => {
+    expectDecoratedNameError(parseError(latex), message);
+  });
+
+  test.each([
+    [String.raw`\begin{cases}1 & x<0\\bar & x>0\end{cases}`, "bar"],
+    [String.raw`\begin{cases}1 & x<0\\dot & x>0\end{cases}`, "dot"],
+  ])("a name after a row's \\\\ is a name: %s", (latex, name) => {
+    expect(parser.parse(latex).dependencies).toContain(name);
   });
 
   test("a left side names the problem", () => {
     const err = parseError({ type: "assignment", lhs: "\\hat{ex}", rhs: "1" });
     invariant(err instanceof DetailedAssignmentError);
-    expect(err.lhs?.message).toMatch(/^\\hat goes over one letter/);
+    expect(err.lhs?.message).toBe(
+      "\\hat goes over one letter, like \\hat{e}. Press Space after the letter to leave the accent.",
+    );
   });
 
   test("an item function's parameter has its own error", () => {
@@ -164,8 +200,9 @@ describe("errors", () => {
     invariant(err instanceof DetailedAssignmentError);
     invariant(err.lhs instanceof ParameterErrors);
     expect(Object.keys(err.lhs.paramErrors)).toEqual(["1"]);
-    expect(err.lhs.paramErrors[1].message).toMatch(
-      /^\\hat goes over one letter/,
+    expectDecoratedNameError(
+      err.lhs.paramErrors[1],
+      "\\hat goes over one letter, like \\hat{e}. Press Space after the letter to leave the accent.",
     );
   });
 });

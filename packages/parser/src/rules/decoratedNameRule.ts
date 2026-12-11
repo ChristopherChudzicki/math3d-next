@@ -5,14 +5,18 @@ import {
   unwrapDecorativeText,
 } from "./util";
 
-/** A decorated name the parser can't read, with a message for the user. */
+/** LaTeX this rule rejects, with a message for the user. */
 class DecoratedNameError extends Error {}
 
-const BOLD = "mathbf|bm|boldsymbol|bold";
+const BOLD = ["mathbf", "bm", "boldsymbol", "bold"];
+const BOLD_COMMAND = `(?:${BOLD.join("|")})`;
+
+/** A backslash that starts a command, not the second of a `\\` pair. */
+const COMMAND = String.raw`(?<=(?:^|[^\\])(?:\\\\)*)\\`;
 
 /** `\command{inner}`, or `\command inner` as TeX reads it, as a pattern. */
 const group = (command: string, inner: string) =>
-  String.raw`\\${command}(?:\s*\{\s*${inner}\s*\}|\s+${inner}|(?=\\)${inner})`;
+  String.raw`${COMMAND}${command}(?:\s*\{\s*${inner}\s*\}|\s+${inner}|(?=\\)${inner})`;
 const UNIT_LETTER = String.raw`(?:[ijkxyz]|\\[ij]math)`;
 /** The unit vector's letter at the end of a `BOLD_HAT_UNIT` match. */
 const UNIT_LETTER_AT_END = /(?:\\([ij])math|([ijkxyz]))[\s}]*$/;
@@ -23,33 +27,60 @@ const UNIT_LETTER_AT_END = /(?:\\([ij])math|([ijkxyz]))[\s}]*$/;
  * after it, it's a bold name, which errors.
  */
 const BOLD_HAT_UNIT = new RegExp(
-  String.raw`(?:${group(`(?:${BOLD})`, group("hat", UNIT_LETTER))}|${group("hat", group(`(?:${BOLD})`, UNIT_LETTER))})(?!\s*_)`,
+  String.raw`(?:${group(BOLD_COMMAND, group("hat", UNIT_LETTER))}|${group("hat", group(BOLD_COMMAND, UNIT_LETTER))})(?!\s*_)`,
   "g",
 );
 
-const UNSUPPORTED = new RegExp(
-  String.raw`\\(${BOLD}|bf|textbf|dot|ddot|mathbb|overline|overrightarrow|widehat|widetilde|check|breve|acute|grave|sum|prod|int|iint|iiint|oint)(?![a-zA-Z])`,
+const UNSUPPORTED: {
+  commands: string[];
+  message: (command: string) => string;
+}[] = [
+  {
+    commands: [...BOLD, "bf", "textbf"],
+    message: () =>
+      "Bold names aren't supported. For a vector, type vec, then a letter.",
+  },
+  {
+    commands: ["dot", "ddot"],
+    message: (command) =>
+      `\\${command} isn't supported. Give the derivative its own name, like v.`,
+  },
+  {
+    commands: [
+      "overline",
+      "overrightarrow",
+      "widehat",
+      "widetilde",
+      "check",
+      "breve",
+      "acute",
+      "grave",
+    ],
+    message: (command) =>
+      `\\${command} isn't supported. Type hat, vec, bar or tilde, then a letter.`,
+  },
+  {
+    commands: ["mathbb", "sum", "prod", "int", "iint", "iiint", "oint"],
+    message: (command) => `\\${command} isn't supported.`,
+  },
+];
+const UNSUPPORTED_MESSAGES = new Map<string, string>(
+  UNSUPPORTED.flatMap(({ commands, message }) =>
+    commands.map((command) => [command, message(command)] as const),
+  ),
+);
+const UNSUPPORTED_COMMAND = new RegExp(
+  String.raw`${COMMAND}(${[...UNSUPPORTED_MESSAGES.keys()].join("|")})(?![a-zA-Z])`,
 );
 
-const unsupportedMessage = (command: string): string => {
-  if (BOLD.split("|").includes(command)) {
-    return "Bold names aren't supported. For a vector, use \\vec{w}.";
-  }
-  if (command === "dot" || command === "ddot") {
-    return `\\${command} isn't supported. Give the derivative its own name, like v.`;
-  }
-  if (/^(sum|prod|i*int|oint)$/.test(command)) {
-    return "Sums and integrals aren't supported.";
-  }
-  return `\\${command} isn't supported. Use \\hat, \\vec, \\bar or \\tilde.`;
-};
-
-const ACCENT = /\\(hat|vec|bar|tilde)(?![a-zA-Z])/;
+const ACCENT = new RegExp(
+  String.raw`${COMMAND}(hat|vec|bar|tilde)(?![a-zA-Z])`,
+);
 
 /**
  * The accent's argument, read from `from`: a braced group, or a lone command
- * or character, as TeX reads `\hat e`. Null if nothing a name can come from
- * follows.
+ * or character, as TeX reads `\hat e`. Null if no group, command, letter or
+ * digit follows.
  */
 const readArgument = (
   text: string,
@@ -144,9 +175,9 @@ const decoratedNameRule: TextParserRule = {
         return `\\unit${dotless ?? letter}${/[a-zA-Z0-9]/.test(next) ? " " : ""}`;
       },
     );
-    const unsupported = UNSUPPORTED.exec(text);
+    const unsupported = UNSUPPORTED_COMMAND.exec(text);
     if (unsupported) {
-      throw new DecoratedNameError(unsupportedMessage(unsupported[1]));
+      throw new DecoratedNameError(UNSUPPORTED_MESSAGES.get(unsupported[1]));
     }
     return replaceAccents(text);
   },

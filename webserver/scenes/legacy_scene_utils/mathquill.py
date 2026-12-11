@@ -7,6 +7,8 @@ _NAME_CHAR = re.compile(r"[A-Za-z0-9]")
 _UPRIGHT = re.compile(r"\\operatorname\{([A-Za-z]+)\}")
 # MathQuill set these upright inside any word (`th\operatorname{re}e`).
 _MID_WORD = frozenset({"re", "im"})
+# MathQuill writes a bar as `\overline`; MathLive and the parser write `\bar`.
+_OVERLINE = re.compile(r"\\overline(?![A-Za-z])")
 
 
 def ends_in_command(text: str, end: int) -> bool:
@@ -90,4 +92,4 @@ def _brace_subscript_runs(latex: str) -> str:
 
 
 def rewrite(latex: str) -> str:
-    return _brace_subscript_runs(_unwrap_upright(latex))
+    return _brace_subscript_runs(_unwrap_upright(_OVERLINE.sub(r"\\bar", latex)))

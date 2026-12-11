@@ -9,7 +9,7 @@ import functionApplicationRule from "./functionApplicationRule";
 import functionCommandSpacingRule from "./functionCommandSpacingRule";
 import relationRule, { logicWordRule } from "./relationRule";
 import casesRule from "./casesRule";
-import decoratedNameRule, { DecoratedNameError } from "./decoratedNameRule";
+import decoratedNameRule from "./decoratedNameRule";
 import { FUNCTION_ARITY } from "./functionNames";
 import { isNameCommand } from "./util";
 
@@ -28,7 +28,6 @@ export {
   logicWordRule,
   casesRule,
   decoratedNameRule,
-  DecoratedNameError,
   FUNCTION_ARITY,
   isNameCommand,
 };

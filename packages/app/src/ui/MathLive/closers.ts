@@ -40,8 +40,8 @@ const PLAIN_OPENER = /^(\(|\\lparen|\[|\\lbrack)$/;
 
 /**
  * Where a closer typed at the caret belongs: just after the outermost of the
- * fractions, roots and scripts that end at the caret, when the fence it
- * closes holds them. Null otherwise.
+ * fractions, roots, accents and scripts that end at the caret, when the fence
+ * it closes holds them. Null otherwise.
  */
 const stepOutOffset = (mf: MathfieldElement, key: string): number | null => {
   const info = (o: number) => mf.getElementInfo(o) ?? {};
