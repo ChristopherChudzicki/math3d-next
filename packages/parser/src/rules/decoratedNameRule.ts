@@ -156,11 +156,14 @@ const decoratedNameRule: TextParserRule = {
   transform: (input) => {
     const text = input
       .replace(UNBRACED_ARGUMENT, "\\$1{$2}")
-      .replace(BOLD_HAT_UNIT, (match: string, offset: number) => {
-        const [, dotless, letter] = UNIT_LETTER_AT_END.exec(match) ?? [];
-        const next = input[offset + match.length] ?? "";
-        return `\\unit${dotless ?? letter}${/[a-zA-Z0-9]/.test(next) ? " " : ""}`;
-      });
+      .replace(
+        BOLD_HAT_UNIT,
+        (match: string, offset: number, whole: string) => {
+          const [, dotless, letter] = UNIT_LETTER_AT_END.exec(match) ?? [];
+          const next = whole[offset + match.length] ?? "";
+          return `\\unit${dotless ?? letter}${/[a-zA-Z0-9]/.test(next) ? " " : ""}`;
+        },
+      );
     const command = UNSUPPORTED_COMMAND.exec(text)?.[1] ?? "";
     const unsupported = UNSUPPORTED.find(({ commands }) =>
       commands.includes(command),

@@ -73,6 +73,7 @@ describe("an accent makes a name of its own", () => {
   test("a bold-hat unit vector is spaced off a letter or digit after it", () => {
     expect(evaluate("\\hat{\\mathbf{i}}t", { t: 2 })).toEqual([2, 0, 0]);
     expect(evaluate("\\hat{\\mathbf{i}}2")).toEqual([2, 0, 0]);
+    expect(evaluate("\\mathbf{\\hat i}t", { t: 2 })).toEqual([2, 0, 0]);
   });
 });
 
