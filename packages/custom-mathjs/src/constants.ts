@@ -24,7 +24,7 @@ const constants = {
   i: vector("i", [1, 0, 0]),
   j: vector("j", [0, 1, 0]),
   k: vector("k", [0, 0, 1]),
-  // `\hat{i}` … `\hat{z}`: the plain-hat names of the unit vectors.
+  // `\hat{i}` … `\hat{z}` parse to these names.
   i$hat: vector("i$hat", [1, 0, 0]),
   j$hat: vector("j$hat", [0, 1, 0]),
   k$hat: vector("k$hat", [0, 0, 1]),
