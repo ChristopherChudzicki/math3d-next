@@ -4428,7 +4428,7 @@ __metadata:
     js-yaml: "npm:^4.3.2"
     jsdom: "npm:^31.0.1"
     lodash-es: "npm:4.18.1"
-    marked: "npm:^18.2.1"
+    marked: "npm:^18.4.1"
     mathbox: "npm:^2.3.1"
     mathbox-react: "npm:^1.0.1"
     mathlive: "npm:^0.111.4"
@@ -8153,12 +8153,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"marked@npm:^18.2.1":
-  version: 18.2.1
-  resolution: "marked@npm:18.2.1"
+"marked@npm:^18.4.1":
+  version: 18.4.1
+  resolution: "marked@npm:18.4.1"
   bin:
     marked: bin/marked.js
-  checksum: 10/0996e98ccdf3c241cdca607cd6aa1d708033f40d242424ca773f1851fbaa7c50d3b6b88855d380ffdd794298698442316da6e7522348cd5fa29777cdc542632a
+  checksum: 10/113abe0ace6a99af57ae7f94735cb26fc9949ecd0b6a202634a8c3c9b454479734640714b9623db6bd010fc676ee14202fbc0c112095c7e3aeb535c2588319a4
   languageName: node
   linkType: hard
 
