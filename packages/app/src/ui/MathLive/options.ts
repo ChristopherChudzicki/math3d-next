@@ -1,3 +1,5 @@
+import { ACCENTS } from "@math3d/parser";
+
 /** A two-piece `cases`, caret in the first value. */
 export const CASES_TEMPLATE = String.raw`\begin{cases}#? & #? \\ #? & \text{otherwise}\end{cases}`;
 
@@ -144,8 +146,6 @@ const shortcuts = {
   cases: CASES_TEMPLATE,
   otherwise: "\\text{otherwise}",
 };
-
-const ACCENTS = ["hat", "vec", "bar", "tilde"];
 
 const LETTERS = {
   ...Object.fromEntries(

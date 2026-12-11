@@ -14,9 +14,17 @@ const BOLD_COMMAND = `(?:${BOLD.join("|")})`;
 /** A backslash that starts a command, not the second of a `\\` pair. */
 const COMMAND = String.raw`(?<=(?:^|[^\\])(?:\\\\)*)\\`;
 
-/** `\command{inner}`, or `\command inner` as TeX reads it, as a pattern. */
+const ACCENTS = ["hat", "vec", "bar", "tilde"];
+
+/** An accent's or bold command's lone argument, braced: `\hat e` → `\hat{e}`. */
+const UNBRACED_ARGUMENT = new RegExp(
+  String.raw`${COMMAND}(${[...ACCENTS, ...BOLD].join("|")})(?![a-zA-Z])\s*([a-zA-Z0-9]|\\[a-zA-Z]+)`,
+  "g",
+);
+
+/** `\command{inner}` as a pattern. */
 const group = (command: string, inner: string) =>
-  String.raw`${COMMAND}${command}(?:\s*\{\s*${inner}\s*\}|\s+${inner}|(?=\\)${inner})`;
+  String.raw`${COMMAND}${command}\s*\{\s*${inner}\s*\}`;
 const UNIT_LETTER = String.raw`(?:[ijkxyz]|\\[ij]math)`;
 /** The unit vector's letter at the end of a `BOLD_HAT_UNIT` match. */
 const UNIT_LETTER_AT_END = /(?:\\([ij])math|([ijkxyz]))[\s}]*$/;
@@ -64,44 +72,27 @@ const UNSUPPORTED: {
     message: (command) => `\\${command} isn't supported.`,
   },
 ];
-const UNSUPPORTED_MESSAGES = new Map<string, string>(
-  UNSUPPORTED.flatMap(({ commands, message }) =>
-    commands.map((command) => [command, message(command)] as const),
-  ),
-);
 const UNSUPPORTED_COMMAND = new RegExp(
-  String.raw`${COMMAND}(${[...UNSUPPORTED_MESSAGES.keys()].join("|")})(?![a-zA-Z])`,
+  String.raw`${COMMAND}(${UNSUPPORTED.flatMap(({ commands }) => commands).join("|")})(?![a-zA-Z])`,
 );
 
 const ACCENT = new RegExp(
-  String.raw`${COMMAND}(hat|vec|bar|tilde)(?![a-zA-Z])`,
+  String.raw`${COMMAND}(${ACCENTS.join("|")})(?![a-zA-Z])`,
 );
 
-/**
- * The accent's argument, read from `from`: a braced group, or a lone command
- * or character, as TeX reads `\hat e`. Null if no group, command, letter or
- * digit follows.
- */
+/** The braced group at `from`, after any spaces. Null if none. */
 const readArgument = (
   text: string,
   from: number,
 ): { content: string; end: number } | null => {
-  let start = from;
-  while (/[\s~]/.test(text[start] ?? "")) start += 1;
-  if (text[start] === "{") {
-    const range = findNestedExpression(text, "{", "}", start);
-    if (!range) return null;
-    return {
-      content: text.slice(range.start + 1, range.end - 1),
-      end: range.end,
-    };
-  }
-  const command = /^\\[a-zA-Z]+/.exec(text.slice(start));
-  if (command) return { content: command[0], end: start + command[0].length };
-  if (/[a-zA-Z0-9]/.test(text[start] ?? "")) {
-    return { content: text[start], end: start + 1 };
-  }
-  return null;
+  const start = from + (/^\s*/.exec(text.slice(from))?.[0].length ?? 0);
+  if (text[start] !== "{") return null;
+  const range = findNestedExpression(text, "{", "}", start);
+  if (!range) return null;
+  return {
+    content: text.slice(range.start + 1, range.end - 1),
+    end: range.end,
+  };
 };
 
 const BASE = new RegExp(
@@ -127,14 +118,14 @@ const decoratedName = (
   const content = unwrapDecorativeText(rawContent).trim();
   if (content === "" || /^\\placeholder\{[^{}]*\}$/.test(content)) {
     throw new DecoratedNameError(
-      `\\${accent} needs a letter under it, like \\${accent}{e}.`,
+      `\\${accent} needs a letter under it. Type the letter, then ${accent}: e${accent}.`,
     );
   }
   const base = BASE.exec(content);
   const subscript = base ? content.slice(base[0].length) : "";
   if (!base || !(subscript === "" || isSubscript(subscript))) {
     throw new DecoratedNameError(
-      `\\${accent} goes over one letter, like \\${accent}{e}.`,
+      `\\${accent} goes over one letter. Type the letter, then ${accent}: e${accent}.`,
     );
   }
   const letter = base[1] ?? DOTLESS[base[2]] ?? base[2];
@@ -158,27 +149,26 @@ const replaceAccents = (text: string, from = 0): string => {
 
 /**
  * An accented name is a name of its own: `\hat{e}_{r}` → `e$hat_{r}`, which
- * subscriptRule flattens to `e$hat_r`. Bold, `\dot`, sums and the other
- * accents error.
+ * subscriptRule flattens to `e$hat_r`. The commands in `UNSUPPORTED` error.
  */
 const decoratedNameRule: TextParserRule = {
   type: ParserRuleType.Text,
   transform: (input) => {
-    const text = input.replace(
-      BOLD_HAT_UNIT,
-      (match: string, offset: number) => {
+    const text = input
+      .replace(UNBRACED_ARGUMENT, "\\$1{$2}")
+      .replace(BOLD_HAT_UNIT, (match: string, offset: number) => {
         const [, dotless, letter] = UNIT_LETTER_AT_END.exec(match) ?? [];
         const next = input[offset + match.length] ?? "";
         return `\\unit${dotless ?? letter}${/[a-zA-Z0-9]/.test(next) ? " " : ""}`;
-      },
+      });
+    const command = UNSUPPORTED_COMMAND.exec(text)?.[1] ?? "";
+    const unsupported = UNSUPPORTED.find(({ commands }) =>
+      commands.includes(command),
     );
-    const unsupported = UNSUPPORTED_COMMAND.exec(text);
-    if (unsupported) {
-      throw new DecoratedNameError(UNSUPPORTED_MESSAGES.get(unsupported[1]));
-    }
+    if (unsupported) throw new DecoratedNameError(unsupported.message(command));
     return replaceAccents(text);
   },
 };
 
 export default decoratedNameRule;
-export { DecoratedNameError };
+export { ACCENTS, DecoratedNameError };

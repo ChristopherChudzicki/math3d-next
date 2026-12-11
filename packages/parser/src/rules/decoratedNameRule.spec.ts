@@ -125,12 +125,21 @@ describe("a decorated name reads as any other name", () => {
 });
 
 describe("errors", () => {
-  const ONE_LETTER = "\\hat goes over one letter, like \\hat{e}.";
+  const ONE_LETTER =
+    "\\hat goes over one letter. Type the letter, then hat: ehat.";
+  const NO_LETTER =
+    "\\hat needs a letter under it. Type the letter, then hat: ehat.";
   test.each([
-    ["\\hat{}", "\\hat needs a letter under it, like \\hat{e}."],
-    ["x+\\hat", "\\hat needs a letter under it, like \\hat{e}."],
-    ["\\vec{\\placeholder{}}", "\\vec needs a letter under it, like \\vec{e}."],
-    ["\\vec{ex}", "\\vec goes over one letter, like \\vec{e}."],
+    ["\\hat{}", NO_LETTER],
+    ["x+\\hat", NO_LETTER],
+    [
+      "\\vec{\\placeholder{}}",
+      "\\vec needs a letter under it. Type the letter, then vec: evec.",
+    ],
+    [
+      "\\vec{ex}",
+      "\\vec goes over one letter. Type the letter, then vec: evec.",
+    ],
     ["\\hat{2}", ONE_LETTER],
     ["\\hat{\\vec{v}}", ONE_LETTER],
     ["\\hat{\\uniti}", ONE_LETTER],
@@ -177,7 +186,8 @@ describe("errors", () => {
   test.each([
     [String.raw`\begin{cases}1 & x<0\\bar & x>0\end{cases}`, "bar"],
     [String.raw`\begin{cases}1 & x<0\\dot & x>0\end{cases}`, "dot"],
-  ])("a name after a row's \\\\ is a name: %s", (latex, name) => {
+    [String.raw`\begin{cases}1 & x<0\\\bar{e} & x>0\end{cases}`, "e$bar"],
+  ])("a row's \\\\ doesn't start a command: %s", (latex, name) => {
     expect(parser.parse(latex).dependencies).toContain(name);
   });
 

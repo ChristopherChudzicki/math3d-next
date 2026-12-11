@@ -1,6 +1,6 @@
 import "./mathlive";
 
-import type { Keybinding, MathfieldElement } from "mathlive";
+import type { MathfieldElement } from "mathlive";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { nonAsciiChars } from "@math3d/parser";
@@ -21,14 +21,9 @@ type OnMathFieldChange = NonNullable<MathfieldProps["onChange"]>;
 
 /**
  * MathLive's LaTeX command mode takes any command, most of which the parser
- * rejects, so the field vetoes it (`vetoLatexMode`). Escape would enter it
- * too; without its binding, Escape passes through to the page, as in a text
- * input, so an enclosing popover or dialog still closes.
+ * rejects, so the field cancels every switch into it. `mode-change` fires
+ * before the switch, with `mode` already the new one.
  */
-const withoutEscapeToLatex = (keybindings: readonly Keybinding[]) =>
-  keybindings.filter((kb) => !(kb.key === "[Escape]" && kb.ifMode !== "latex"));
-
-/** `mode-change` fires before the switch, with `mode` already the new one. */
 const vetoLatexMode = (event: Event) => {
   const mf = event.target as MathfieldElement;
   if (mf.mode === "latex") event.preventDefault();
@@ -76,17 +71,8 @@ const MathField = (props: MathfieldProps) => {
   useEffect(() => {
     if (!mf) return undefined;
     addTextSizeSheet(mf);
-    const apply = () => {
-      mf.keybindings = withoutEscapeToLatex(mf.keybindings);
-    };
-    apply();
-    // MathLive resets keybindings when the element is moved in the DOM.
-    mf.addEventListener("mount", apply);
     mf.addEventListener("mode-change", vetoLatexMode);
-    return () => {
-      mf.removeEventListener("mount", apply);
-      mf.removeEventListener("mode-change", vetoLatexMode);
-    };
+    return () => mf.removeEventListener("mode-change", vetoLatexMode);
   }, [mf]);
 
   useEffect(() => {

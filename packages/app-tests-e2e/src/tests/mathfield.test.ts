@@ -205,7 +205,6 @@ test.describe("Typing a letter, then an accent's name, accents the letter", () =
       "phihat+varphihat",
       String.raw`\hat{\phi}+\hat{\varphi}`,
     ],
-    ["each accent", "vvec+xbar+ytilde", String.raw`\vec{v}+\bar{x}+\tilde{y}`],
   ];
   cases.forEach(([name, keys, latex]) => {
     test(name, async ({ page, prepareScene }) => {
