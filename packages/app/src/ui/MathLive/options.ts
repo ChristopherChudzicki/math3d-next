@@ -118,6 +118,12 @@ export const inlineShortcuts = {
   unitx: "\\unitx",
   unity: "\\unity",
   unitz: "\\unitz",
+  ihat: "\\hat{i}",
+  jhat: "\\hat{j}",
+  khat: "\\hat{k}",
+  xhat: "\\hat{x}",
+  yhat: "\\hat{y}",
+  zhat: "\\hat{z}",
   // derivatives
   pdiff: "\\frac{\\partial #?}{\\partial #?}",
   diff: "\\frac{\\differentialD #?}{\\differentialD #?}",

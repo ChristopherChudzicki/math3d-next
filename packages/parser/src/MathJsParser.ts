@@ -11,6 +11,8 @@ import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
 import { lowerCases } from "./rules/casesRule";
+import { DecoratedNameError } from "./rules/decoratedNameRule";
+import { ParameterErrors } from "./rules/validateParameters";
 import {
   IMathJsParser,
   MathJsRule,
@@ -204,7 +206,9 @@ class MathJsParser implements IMathJsParser {
         err instanceof AssignmentError
           ? err
           : new AssignmentError(
-              err instanceof NonAsciiError ? err.message : INVALID_LHS,
+              err instanceof NonAsciiError || err instanceof DecoratedNameError
+                ? err.message
+                : INVALID_LHS,
             );
     }
     try {
@@ -244,13 +248,41 @@ class MathJsParser implements IMathJsParser {
     mjs.MathNode,
   ] => {
     const lhs = `${UNNAMED_FUNCTION}(${params.join(",")})`;
-    const [{ evaluate, dependencies }, mjsNode] = this.parseAssignment({
-      lhs,
-      rhs,
-      validate,
-      appWritten: "lhs",
+    try {
+      const [{ evaluate, dependencies }, mjsNode] = this.parseAssignment({
+        lhs,
+        rhs,
+        validate,
+        appWritten: "lhs",
+      });
+      return [{ evaluate, dependencies }, mjsNode];
+    } catch (err) {
+      // An item function's form shows a parameter's error on that parameter,
+      // and no left side.
+      if (err instanceof DetailedAssignmentError && err.lhs) {
+        const paramErrors = this.decoratedNameErrors(params);
+        if (Object.keys(paramErrors).length > 0) {
+          err.lhs = new ParameterErrors(
+            "Some parameter names are invalid.",
+            paramErrors,
+          );
+        }
+      }
+      throw err;
+    }
+  };
+
+  /** The decorated-name error of each parameter that has one, by index. */
+  private decoratedNameErrors = (params: string[]): Record<number, Error> => {
+    const errors: Record<number, Error> = {};
+    params.forEach((param, i) => {
+      try {
+        this.preprocess(param);
+      } catch (err) {
+        if (err instanceof DecoratedNameError) errors[i] = err;
+      }
     });
-    return [{ evaluate, dependencies }, mjsNode];
+    return errors;
   };
 
   private parseArray = ({

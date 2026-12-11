@@ -1,10 +1,11 @@
 import type { MathfieldElement } from "mathlive";
 
 /*
- * MathLive mishandles a ")" or "]" typed at the end of a fraction, root or
- * script inside a fence: "[1/2]" gives "[1/2]]", and "[(1/2)" closes the "["
- * with ")" (https://github.com/arnog/mathlive/issues/3178). Typed directly
- * inside the fence it closes it, so this module moves the caret there first.
+ * MathLive mishandles a ")" or "]" typed at the end of a fraction, root,
+ * accent or script inside a fence: "[1/2]" gives "[1/2]]", and "[(1/2)"
+ * closes the "[" with ")" (https://github.com/arnog/mathlive/issues/3178).
+ * Typed directly inside the fence it closes it, so this module moves the
+ * caret there first.
  * A mismatched closer, or anything it can't read for sure, is left to MathLive.
  *
  * It reads the caret's surroundings from `getElementInfo` and relies on two
@@ -24,7 +25,8 @@ import type { MathfieldElement } from "mathlive";
  * directly inside the fence.
  */
 
-const STEP_OUT_OF = /^(\\[dt]?frac|\\sqrt|[\^_])/;
+const STEP_OUT_OF =
+  /^(\\[dt]?frac|\\sqrt|\\(hat|vec|bar|tilde)(?![a-zA-Z])|[\^_])/;
 /**
  * The fence each closer closes. MathLive would let a mismatched closer rewrite
  * the fence's own, even a closed one, so that pair is left alone.

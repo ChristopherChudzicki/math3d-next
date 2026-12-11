@@ -12,6 +12,12 @@ declare module "mathjs" {
     unitx: [number, number, number];
     unity: [number, number, number];
     unitz: [number, number, number];
+    i$hat: [number, number, number];
+    j$hat: [number, number, number];
+    k$hat: [number, number, number];
+    x$hat: [number, number, number];
+    y$hat: [number, number, number];
+    z$hat: [number, number, number];
     I: Complex;
   }
 }
@@ -42,6 +48,25 @@ const constants = {
     return [0, 1, 0];
   }),
   unitz: factory("unitz", [], () => {
+    return [0, 0, 1];
+  }),
+  // `\hat{i}` … `\hat{z}`: the plain-hat names of the unit vectors.
+  i$hat: factory("i$hat", [], () => {
+    return [1, 0, 0];
+  }),
+  j$hat: factory("j$hat", [], () => {
+    return [0, 1, 0];
+  }),
+  k$hat: factory("k$hat", [], () => {
+    return [0, 0, 1];
+  }),
+  x$hat: factory("x$hat", [], () => {
+    return [1, 0, 0];
+  }),
+  y$hat: factory("y$hat", [], () => {
+    return [0, 1, 0];
+  }),
+  z$hat: factory("z$hat", [], () => {
     return [0, 0, 1];
   }),
   I: factory("I", ["complex"], ({ complex }) => {

@@ -15,6 +15,7 @@ import {
   relationRule,
   logicWordRule,
   casesRule,
+  decoratedNameRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -66,8 +67,9 @@ const simplifyRule: MathJsRule = {
 };
 
 const parserRules: ParserRule[] = [
-  // First: later rules rewrite the `\\`, braces, `\left` and `\text{…}` it
-  // reads.
+  // First, so every later rule sees an accented name as an ordinary name.
+  decoratedNameRule,
+  // Later rules rewrite the `\\`, braces, `\left` and `\text{…}` it reads.
   casesRule,
   // Before decorativeTextRule, which strips the `\operatorname` this rule reads.
   logicWordRule,
