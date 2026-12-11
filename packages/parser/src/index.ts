@@ -7,6 +7,6 @@ export type {
   ValidatedParseable,
   ValidatedParseableObjs,
 } from "./interfaces";
-export { ParameterErrors, FUNCTION_ARITY } from "./rules";
+export { ParameterErrors, FUNCTION_ARITY, isNameCommand } from "./rules";
 export { DetailedAssignmentError, nonAsciiChars } from "./MathJsParser";
 export { isOtherwiseCondition } from "./rules/casesRule";

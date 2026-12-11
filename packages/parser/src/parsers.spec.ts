@@ -1108,6 +1108,7 @@ describe("cases", () => {
       2,
     ],
     [`\\pi${ONE_TWO("cases", "x<0")}`, { x: -1 }, Math.PI],
+    [`\\varrho${ONE_TWO("cases", "x<0")}`, { varrho: 3, x: 1 }, 6],
     [`\\sin${ONE_TWO("cases", "x<0")}`, { x: 1 }, Math.sin(2)],
     [`\\operatorname{abs}${ONE_TWO("cases", "x>0")}`, { x: -1 }, 2],
     [String.raw`\left(${ONE_TWO("cases", "x<0")}\right)^2`, { x: 1 }, 4],

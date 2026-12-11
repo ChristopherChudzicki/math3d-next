@@ -79,7 +79,15 @@ export const inlineShortcuts = {
   chi: "\\chi",
   psi: "\\psi",
   omega: "\\omega",
-  // green, Capital
+  // variant greek; each wins over the shorter name it ends in (`phi`)
+  varepsilon: "\\varepsilon",
+  vartheta: "\\vartheta",
+  varkappa: "\\varkappa",
+  varpi: "\\varpi",
+  varrho: "\\varrho",
+  varsigma: "\\varsigma",
+  varphi: "\\varphi",
+  // greek, Capital
   Gamma: "\\Gamma",
   Delta: "\\Delta",
   Theta: "\\Theta",
@@ -91,6 +99,18 @@ export const inlineShortcuts = {
   Phi: "\\Phi",
   Psi: "\\Psi",
   Omega: "\\Omega",
+  // variant greek, Capital
+  varGamma: "\\varGamma",
+  varDelta: "\\varDelta",
+  varTheta: "\\varTheta",
+  varLambda: "\\varLambda",
+  varXi: "\\varXi",
+  varPi: "\\varPi",
+  varSigma: "\\varSigma",
+  varUpsilon: "\\varUpsilon",
+  varPhi: "\\varPhi",
+  varPsi: "\\varPsi",
+  varOmega: "\\varOmega",
   // unit vectors
   uniti: "\\uniti",
   unitj: "\\unitj",
