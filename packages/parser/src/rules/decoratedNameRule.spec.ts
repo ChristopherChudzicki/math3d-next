@@ -51,30 +51,6 @@ describe("an accent makes a name of its own", () => {
   ])("%s is the unit vector %o", (latex, expected) => {
     expect(evaluate(latex)).toEqual(expected);
   });
-
-  test.each([
-    ["\\hat{\\mathbf{i}}", "uniti"],
-    ["\\mathbf{\\hat{i}}", "uniti"],
-    ["\\bm{\\hat{y}}", "unity"],
-    ["\\boldsymbol{\\hat{k}}", "unitk"],
-    ["\\bold{\\hat{x}}", "unitx"],
-    ["\\boldsymbol{\\hat{\\imath}}", "uniti"],
-    ["\\mathbf{\\hat j}", "unitj"],
-  ])("%s is %s", (latex, name) => {
-    expect(parser.parse(latex).dependencies).toEqual(new Set([name]));
-  });
-
-  test("a user's \\hat{x} replaces only the plain-hat x", () => {
-    const scope = { x$hat: [5, 5, 5] };
-    expect(evaluate("\\hat{x}", scope)).toEqual([5, 5, 5]);
-    expect(evaluate("\\hat{\\mathbf{x}}", scope)).toEqual([1, 0, 0]);
-  });
-
-  test("a bold-hat unit vector is spaced off a letter or digit after it", () => {
-    expect(evaluate("\\hat{\\mathbf{i}}t", { t: 2 })).toEqual([2, 0, 0]);
-    expect(evaluate("\\hat{\\mathbf{i}}2")).toEqual([2, 0, 0]);
-    expect(evaluate("\\mathbf{\\hat i}t", { t: 2 })).toEqual([2, 0, 0]);
-  });
 });
 
 describe("a decorated name reads as any other name", () => {
@@ -143,7 +119,6 @@ describe("errors", () => {
     ],
     ["\\hat{2}", ONE_LETTER],
     ["\\hat{\\vec{v}}", ONE_LETTER],
-    ["\\hat{\\uniti}", ONE_LETTER],
     ["\\hat{e_{r}x}", ONE_LETTER],
   ])("%s", (latex, message) => {
     expectDecoratedNameError(parseError(latex), message);
@@ -162,7 +137,8 @@ describe("errors", () => {
     ["\\bold{w}", BOLD],
     ["{\\bf w}", BOLD],
     ["\\textbf{w}", BOLD],
-    ["\\hat{\\mathbf{i}}_1", BOLD],
+    ["\\hat{\\mathbf{i}}", BOLD],
+    ["\\mathbf{\\hat{i}}", BOLD],
     ["\\dot{x}", `\\dot ${DERIVATIVE}`],
     ["\\ddot{x}", `\\ddot ${DERIVATIVE}`],
     ["\\overline{x}", `\\overline ${ACCENT}`],

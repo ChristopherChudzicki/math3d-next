@@ -481,16 +481,16 @@ test("The virtual keyboard's ĵ and k̂ keys insert their unit vectors", async (
   const key = (label: string) => layer.getByLabel(label, { exact: true });
   const shift = layer.locator(".shift");
 
-  await key(String.raw`\unitj`).click();
-  await key(String.raw`\unitk`).click();
+  await key(String.raw`\hat{j}`).click();
+  await key(String.raw`\hat{k}`).click();
   await shift.click();
-  await key(String.raw`\unitj`).click();
+  await key(String.raw`\hat{j}`).click();
   await shift.click();
-  await key(String.raw`\unitk`).click();
+  await key(String.raw`\hat{k}`).click();
 
   await expect(mf).toHaveJSProperty(
     "value",
-    String.raw`\unitj\unitk\unity\unitz`,
+    String.raw`\hat{j}\hat{k}\hat{y}\hat{z}`,
   );
 });
 

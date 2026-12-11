@@ -116,13 +116,6 @@ const shortcuts = {
   ln: "\\ln",
   log: "\\log",
   ...GREEK,
-  // unit vectors
-  uniti: "\\uniti",
-  unitj: "\\unitj",
-  unitk: "\\unitk",
-  unitx: "\\unitx",
-  unity: "\\unity",
-  unitz: "\\unitz",
   // derivatives
   pdiff: "\\frac{\\partial #?}{\\partial #?}",
   diff: "\\frac{\\differentialD #?}{\\differentialD #?}",
@@ -169,13 +162,3 @@ const accentShortcuts = Object.fromEntries(
 );
 
 export const inlineShortcuts = { ...shortcuts, ...accentShortcuts };
-
-export const extraMacros = {
-  // unit vectors
-  uniti: "\\hat{\\mathbf{i}}",
-  unitj: "\\hat{\\mathbf{j}}",
-  unitk: "\\hat{\\mathbf{k}}",
-  unitx: "\\hat{\\mathbf{x}}",
-  unity: "\\hat{\\mathbf{y}}",
-  unitz: "\\hat{\\mathbf{z}}",
-};

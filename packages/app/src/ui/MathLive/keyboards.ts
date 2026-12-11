@@ -96,31 +96,19 @@ const LAYOUTS: Record<CustomKeyboards, VirtualKeyboardLayout> = {
         { latex: "-" },
         "[separator-5]",
         {
-          latex: "\\mathbf{\\hat{i}}",
-          insert: "\\uniti",
+          latex: "\\hat{i}",
           aside: "[1,0,0]",
-          shift: {
-            latex: "\\mathbf{\\hat{x}}",
-            insert: "\\unitx",
-          },
+          shift: { latex: "\\hat{x}" },
         },
         {
-          latex: "\\mathbf{\\hat{j}}",
-          insert: "\\unitj",
+          latex: "\\hat{j}",
           aside: "[0,1,0]",
-          shift: {
-            latex: "\\mathbf{\\hat{y}}",
-            insert: "\\unity",
-          },
+          shift: { latex: "\\hat{y}" },
         },
         {
-          latex: "\\mathbf{\\hat{k}}",
-          insert: "\\unitk",
+          latex: "\\hat{k}",
           aside: "[0,0,1]",
-          shift: {
-            latex: "\\mathbf{\\hat{z}}",
-            insert: "\\unitz",
-          },
+          shift: { latex: "\\hat{z}" },
         },
       ],
       [

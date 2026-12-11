@@ -1103,7 +1103,7 @@ describe("cases", () => {
       6,
     ],
     [
-      `\\operatorname{norm}\\left(\\unitk${ONE_TWO("cases", "x<0")}\\right)`,
+      `\\operatorname{norm}\\left(\\hat{k}${ONE_TWO("cases", "x<0")}\\right)`,
       { x: 1 },
       2,
     ],

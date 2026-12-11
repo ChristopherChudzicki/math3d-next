@@ -138,11 +138,8 @@ const unwrapDecorativeText = (text: string) =>
 const GREEK_LETTERS =
   "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|varkappa|lambda|mu|nu|xi|omicron|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|varGamma|varDelta|varTheta|varLambda|varXi|varPi|varSigma|varUpsilon|varPhi|varPsi|varOmega";
 
-/** The unit-vector macros `\uniti` … `\unitz`. */
-const UNIT_VECTORS = "uniti|unitj|unitk|unitx|unity|unitz";
-
 /** Commands that stand for a name. */
-const NAME_COMMANDS = `${GREEK_LETTERS}|${UNIT_VECTORS}`;
+const NAME_COMMANDS = GREEK_LETTERS;
 
 /** Whether `\command` stands for a name: `alpha` for `\alpha`. */
 const isNameCommand = (command: string): boolean =>

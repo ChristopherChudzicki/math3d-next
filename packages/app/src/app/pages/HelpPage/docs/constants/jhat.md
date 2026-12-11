@@ -1,7 +1,7 @@
 ---
-name: unit j
-latex: \hat{\mathbf{j}}
-keyboard: unitj or jhat
+name: j hat
+latex: \hat{j}
+keyboard: jhat
 summary: Unit vector \([0,1,0]\)
 tags:
   - constants
