@@ -8,8 +8,6 @@ import {
 /** LaTeX this rule rejects, with a message for the user. */
 class DecoratedNameError extends Error {}
 
-const BOLD = ["mathbf", "bm", "boldsymbol", "bold"];
-
 /** A backslash that starts a command, not the second of a `\\` pair. */
 const COMMAND = String.raw`(?<=(?:^|[^\\])(?:\\\\)*)\\`;
 
@@ -26,7 +24,7 @@ const UNSUPPORTED: {
   message: (command: string) => string;
 }[] = [
   {
-    commands: [...BOLD, "bf", "textbf"],
+    commands: ["mathbf", "bm", "boldsymbol", "bold", "bf", "textbf"],
     message: () =>
       "Bold names aren't supported. For a vector, type the letter, then vec: vvec.",
   },

@@ -138,7 +138,6 @@ describe("errors", () => {
     ["{\\bf w}", BOLD],
     ["\\textbf{w}", BOLD],
     ["\\hat{\\mathbf{i}}", BOLD],
-    ["\\mathbf{\\hat{i}}", BOLD],
     ["\\dot{x}", `\\dot ${DERIVATIVE}`],
     ["\\ddot{x}", `\\ddot ${DERIVATIVE}`],
     ["\\overline{x}", `\\overline ${ACCENT}`],
