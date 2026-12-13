@@ -2751,6 +2751,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@rolldown/pluginutils@npm:^1.1.1":
+  version: 1.1.2
+  resolution: "@rolldown/pluginutils@npm:1.1.2"
+  checksum: 10/7c2d0f7fa359984cd1e3a2c48ff4d5b09dc75e5454970613558a4b7c8f2b550e311691ab4b14058ff03c08268562fdedf39a744faf97e8831b1547da8c0af87f
+  languageName: node
+  linkType: hard
+
 "@rollup/pluginutils@npm:^5.0.2":
   version: 5.5.1
   resolution: "@rollup/pluginutils@npm:5.5.1"
@@ -4084,11 +4091,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitejs/plugin-react@npm:^6.3.0":
-  version: 6.3.0
-  resolution: "@vitejs/plugin-react@npm:6.3.0"
+"@vitejs/plugin-react@npm:^6.3.1":
+  version: 6.3.1
+  resolution: "@vitejs/plugin-react@npm:6.3.1"
   dependencies:
-    "@rolldown/pluginutils": "npm:^1.0.1"
+    "@rolldown/pluginutils": "npm:^1.1.1"
   peerDependencies:
     "@rolldown/plugin-babel": ^0.1.7 || ^0.2.0 || ^0.3.0
     babel-plugin-react-compiler: ^1.0.0
@@ -4101,7 +4108,7 @@ __metadata:
       optional: true
     oxc-transform-react:
       optional: true
-  checksum: 10/b46262a000b406c4d7c5a261952d2a1b8e519a0135a439092b25900f5d6cc2f8da74fb506f3bb0b638c866e83d36fd576ff1ef637a277dacd4517315657dbfa7
+  checksum: 10/c42eb383ed16fc4b050b7bfcb2e78fbb80e5f1f5bafe3b212588a112162c4a885f9e2291d5261976475d3b238c17046281830ffc74ab8edf20f160e2dc8ddc7a
   languageName: node
   linkType: hard
 
@@ -4421,7 +4428,7 @@ __metadata:
     "@types/react-dom": "npm:^19.3.0"
     "@types/three": "npm:^0.146.0"
     "@types/tinycolor2": "npm:1.4.6"
-    "@vitejs/plugin-react": "npm:^6.3.0"
+    "@vitejs/plugin-react": "npm:^6.3.1"
     classnames: "npm:2.5.1"
     concurrently: "npm:^9.2.5"
     eslint: "npm:^8.57.1"
