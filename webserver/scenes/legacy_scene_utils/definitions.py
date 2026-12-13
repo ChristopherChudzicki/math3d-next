@@ -137,12 +137,15 @@ def rewrite(latex: str, params: Collection[str] = ()) -> tuple[str, list[str]]:
 
 
 def map_math(
-    properties: dict, apply: Callable[[str, str, Collection[str]], str]
+    properties: dict,
+    apply: Callable[[str, str, Collection[str]], str],
+    *,
+    lhs: bool = False,
 ) -> dict:
     """``properties``, a stored item's, with ``apply(key, latex, params)``
     applied to each math string; ``params`` are those of the function the text
-    is the body of. Plain-text properties and an ``assignment``'s ``lhs`` are
-    left alone."""
+    is the body of. Plain-text properties are left alone, and so is an
+    ``assignment``'s ``lhs`` unless ``lhs=True``."""
 
     def walk(key: str, value):
         if isinstance(value, str):
@@ -154,7 +157,10 @@ def map_math(
             return {**value, "expr": apply(key, value["expr"], ())}
         if kind in ("assignment", "function"):
             params = value.get("params") or params_of(value.get("lhs", ""))
-            return {**value, "rhs": apply(key, value["rhs"], params)}
+            value = {**value, "rhs": apply(key, value["rhs"], params)}
+            if lhs and "lhs" in value:
+                value["lhs"] = apply(key, value["lhs"], ())
+            return value
         if kind == "array":
             return {**value, "items": [walk(key, item) for item in value["items"]]}
         return value

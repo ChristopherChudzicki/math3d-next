@@ -1,6 +1,6 @@
 import pytest
 
-from scenes.legacy_audit.normalize import equivalence, rewritten
+from scenes.legacy_audit.normalize import equivalence, name_rewritten, rewritten
 
 
 @pytest.mark.parametrize(
@@ -43,6 +43,17 @@ def test_rewritten_applies_the_mathquill_and_mathjs3_rewrites_and_the_fence():
         "\\left[\\operatorname{re}\\left(w\\right),x_{12}\\right]",
         ["mathquill_rewrite", "mathjs3_rewrite", "bracket_fence"],
     )
+
+
+def test_rewritten_applies_the_paren_fence_then_the_script_rewrite():
+    assert rewritten("x^{a}^(2)") == (
+        "x^{{a}^{\\left(2\\right)}}",
+        ["paren_fence", "script_rewrite"],
+    )
+
+
+def test_name_rewritten_applies_the_script_rewrite():
+    assert name_rewritten("x_{a}_b") == ("x_{a_{b}}", ["script_rewrite"])
 
 
 def test_rewritten_converts_non_ascii_first():

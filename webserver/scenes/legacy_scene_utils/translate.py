@@ -13,7 +13,9 @@ from scenes.legacy_scene_utils import (
     mathjs3,
     mathquill,
     operators,
+    parens,
     pdiff,
+    scripts,
 )
 from scenes.legacy_scene_utils.color_expr import SurfaceKind, translate_color_expr
 from scenes.legacy_scene_utils.issue_log import IssueLog
@@ -762,6 +764,8 @@ class ItemMigrator:
         # Outside _translate_item's rewrite chain, so the values it writes itself
         # (the camera, legacy defaults) are fenced too.
         properties = brackets.fence_properties(properties)
+        # After the paren fence, which braces `x^(2)`, so `x^{a}^(2)` joins too.
+        properties = scripts.rewrite_properties(parens.fence_properties(properties))
         return translated.model_copy(
             update={"properties": type(translated.properties)(**properties)}
         )

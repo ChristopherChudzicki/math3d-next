@@ -257,7 +257,7 @@ def test_explicit_surface(in_patch, out_patch):
             "color": "#3090FF",
             "colorExpr": {
                 "params": ["x", "y", "z"],
-                "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)",
+                "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)",
                 "type": "function",
             },
             "description": "Explicit Surface",
@@ -329,7 +329,7 @@ def test_explicit_surface_polar(in_patch, out_patch):
             "color": "#3090FF",
             "colorExpr": {
                 "params": ["x", "y", "z", "r", "\\theta"],
-                "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)",
+                "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)",
                 "type": "function",
             },
             "description": "Explicit Surface (Polar)",
@@ -549,7 +549,7 @@ def test_parametric_surface():
             "color": "#3090FF",
             "colorExpr": {
                 "params": ["x", "y", "z", "u", "v"],
-                "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)",
+                "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)",
                 "type": "function",
             },
             "description": "Parametric Surface",
@@ -940,6 +940,24 @@ def test_plain_brackets_are_fenced_in_expressions_but_not_text():
     )
     assert isinstance(item, VariableItem)
     assert item.properties.value.rhs == "\\left[1,2\\right]"
+    assert item.properties.description == description
+
+
+def test_parentheses_are_fenced_and_scripts_joined_in_expressions_but_not_text():
+    migrator = ItemMigrator()
+    description = "f(x)"
+    item = migrator.translate_item(
+        {
+            "type": "VARIABLE",
+            "name": "x_{a}_b",
+            "value": "t^{a}^(2)",
+            "description": description,
+        },
+        "some-id",
+    )
+    assert isinstance(item, VariableItem)
+    assert item.properties.value.lhs == "x_{a_{b}}"
+    assert item.properties.value.rhs == "t^{{a}^{\\left(2\\right)}}"
     assert item.properties.description == description
 
 
