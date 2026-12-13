@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
-    "@fontsource/roboto": "^5.3.0",
+    "@fontsource/roboto": "^5.3.1",
     "@math3d/api": "workspace:^",
     "@math3d/eslint-config": "workspace:^",
     "@math3d/mathitem-configs": "workspace:^",
