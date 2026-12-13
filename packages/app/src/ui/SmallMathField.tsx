@@ -30,10 +30,6 @@ const SmallMathField: React.FC<
   const { className, ref, ...others } = props;
   // A read-only field is never edited, so it gets no piece commands.
   const readOnly = !!props.options?.readOnly;
-  const macros = useMemo(
-    () => mf && { ...mf.macros, ...mfOptions.extraMacros },
-    [mf],
-  );
   const menuItems = useMemo(
     () => mf && (readOnly ? [] : casesMenuItems(mf)),
     [mf, readOnly],
@@ -54,15 +50,13 @@ const SmallMathField: React.FC<
       mf.removeEventListener("contextmenu", onContextMenu, { capture: true });
     };
   }, [mf, readOnly]);
-  const options: MathfieldProps["options"] =
-    macros && menuItems
-      ? {
-          ...props.options,
-          inlineShortcuts: mfOptions.inlineShortcuts,
-          macros,
-          menuItems,
-        }
-      : undefined;
+  const options: MathfieldProps["options"] = menuItems
+    ? {
+        ...props.options,
+        inlineShortcuts: mfOptions.inlineShortcuts,
+        menuItems,
+      }
+    : undefined;
   // A new ref callback each render would detach and reattach the ref,
   // setting `mf` twice per render.
   const composedRef = useMemo(() => composeRefs(ref, setMf), [ref]);

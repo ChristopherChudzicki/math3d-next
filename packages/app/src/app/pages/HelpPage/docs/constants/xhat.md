@@ -1,7 +1,7 @@
 ---
-name: unit x
-latex: \hat{\mathbf{x}}
-keyboard: unitx or xhat
+name: x hat
+latex: \hat{x}
+keyboard: xhat
 summary: Unit vector \([1,0,0]\)
 tags:
   - constants
