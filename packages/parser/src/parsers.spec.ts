@@ -309,6 +309,7 @@ describe("Parsing assignments and function assignments", () => {
     const NOT_DEFINABLE = /Variable names may not start with \$/;
     const APP_NAME = /Names starting with \$\$ are reserved/;
     const INVALID_LHS = /Invalid left-hand side/;
+    const BUILTIN = /is a built-in function/;
 
     it.each([
       { expr: "v[1] = 5", remove: "v[1] =" },
@@ -420,6 +421,44 @@ describe("Parsing assignments and function assignments", () => {
         assertErrorMatches(err.lhs, NOT_DEFINABLE);
       },
     );
+
+    it.each([
+      { lhs: "\\sin", name: "sin" },
+      { lhs: "\\operatorname{unitT}(t)", name: "unitT" },
+      { lhs: "round", name: "round" },
+    ])("rejects a definition of the built-in $name", ({ lhs, name }) => {
+      const err = getParseError({ type: "assignment", lhs, rhs: "1" });
+      expect(err.lhs?.message).toBe(
+        `${name} is a built-in function; choose another name.`,
+      );
+    });
+
+    it("rejects a parameter named after a built-in", () => {
+      const err = getParseError({
+        type: "assignment",
+        lhs: "f(x, \\min)",
+        rhs: "x",
+      });
+      assertErrorMatches(err.lhs, BUILTIN);
+    });
+
+    it("rejects an item function's parameter named after a built-in, on that parameter", () => {
+      const err = getParseError(itemFunction(["y", "\\sec"], "y"));
+      invariant(err.lhs instanceof ParameterErrors);
+      expect(Object.keys(err.lhs.paramErrors)).toEqual(["1"]);
+      assertErrorMatches(err.lhs.paramErrors[1], BUILTIN);
+    });
+
+    it("accepts a definition named after a function only syntax calls", () => {
+      const node = parser.parse({ type: "assignment", lhs: "range", rhs: "2" });
+      expect(node.name).toBe("range");
+    });
+
+    it("accepts a definition of a built-in constant", () => {
+      expect(
+        parser.parse({ type: "assignment", lhs: "e", rhs: "2" }).name,
+      ).toBe("e");
+    });
 
     it("accepts a $$ name the app wrote on the left, but not one on the right", () => {
       const bound = {

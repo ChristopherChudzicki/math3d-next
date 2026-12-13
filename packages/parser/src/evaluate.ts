@@ -138,8 +138,8 @@ type AnyFunction = (...args: never[]) => unknown;
 const wrapping = new WeakSet<object>();
 
 /**
- * Whether `f` was evaluated from `f(…) = mod(g, 1)` with mathjs's own `mod`,
- * so its values wrap at 1: 0.99 is near 0.01.
+ * Whether `f` was evaluated from `f(…) = mod(g, 1)`, so its values wrap at 1:
+ * 0.99 is near 0.01. `mod` is reserved, so it is always the built-in.
  */
 const wrapsAtOne = (f: AnyFunction): boolean => wrapping.has(f);
 
@@ -148,11 +148,8 @@ const getValidatedEvaluate = (
   validate: ParseValidate = identity,
 ): AnonMathNode["evaluate"] => {
   const compiled = fastCompile(mjsNode);
-  // A parameter or a scope entry named `mod` hides mathjs's.
   const modOne =
-    math.isFunctionAssignmentNode(mjsNode) &&
-    !mjsNode.params.includes("mod") &&
-    isModOne(mjsNode.expr);
+    math.isFunctionAssignmentNode(mjsNode) && isModOne(mjsNode.expr);
   const evaluate: AnonMathNode["evaluate"] = (scope) => {
     try {
       const rawResult = compiled.evaluate(scope);
@@ -171,7 +168,7 @@ const getValidatedEvaluate = (
       if (typeof result === "function" && isFastCompiled(rawResult)) {
         registerBatch(result, mjsNode, scope ?? new Map());
       }
-      if (modOne && typeof result === "function" && !scope?.has("mod")) {
+      if (modOne && typeof result === "function") {
         wrapping.add(result);
       }
       return result;

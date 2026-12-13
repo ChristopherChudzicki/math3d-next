@@ -28,18 +28,18 @@ describe("wrapsAtOne", () => {
       ...args: number[]
     ) => number;
 
-  test("is true of a function evaluated from mod(g, 1)", () => {
-    expect(wrapsAtOne(evaluate("mod(2 x, 1)", ["x"]))).toBe(true);
+  // wrapsAtOne relies on no parameter hiding the built-in `mod`.
+  test("never sees a function with a parameter named mod", () => {
+    expect(() => evaluate("mod(x, 1)", ["x", "mod"])).toThrow(
+      expect.objectContaining({
+        lhs: expect.objectContaining({
+          message: expect.stringMatching(/built-in/),
+        }),
+      }),
+    );
   });
 
-  test.each([
-    {
-      name: "the scope defines its own mod",
-      params: ["x"],
-      scope: new Map([["mod", (a: number) => a + 10]]),
-    },
-    { name: "a parameter is named mod", params: ["x", "mod"] },
-  ])("is false when $name", ({ params, scope }) => {
-    expect(wrapsAtOne(evaluate("mod(x, 1)", params, scope))).toBe(false);
+  test("is true of a function evaluated from mod(g, 1)", () => {
+    expect(wrapsAtOne(evaluate("mod(2 x, 1)", ["x"]))).toBe(true);
   });
 });
