@@ -1,3 +1,4 @@
+import dataclasses
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
@@ -6,6 +7,7 @@ import pytest
 
 from scenes.legacy_audit.compare import compare_scene
 from scenes.legacy_audit.report import RENDER
+from scenes.legacy_scene_utils.reserved_names import Renames
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ def _scene(point, migrated_point, *, migrated_extra=(), tree=None) -> tuple[dict
             "item_order": order,
             "title": "",
             "creation_date": None,
+            "renames": dataclasses.asdict(Renames()),
         },
     }
     return exported, rehydrated

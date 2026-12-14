@@ -5,21 +5,33 @@ from scenes.legacy_scene_utils.migrate_scene import (
     parse_value,
     translate_legacy_scene,
 )
+from scenes.legacy_scene_utils.reserved_names import Renames
 
 
-def _dehydrated(graphics=None, folders=None):
+def _dehydrated(graphics=None, folders=None, symbols=None):
     return {
         "metadata": {"title": "t", "creationDate": '"2020-01-01T00:00:00Z"'},
         "sortableTree": {"root": ["main"], "main": []},
         "folders": folders or {},
         "mathGraphics": graphics or {},
-        "mathSymbols": {},
+        "mathSymbols": symbols or {},
         "sliderValues": {},
     }
 
 
 def _items(translated):
     return {item["id"]: item["properties"] for item in translated.items}
+
+
+def test_a_defined_built_in_name_is_renamed_and_noted():
+    translated = translate_legacy_scene(
+        _dehydrated(symbols={"v": {"type": "VARIABLE", "name": "\\sec", "value": "5"}})
+    )
+    assert _items(translated)["v"]["value"]["lhs"] == "\\operatorname{Sec}"
+    assert translated.renames == Renames(scene={"sec": "Sec"})
+    assert [issue.message for issue in translated.issues] == [
+        "scene: Renamed sec to Sec: sec is a built-in function."
+    ]
 
 
 def test_customized_default_grid_keeps_its_axes_and_visibility():

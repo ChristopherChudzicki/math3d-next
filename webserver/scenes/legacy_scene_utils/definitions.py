@@ -136,6 +136,11 @@ def rewrite(latex: str, params: Collection[str] = ()) -> tuple[str, list[str]]:
     return (latex, []) if rewritten is None else (rewritten, removed)
 
 
+def definition_params(value: dict) -> list[str]:
+    """The parameters of ``value``, a stored definition or item function."""
+    return value.get("params") or params_of(value.get("lhs", ""))
+
+
 def map_math(
     properties: dict,
     apply: Callable[[str, str, Collection[str]], str],
@@ -143,9 +148,9 @@ def map_math(
     lhs: bool = False,
 ) -> dict:
     """``properties``, a stored item's, with ``apply(key, latex, params)``
-    applied to each math string; ``params`` are those of the function the text
-    is the body of. Plain-text properties are left alone, and so are an
-    ``assignment``'s ``lhs`` and a ``function``'s ``params`` unless ``lhs=True``."""
+    applied to each math string; ``params`` are those of the definition the
+    text is in. Plain-text properties are left alone, and so are a
+    definition's ``lhs`` and an item function's ``params`` unless ``lhs=True``."""
 
     def walk(key: str, value):
         if isinstance(value, str):
@@ -156,13 +161,13 @@ def map_math(
         if kind == "expr":
             return {**value, "expr": apply(key, value["expr"], ())}
         if kind in ("assignment", "function"):
-            params = value.get("params") or params_of(value.get("lhs", ""))
-            value = {**value, "rhs": apply(key, value["rhs"], params)}
-            if lhs and "lhs" in value:
-                value["lhs"] = apply(key, value["lhs"], ())
-            if lhs and value.get("params"):
-                value["params"] = [apply(key, p, ()) for p in value["params"]]
-            return value
+            params = definition_params(value)
+            out = {**value, "rhs": apply(key, value["rhs"], params)}
+            if lhs and kind == "assignment":
+                out["lhs"] = apply(key, value["lhs"], params)
+            if lhs and kind == "function":
+                out["params"] = [apply(key, p, params) for p in params]
+            return out
         if kind == "array":
             return {**value, "items": [walk(key, item) for item in value["items"]]}
         return value
