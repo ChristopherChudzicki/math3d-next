@@ -7,11 +7,11 @@ import {
 
 const NAME_CHAR = /[a-zA-Z0-9]/;
 
-const COMMAND = /\\([a-zA-Z]+)\s*/g;
+const NAME_COMMAND = /\\([a-zA-Z]+)\s*/g;
 
-/** `\theta` → `theta`, with the spaces that end it: `\theta x` → `thetax`. */
+/** `\theta` → `theta`, dropping the spaces after it: `\theta x` → `thetax`. */
 const unwrapNameCommands = (tex: string): string =>
-  tex.replace(COMMAND, (command, name: string) =>
+  tex.replace(NAME_COMMAND, (command, name: string) =>
     isNameCommand(name) ? name : command,
   );
 
@@ -41,8 +41,8 @@ const readSubscript = (
     if (!range) throw new Error("Unexpected null range");
     const group = tex.slice(range.start + 1, range.end - 1);
     return {
-      name: unwrapNameCommands(
-        removeSubscriptBraces(unwrapDecorativeText(group)),
+      name: unwrapDecorativeText(
+        removeSubscriptBraces(unwrapNameCommands(group)),
       ),
       end: range.end,
     };

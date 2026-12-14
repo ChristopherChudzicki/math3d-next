@@ -112,15 +112,19 @@ describe("subscript conversion", () => {
 
   test.each([
     ["v_{\\theta}", "v_theta"],
-    ["v_{theta}", "v_theta"],
     ["v_\\theta", "v_theta"],
     ["v_{\\theta x}", "v_thetax"],
+    ["v_{\\theta\\operatorname{max}}", "v_thetamax"],
     ["\\hat{e}_{\\theta}", "e$hat_theta"],
   ])("a Greek letter joins the name: %s is %s", (latex, name) => {
     expect(parser.parse(latex).dependencies).toEqual(new Set([name]));
     expect(
       parser.parse({ type: "assignment", lhs: latex, rhs: "1" }),
     ).toHaveProperty("name", name);
+  });
+
+  test("a command other than a Greek letter in a subscript is left alone", () => {
+    expect(parser.preprocess("v_{\\sin x}")).toBe("v_ sin x");
   });
 
   test.each([

@@ -80,9 +80,14 @@ const BASE = new RegExp(
 );
 const DOTLESS: Record<string, string> = { imath: "i", jmath: "j" };
 
-/** Whether `text` is exactly one subscript: `_r` or `_{…}`. */
+const GREEK_SUBSCRIPT = new RegExp(
+  String.raw`^_\\(?:${GREEK_LETTERS})(?![a-zA-Z])$`,
+);
+
+/** Whether `text` is exactly one subscript: `_r`, `_\theta` or `_{…}`. */
 const isSubscript = (text: string): boolean => {
   if (/^_[a-zA-Z0-9]$/.test(text)) return true;
+  if (GREEK_SUBSCRIPT.test(text)) return true;
   if (!text.startsWith("_{")) return false;
   return findNestedExpression(text, "{", "}", 1)?.end === text.length;
 };
