@@ -19,6 +19,19 @@ const definition = (text: string) => {
   return { type: "assignment" as const, lhs, rhs: rhs.join("=") };
 };
 
+/** The error parsing `parseable` throws, checked to be an `Err`. */
+const getParseError = (parseable: Parseable, Err = DetailedAssignmentError) => {
+  try {
+    parser.parse(parseable);
+  } catch (err) {
+    if (!(err instanceof Err)) {
+      throw new Error(`Expected an instanceof ${Err.name}`);
+    }
+    return err;
+  }
+  throw new Error("Expected parser.parse to throw.");
+};
+
 describe("preprocesser fraction conversion", () => {
   test("converts zero fractions correctly", () => {
     const input = "a + b";
@@ -107,30 +120,78 @@ describe("subscript conversion", () => {
     const input = "x_{12foo_{bar123_{evenlower}}}";
     const expected = "x_12foo_bar123_evenlower";
     expect(parser.preprocess(input)).toBe(expected);
-    expect(parser.preprocess("x_{a_1b}")).toBe("x_a_1b");
   });
 
   test.each([
     ["v_{\\theta}", "v_theta"],
+    ["v_{theta}", "v_theta"],
     ["v_\\theta", "v_theta"],
     ["v_{\\theta x}", "v_thetax"],
+    ["v_{\\theta\\phi}", "v_thetaphi"],
     ["v_{\\theta\\operatorname{max}}", "v_thetamax"],
+    ["v_{\\alpha_{\\beta}}", "v_alpha_beta"],
+    ["v_{\\hat{e}}", "v_e$hat"],
     ["\\hat{e}_{\\theta}", "e$hat_theta"],
-  ])("a Greek letter joins the name: %s is %s", (latex, name) => {
+    ["v_{\\tan}", "v_tan"],
+    ["c_{\\cos t}", "c_cost"],
+    ["v_{x\\ }", "v_x"],
+    ["v_{+}", "v_$plus"],
+    ["v_+", "v_$plus"],
+    ["v_{-}", "v_$minus"],
+  ])("a subscript joins the name: %s is %s", (latex, name) => {
     expect(parser.parse(latex).dependencies).toEqual(new Set([name]));
     expect(
       parser.parse({ type: "assignment", lhs: latex, rhs: "1" }),
     ).toHaveProperty("name", name);
   });
 
-  test("a command other than a Greek letter in a subscript is left alone", () => {
-    expect(parser.preprocess("v_{\\sin x}")).toBe("v_ sin x");
+  test("a sign and its spelled-out name are two names", () => {
+    const scope = new Map(Object.entries({ v_$plus: 2, v_plus: 3 }));
+    expect(parser.parse("v_{+}").evaluate(scope)).toBe(2);
+    expect(parser.parse("v_{plus}").evaluate(scope)).toBe(3);
+  });
+
+  test("a subscript after a function command keeps its name", () => {
+    expect(parser.preprocess("\\operatorname{rescale}_z")).toBe("rescale_z");
+  });
+
+  test("a sign in a subscript is a name a derivative can take", () => {
+    const node = parser.parse("\\frac{\\partial v_{+}^2}{\\partial v_{+}}");
+    expect(node.evaluate(new Map([["v_$plus", 3]]))).toBeCloseTo(6);
+  });
+
+  const LEAVE = "To leave a subscript, press →.";
+  test.each([
+    ["x_{1+x_2}", `"+" can't go in a subscript here. ${LEAVE}`],
+    ["m_{s-0.05}", `"−" can't go in a subscript here. ${LEAVE}`],
+    ["p_{1,p_2}", `"," can't go in a subscript. ${LEAVE}`],
+    ["r_{1\\left(t\\right)}", `"(" can't go in a subscript. ${LEAVE}`],
+    ["x_{2^2}", `"^" can't go in a subscript. ${LEAVE}`],
+    ["a_{n\\div2}", `"÷" can't go in a subscript. ${LEAVE}`],
+    ["a_{3\\cdot y}", `"·" can't go in a subscript. ${LEAVE}`],
+    ["v_{\\frac{x}{2}}", `A fraction can't go in a subscript. ${LEAVE}`],
+    ["a_{n\\le1}", `"≤" can't go in a subscript. ${LEAVE}`],
+    ["x_{a_{b}c}", "A nested subscript must come last in its subscript."],
+    ["v_{}", "Fill in the subscript, or delete it."],
+    ["v_{\\placeholder{}}", "Fill in the subscript, or delete it."],
+  ])("%s errors", (latex, message) => {
+    expect(() => parser.parse(latex)).toThrow(message);
+  });
+
+  test("a subscript error shows on a left side and on its parameter", () => {
+    const message = `"+" can't go in a subscript here. ${LEAVE}`;
+    const lhsError = getParseError(definition("v_{1+x}=1"));
+    expect(lhsError.lhs?.message).toBe(message);
+    const paramError = getParseError(itemFunction(["u_{1+x}", "v"], "u"));
+    invariant(paramError.lhs instanceof ParameterErrors);
+    expect(paramError.lhs.paramErrors[0]?.message).toBe(message);
   });
 
   test.each([
     ["a_12x", { a_1: 2, x: 3 }, 12],
     ["x_{12}y", { x_12: 2, y: 3 }, 6],
-    ["v_\\theta x", { v_theta: 2, x: 3 }, 6],
+    ["v_\\theta2", { v_theta: 2 }, 4],
+    ["v_theta", { v_t: 2, heta: 3 }, 6],
   ])(
     "a letter or digit after a subscript multiplies: %s",
     (latex, scope, expected) => {
@@ -165,21 +226,6 @@ describe("backslash removal", () => {
 });
 
 describe("Parsing assignments and function assignments", () => {
-  const getParseError = (
-    parseable: Parseable,
-    Err = DetailedAssignmentError,
-  ) => {
-    try {
-      parser.parse(parseable);
-    } catch (err) {
-      if (!(err instanceof Err)) {
-        throw new Error(`Expected an instanceof ${Err.name}`);
-      }
-      return err;
-    }
-    throw new Error("Expected parser.parse to throw.");
-  };
-
   const assertErrorMatches = (err?: Error, matcher?: RegExp) => {
     if (matcher instanceof RegExp) {
       expect(err).toBeInstanceOf(Error);

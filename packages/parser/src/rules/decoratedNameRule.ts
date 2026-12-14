@@ -4,6 +4,7 @@ import {
   findNestedExpression,
   unwrapDecorativeText,
 } from "./util";
+import { subscriptEnd } from "./subscriptRule";
 
 /** LaTeX this rule rejects, with a message for the user. */
 class DecoratedNameError extends Error {}
@@ -80,17 +81,9 @@ const BASE = new RegExp(
 );
 const DOTLESS: Record<string, string> = { imath: "i", jmath: "j" };
 
-const GREEK_SUBSCRIPT = new RegExp(
-  String.raw`^_\\(?:${GREEK_LETTERS})(?![a-zA-Z])$`,
-);
-
 /** Whether `text` is exactly one subscript: `_r`, `_\theta` or `_{…}`. */
-const isSubscript = (text: string): boolean => {
-  if (/^_[a-zA-Z0-9]$/.test(text)) return true;
-  if (GREEK_SUBSCRIPT.test(text)) return true;
-  if (!text.startsWith("_{")) return false;
-  return findNestedExpression(text, "{", "}", 1)?.end === text.length;
-};
+const isSubscript = (text: string): boolean =>
+  text.startsWith("_") && subscriptEnd(text, 0) === text.length;
 
 /**
  * The name an accent over `rawContent` makes, `e$hat`, and the subscript

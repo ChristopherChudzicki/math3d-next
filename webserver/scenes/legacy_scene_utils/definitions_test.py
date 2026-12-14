@@ -41,6 +41,8 @@ def test_removes_a_definition_and_keeps_its_value(latex, expected, removed):
         # Removing the definition would leave a later read undefined.
         "\\left[a=1,2a\\right]",
         "\\left[x_{1}=2,x_1\\right]",
+        "\\left[v_{\\theta}=2,v_\\theta\\right]",
+        "\\left[v_{+}=2,v_{+}\\right]",
         # One definition stays, so the other does too.
         "\\left[x=1,y=x\\right]",
         "\\sin\\left(15\\left(r=\\sqrt{x}\\right)\\right)r^8",

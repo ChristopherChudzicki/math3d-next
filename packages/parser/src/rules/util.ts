@@ -147,11 +147,10 @@ const isNameCommand = (command: string): boolean =>
 
 /**
  * A name at the end of text: a letter that doesn't end a command, a subscript
- * (MathLive braces a multi-letter one as `_{\operatorname{max}}`), or one of
- * NAME_COMMANDS.
+ * subscriptRule has joined to its name (`x_12`), or one of NAME_COMMANDS.
  */
 const ENDS_IN_NAME = new RegExp(
-  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_\{(?:[^{}]|\{[^{}]*\})*\}|_[a-zA-Z0-9]|\\(?:${NAME_COMMANDS}))\s*$`,
+  String.raw`(?:(?<!\\[a-zA-Z]*)[a-zA-Z]|_[a-zA-Z0-9_$]+|\\(?:${NAME_COMMANDS}))\s*$`,
 );
 
 /**

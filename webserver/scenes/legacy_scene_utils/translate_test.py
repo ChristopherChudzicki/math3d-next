@@ -854,6 +854,10 @@ def test_a_definition_in_a_value_is_removed_with_a_warning():
         # A subscript is one letter or digit or one braced group.
         ("x_1y", "x_1", True),
         ("x_{12}y", "x_{12}", True),
+        # A Greek letter or a lone sign in a subscript joins the name.
+        ("v_{\\theta}+1", "v_\\theta", True),
+        ("v_{+}+1", "v_{+}", True),
+        ("v_{plus}", "v_{+}", False),
     ],
 )
 def test_depends_on(rhs, param, expected):
