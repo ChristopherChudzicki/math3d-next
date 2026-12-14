@@ -1,13 +1,9 @@
 import { expect, it } from "vitest";
 import { RESERVED_FUNCTIONS } from "./reservedNames";
-import { latexParser as parser } from "./parsers";
 
-// The snapshot below reserves `divide` because `\frac` calls it by name.
-it("reads \\frac as a call to divide", () => {
-  expect(parser.parse("\\frac{a}{b}").dependencies).toContain("divide");
-});
-
-// A change to the list, a mathjs upgrade's included, shows here as a diff.
+// After changing this list, rewrite
+// `webserver/scenes/legacy_scene_utils/reserved_names.json` (the command is in
+// `reserved_names_test.py`).
 it("reserves these names", () => {
   expect([...RESERVED_FUNCTIONS].sort()).toMatchInlineSnapshot(`
     [

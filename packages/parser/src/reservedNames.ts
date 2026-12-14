@@ -1,10 +1,9 @@
 import { mathWithTransform } from "@math3d/custom-mathjs";
 
 /**
- * Functions in the scope that aren't offered to users: what operators,
- * comparisons and syntax such as `a:b` and `v[i]` call, and mathjs's own
- * machinery. A user may define these names: that syntax looks its functions
- * up in mathjs, not the scope, and no expression calls the machinery.
+ * Functions in the scope a definition may hide: syntax (operators,
+ * comparisons, `a:b`, `v[i]`, `[…]`) reaches them through mathjs, not the
+ * scope, and the parser writes no call to them by name.
  */
 const INTERNAL_FUNCTIONS: ReadonlySet<string> = new Set([
   // operators

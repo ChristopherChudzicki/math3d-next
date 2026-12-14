@@ -12,6 +12,7 @@ import pytest
 
 from scenes.legacy_audit import expected
 from scenes.legacy_audit.compare import compare_scene
+from scenes.legacy_scene_utils import reserved_names
 from scenes.legacy_scene_utils.translate import ItemMigrator
 from scenes.management.commands.export_legacy_audit import export_line
 from scenes.models import LegacyScene
@@ -91,9 +92,7 @@ def _rehydrate(dehydrated: dict) -> dict:
 
 
 def _mismatches() -> set[tuple[str, str]]:
-    exported = export_line(
-        LegacyScene(key="k", times_accessed=1, dehydrated=DEHYDRATED)
-    )
+    exported = export_line(LegacyScene(key="k", dehydrated=DEHYDRATED))
     result = compare_scene(exported, _rehydrate(DEHYDRATED), DEFAULTS, expected)
     return {(c.item_id, c.path) for c in result.comparisons if c.outcome == "mismatch"}
 
@@ -151,6 +150,8 @@ def test_a_skipped_rewrite_is_flagged(monkeypatch, method, flagged):
     assert flagged in _mismatches()
 
 
-def test_a_renamed_built_in_name_matches():
+def test_a_skipped_rename_is_flagged(monkeypatch):
     renamed = {("w", "value.lhs"), ("q", "coords"), ("c", "expr.params.0")}
     assert not renamed & _mismatches()
+    monkeypatch.setattr(reserved_names, "rename_items", lambda items, plan: items)
+    assert renamed <= _mismatches()

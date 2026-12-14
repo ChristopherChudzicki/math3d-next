@@ -6,13 +6,11 @@ user can call (``reserved_names.json``, a copy of the parser's list that
 ``reserved_names_test.py`` checks). So each such name becomes its capitalized
 form, ``\\operatorname{Cross}``: a name the scene defines, in every math text of
 the scene; a parameter, in its own definition only, since it hides the
-built-in nowhere else. A name is kept, and its definition shows the parser's
-error, if its capitalized form already appears in the scene, a definition of
-it reads it, or it is ``mod`` read without parentheses (``7 mod 3``).
+built-in nowhere else. ``Renames.kept`` says which names are kept instead.
 
 Calls the translator writes for math3d-react's built-ins (``\\&`` as
 ``cross``, ``z.re``, ``pdiff``, Rainbow's ``mod``) are renamed too, so they
-reach the scene's definition, as they did in math3d-react.
+reach the scene's definition, though math3d-react's reached the built-in.
 """
 
 import json
@@ -106,8 +104,12 @@ class Renames:
     scene: dict[str, str] = field(default_factory=dict)
     # Parameters: renamed in the definitions that take them.
     params: dict[str, str] = field(default_factory=dict)
-    # Reserved names left as they are: their capitalized form appears, a
-    # definition of the name reads it, or it is `mod` used as an operator.
+    # Reserved names left as they are, so their definitions show the parser's
+    # error: the capitalized form already appears in the scene; a definition
+    # of the name reads it, a cycle that leaves the built-in in use elsewhere;
+    # or it is `mod` used as an operator, `7 mod 3`, which renaming would make
+    # a product. An indirect cycle (`\sin=g`, `g=\sin+1`) is renamed, though
+    # math3d-react used the built-in there: a limit.
     kept: list[str] = field(default_factory=list)
 
     def within(self, params: Iterable[str]) -> dict[str, str]:
@@ -141,9 +143,6 @@ def renames(items: list[dict]) -> Renames:
         for d in definitions
         if d["type"] == "assignment"
     }
-    # Names whose built-in stays in use. A definition that reads its own name
-    # is a cycle, which leaves the built-in in use elsewhere: renaming it
-    # would break those uses.
     in_use = {
         heads[id(d)] for d in definitions if heads.get(id(d)) in names_in(d["rhs"])
     }
@@ -163,8 +162,6 @@ def renames(items: list[dict]) -> Renames:
         map_math(item["properties"], collect, lhs=True)
     read = set().union(*map(names_in, texts))
     capitalized = {name: name[0].upper() + name[1:] for name in scene + params}
-    # `mod` without parentheses is mathjs's operator, `7 mod 3`, which
-    # renaming would turn into a product.
     if "mod" in capitalized and any(_uncalled(t, "mod") for t in texts):
         in_use.add("mod")
     kept = [n for n in capitalized if capitalized[n] in read or n in in_use]

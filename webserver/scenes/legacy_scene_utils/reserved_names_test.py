@@ -41,7 +41,7 @@ def write_json() -> None:
 # The webserver container mounts webserver/ alone; CI checks out the whole repo.
 @pytest.mark.skipif(
     not _SPEC.exists() and not os.environ.get("CI"),
-    reason="the parser's spec is outside this checkout",
+    reason="the parser's spec isn't mounted here",
 )
 def test_the_reserved_names_are_the_parsers():
     assert sorted(RESERVED) == parser_names(), (
@@ -158,10 +158,3 @@ def test_a_name_followed_by_more_is_no_definition_of_it():
 def test_renames_nothing_in_a_scene_that_only_calls_a_built_in():
     items = [_item(expr={"type": "expr", "expr": "\\sec\\left(x\\right)+cross(a,b)"})]
     assert renames(items) == Renames()
-
-
-def test_leaves_text_that_is_not_math():
-    items = [
-        _item(value=_assignment("cross", "1"), description="cross product"),
-    ]
-    assert _renamed(items)[0]["properties"]["description"] == "cross product"

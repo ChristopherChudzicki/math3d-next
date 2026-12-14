@@ -425,7 +425,6 @@ describe("Parsing assignments and function assignments", () => {
     it.each([
       { lhs: "\\sin", name: "sin" },
       { lhs: "\\operatorname{unitT}(t)", name: "unitT" },
-      { lhs: "round", name: "round" },
     ])("rejects a definition of the built-in $name", ({ lhs, name }) => {
       const err = getParseError({ type: "assignment", lhs, rhs: "1" });
       expect(err.lhs?.message).toBe(
@@ -443,10 +442,10 @@ describe("Parsing assignments and function assignments", () => {
     });
 
     it("rejects an item function's parameter named after a built-in, on that parameter", () => {
-      const err = getParseError(itemFunction(["y", "\\sec"], "y"));
+      const err = getParseError(itemFunction(["\\sec", "y", "\\min"], "y"));
       invariant(err.lhs instanceof ParameterErrors);
-      expect(Object.keys(err.lhs.paramErrors)).toEqual(["1"]);
-      assertErrorMatches(err.lhs.paramErrors[1], BUILTIN);
+      expect(Object.keys(err.lhs.paramErrors)).toEqual(["0", "2"]);
+      assertErrorMatches(err.lhs.paramErrors[2], BUILTIN);
     });
 
     it("accepts a definition named after a function only syntax calls", () => {

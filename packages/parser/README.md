@@ -64,7 +64,7 @@ An item function's parameters aren't checked for `$`: the parser can't tell a su
 
 Whoever wrote them, the sides of an `assignment` are checked for shape: the left is exactly a name or `name(parameters)`, with no `#` comment, and the right is exactly one expression. Otherwise text on one side could change what the other means once the two are joined.
 
-Whoever wrote it, no name a definition makes (its name, its parameters, or an item function's parameters) may be a function a user can call, such as `sin`, `sqrt` or `round`. That is every function in `@math3d/custom-mathjs`'s scope except the internal ones `src/reservedNames.ts` lists. Constants such as `e` and `pi` can be redefined.
+Whoever wrote it, no name a definition makes (its name, its parameters, or an item function's parameters) may be a function in `@math3d/custom-mathjs`'s scope, such as `sin`, `sqrt` or `round`, other than those `src/reservedNames.ts` lists, which syntax reaches without the scope. Constants such as `e` and `pi` can be redefined.
 
 ## What the parser owns
 
