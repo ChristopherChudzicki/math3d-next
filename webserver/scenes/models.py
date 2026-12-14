@@ -1,5 +1,8 @@
 import datetime
 import random
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
@@ -68,6 +71,24 @@ class LegacyScene(models.Model):
     migration_note = models.TextField(default="")
 
 
+_given_timestamps: ContextVar[bool] = ContextVar("given_timestamps", default=False)
+
+
+@contextmanager
+def given_timestamps() -> Iterator[None]:
+    """
+    Inside this block, TimestampedModel.save() stamps nothing: it writes
+    created_date and modified_date as set on the instance, so set both. For
+    copying rows whose dates are real (imports, translations); keep it to that
+    write.
+    """
+    token = _given_timestamps.set(True)
+    try:
+        yield
+    finally:
+        _given_timestamps.reset(token)
+
+
 class TimestampedModel(models.Model):
     """
     A base model with created_date and modified_date fields.
@@ -88,6 +109,8 @@ class TimestampedModel(models.Model):
         abstract = True
 
     def save(self, **kwargs):
+        if _given_timestamps.get():
+            return super().save(**kwargs)
         update_fields = kwargs.get("update_fields")
         if update_fields is not None and not update_fields:
             # Django's documented no-op: no write, no signals. Bump the

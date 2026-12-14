@@ -548,6 +548,7 @@ def test_migrate_scene_persists_the_pure_translation():
     assert scene.title == translated.title
     assert translated.creation_date is not None
     assert scene.created_date.isoformat().startswith(translated.creation_date[:19])
+    assert scene.modified_date == scene.content_modified_date == scene.created_date
 
 
 @pytest.mark.django_db

@@ -7,23 +7,46 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
 from tqdm import tqdm
 
-from scenes.models import LegacyScene, Scene, is_invalid_key_error
+from scenes.models import (
+    LegacyScene,
+    Scene,
+    given_timestamps,
+    is_invalid_key_error,
+)
+
+# The author stays behind: a pulled copy carries no personal data.
+COPIED_FIELDS = (
+    "items",
+    "item_order",
+    "title",
+    "archived",
+    "times_accessed",
+    "is_legacy",
+    "created_date",
+    "modified_date",
+    "content_modified_date",
+)
 
 
-def upsert_scene(scene_dict) -> bool:
+def upsert_scene(source: Scene) -> bool:
     """
-    Upsert one Scene; return False (and skip) if the key is invalid.
+    Upsert a copy of ``source``, dates included; return False (and skip) if
+    the key is invalid.
 
     Non-key validation failures (e.g. invalid items) re-raise so the pull fails
     loudly rather than silently skipping corrupt data as if its key were invalid.
     """
     try:
-        Scene.objects.update_or_create(key=scene_dict["key"], defaults=scene_dict)
-        return True
+        with given_timestamps():
+            Scene.objects.update_or_create(
+                key=source.key,
+                defaults={field: getattr(source, field) for field in COPIED_FIELDS},
+            )
     except ValidationError as e:
         if is_invalid_key_error(e):
             return False
         raise
+    return True
 
 
 class Command(BaseCommand):
@@ -73,17 +96,8 @@ class Command(BaseCommand):
         for external_scene in tqdm(
             scene_iterator, total=total_scenes, desc="Fetching scenes"
         ):
-            scene_dict = {
-                "key": external_scene.key,
-                "items": external_scene.items,
-                "item_order": external_scene.item_order,
-                "title": external_scene.title,
-                "archived": external_scene.archived,
-                "times_accessed": external_scene.times_accessed,
-                "is_legacy": external_scene.is_legacy,
-            }
-            if not upsert_scene(scene_dict):
-                invalid_keys.append(scene_dict["key"])
+            if not upsert_scene(external_scene):
+                invalid_keys.append(external_scene.key)
         return invalid_keys
 
     def fetch_legacy_scenes(self, source_db, chunk_size):
