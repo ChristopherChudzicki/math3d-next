@@ -111,8 +111,22 @@ describe("subscript conversion", () => {
   });
 
   test.each([
+    ["v_{\\theta}", "v_theta"],
+    ["v_{theta}", "v_theta"],
+    ["v_\\theta", "v_theta"],
+    ["v_{\\theta x}", "v_thetax"],
+    ["\\hat{e}_{\\theta}", "e$hat_theta"],
+  ])("a Greek letter joins the name: %s is %s", (latex, name) => {
+    expect(parser.parse(latex).dependencies).toEqual(new Set([name]));
+    expect(
+      parser.parse({ type: "assignment", lhs: latex, rhs: "1" }),
+    ).toHaveProperty("name", name);
+  });
+
+  test.each([
     ["a_12x", { a_1: 2, x: 3 }, 12],
     ["x_{12}y", { x_12: 2, y: 3 }, 6],
+    ["v_\\theta x", { v_theta: 2, x: 3 }, 6],
   ])(
     "a letter or digit after a subscript multiplies: %s",
     (latex, scope, expected) => {

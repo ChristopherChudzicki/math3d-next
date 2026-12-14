@@ -1,7 +1,19 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
-import { findNestedExpression, unwrapDecorativeText } from "./util";
+import {
+  findNestedExpression,
+  isNameCommand,
+  unwrapDecorativeText,
+} from "./util";
 
 const NAME_CHAR = /[a-zA-Z0-9]/;
+
+const COMMAND = /\\([a-zA-Z]+)\s*/g;
+
+/** `\theta` → `theta`, with the spaces that end it: `\theta x` → `thetax`. */
+const unwrapNameCommands = (tex: string): string =>
+  tex.replace(COMMAND, (command, name: string) =>
+    isNameCommand(name) ? name : command,
+  );
 
 /** `tex` with the braces of each `_{…}` in it removed. */
 const removeSubscriptBraces = (tex: string): string => {
@@ -29,20 +41,27 @@ const readSubscript = (
     if (!range) throw new Error("Unexpected null range");
     const group = tex.slice(range.start + 1, range.end - 1);
     return {
-      name: removeSubscriptBraces(unwrapDecorativeText(group)),
+      name: unwrapNameCommands(
+        removeSubscriptBraces(unwrapDecorativeText(group)),
+      ),
       end: range.end,
     };
   }
   if (NAME_CHAR.test(tex[sub + 1] ?? "")) {
     return { name: tex[sub + 1], end: sub + 2 };
   }
+  const command = /^\\([a-zA-Z]+)/.exec(tex.slice(sub + 1));
+  if (command && isNameCommand(command[1])) {
+    return { name: command[1], end: sub + 1 + command[0].length };
+  }
   return null;
 };
 
 /**
- * A subscript is `_` and one letter or digit or one braced group, as in LaTeX.
- * A braced group joins the name, nested subscripts and upright text included:
- * `x_{12foo_{bar}}` → `x_12foo_bar`, `t_{a\operatorname{max}}` → `t_amax`.
+ * A subscript is `_` and one letter, digit, Greek letter or braced group, as in
+ * LaTeX. A braced group joins the name, nested subscripts, upright text and
+ * Greek letters included: `x_{12foo_{bar}}` → `x_12foo_bar`,
+ * `t_{a\operatorname{max}}` → `t_amax`, `v_{\theta}` → `v_theta`.
  * A letter or digit after the subscript is spaced off: `a_12x` is a₁·2·x.
  */
 const subscriptRule: TextParserRule = {
