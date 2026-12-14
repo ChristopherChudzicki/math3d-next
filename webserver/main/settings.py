@@ -190,6 +190,10 @@ SITE_ID = 1
 # Ninja's default page size is 100; match v0's effective default of 20.
 NINJA_PAGINATION_PER_PAGE = 20
 
+# Both scene POSTs accept anonymous bodies, and a legacy scene is re-translated
+# on every GET. 256 KiB is about 2.5x the largest real scene (98 KB).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
+
 MIDDLEWARE = [
     # Must precede CorsMiddleware; see the class docstring.
     "main.middleware.ScopedCorsCredentialsMiddleware",

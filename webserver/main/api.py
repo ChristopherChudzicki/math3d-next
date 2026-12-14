@@ -1,3 +1,4 @@
+from django.core.exceptions import RequestDataTooBig
 from django.http import HttpRequest
 from ninja import NinjaAPI
 from ninja.errors import AuthenticationError
@@ -42,6 +43,15 @@ def on_authentication_error(request: HttpRequest, exc: AuthenticationError):
     # v0 parity: session/cookie auth cannot send a compliant WWW-Authenticate
     # challenge, so we return 403 (not Ninja's default 401), matching DRF.
     return api.create_response(request, {"detail": "Forbidden."}, status=403)
+
+
+@api.exception_handler(RequestDataTooBig)
+def on_request_data_too_big(request: HttpRequest, exc: RequestDataTooBig):
+    # Left to Django, this is a 400 logged at ERROR, so each anonymous oversized
+    # POST would become a Sentry event.
+    return api.create_response(
+        request, {"detail": "Request body too large."}, status=413
+    )
 
 
 from authentication.api import router as auth_router

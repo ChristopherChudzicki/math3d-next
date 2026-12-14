@@ -1,13 +1,17 @@
-import { classifyFailure } from "@math3d/api";
+import { classifyFailure, isApiError } from "@math3d/api";
 
 const DEFAULT_ERROR_COPY = "Something went wrong. Please try again later.";
 const UNREACHABLE_COPY =
   "Couldn’t reach Math3d. Check your connection, or try again in a moment.";
+// Only a scene body grows near the API's request-size cap.
+const TOO_LARGE_COPY = "This scene is too large to save.";
 
 /** What to tell the user when an action fails, for a toast or inline error. */
-const failureMessage = (error: unknown): string =>
-  classifyFailure(error) === "unreachable"
+const failureMessage = (error: unknown): string => {
+  if (isApiError(error, [413])) return TOO_LARGE_COPY;
+  return classifyFailure(error) === "unreachable"
     ? UNREACHABLE_COPY
     : DEFAULT_ERROR_COPY;
+};
 
-export { DEFAULT_ERROR_COPY, UNREACHABLE_COPY, failureMessage };
+export { DEFAULT_ERROR_COPY, UNREACHABLE_COPY, TOO_LARGE_COPY, failureMessage };
