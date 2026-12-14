@@ -3,6 +3,7 @@ import math from "@math3d/custom-mathjs";
 import { latexParser as parser } from "./parsers";
 import { isModOne } from "./outerMod";
 import { wrapsAtOne } from "./evaluate";
+import { RESERVED_FUNCTIONS } from "./reservedNames";
 
 const parse = (latex: string) => math.parse(parser.preprocess(latex));
 
@@ -23,23 +24,17 @@ describe("isModOne", () => {
 });
 
 describe("wrapsAtOne", () => {
-  const evaluate = (rhs: string, params: string[], scope = new Map()) =>
-    parser.parse({ type: "function", params, rhs }).evaluate(scope) as (
+  const evaluate = (rhs: string, params: string[]) =>
+    parser.parse({ type: "function", params, rhs }).evaluate(new Map()) as (
       ...args: number[]
     ) => number;
 
-  test("is true of a function evaluated from mod(g, 1)", () => {
-    expect(wrapsAtOne(evaluate("mod(2 x, 1)", ["x"]))).toBe(true);
+  // wrapsAtOne relies on no parameter hiding the built-in `mod`.
+  test("mod is reserved", () => {
+    expect(RESERVED_FUNCTIONS).toContain("mod");
   });
 
-  test.each([
-    {
-      name: "the scope defines its own mod",
-      params: ["x"],
-      scope: new Map([["mod", (a: number) => a + 10]]),
-    },
-    { name: "a parameter is named mod", params: ["x", "mod"] },
-  ])("is false when $name", ({ params, scope }) => {
-    expect(wrapsAtOne(evaluate("mod(x, 1)", params, scope))).toBe(false);
+  test("is true of a function evaluated from mod(g, 1)", () => {
+    expect(wrapsAtOne(evaluate("mod(2 x, 1)", ["x"]))).toBe(true);
   });
 });

@@ -11,6 +11,7 @@ from django.db import transaction
 from scenes.legacy_scene_utils.default_data import set_defaults
 from scenes.legacy_scene_utils.issue_log import Issue, IssueLog
 from scenes.legacy_scene_utils.non_ascii import convert_items
+from scenes.legacy_scene_utils.reserved_names import Renames, rename_scene
 from scenes.legacy_scene_utils.translate import (
     INITIAL_ITEMS,
     ItemMigrator,
@@ -97,6 +98,7 @@ class TranslatedScene:
     title: str
     creation_date: str | None
     issues: list[Issue]
+    renames: Renames
 
 
 def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
@@ -161,6 +163,8 @@ def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
         if not item_order[folder_id] and folder_id not in item_order["main"]:
             del item_order[folder_id]
 
+    items, renamed = rename_scene(items, migrator.log)
+
     metadata = dehydrated["metadata"]
     creation_date = metadata.get("creationDate")
     return TranslatedScene(
@@ -169,6 +173,7 @@ def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
         title=legacy_title(metadata),
         creation_date=None if creation_date is None else creation_date.replace('"', ""),
         issues=migrator.log.issues(),
+        renames=renamed,
     )
 
 

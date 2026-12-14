@@ -6,7 +6,7 @@ difference silently: a reader sees how many comparisons needed it.
 
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from scenes.legacy_scene_utils import (
@@ -18,6 +18,7 @@ from scenes.legacy_scene_utils import (
     operators,
     parens,
     pdiff,
+    reserved_names,
     scripts,
 )
 
@@ -86,22 +87,45 @@ _MATHQUILL: _Rewrite = ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), []
 _SCRIPTS: _Rewrite = ("script_rewrite", lambda v: (scripts.rewrite(v), []))
 
 
-def name_rewritten(value: Any) -> tuple[Any, list[str]]:
-    """``value`` with the rewrites the translator gives a name."""
-    return _applied(value, [_ASCII, _MATHQUILL, _SCRIPTS])
+def _renamed(renames: reserved_names.Renames, params: Iterable[str]) -> _Rewrite:
+    """The translator's renames of reserved function names in a definition
+    that takes ``params``. They come from the export, so pass 1 checks only
+    that they are applied consistently; pass 2 checks which names get
+    renamed, by evaluating both sides."""
+    within = renames.within(params)
+    return ("reserved_rename", lambda v: (reserved_names.rename(v, within), []))
 
 
-def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]:
+_NO_RENAMES = reserved_names.Renames()
+
+
+def name_rewritten(
+    value: Any, renames: reserved_names.Renames = _NO_RENAMES
+) -> tuple[Any, list[str]]:
+    """``value`` with the rewrites the translator gives a name. ``renames``
+    are the scene's renames of reserved function names."""
+    if not isinstance(value, str):
+        return value, []
+    params = definitions.params_of(non_ascii.convert(value))
+    return _applied(value, [_ASCII, _MATHQUILL, _SCRIPTS, _renamed(renames, params)])
+
+
+def rewritten(
+    value: Any,
+    params: tuple[str, ...] = (),
+    renames: reserved_names.Renames = _NO_RENAMES,
+) -> tuple[Any, list[str]]:
     """``value`` with the translator's rewrites applied in its order, and the
     names of those that changed it. They are the translator's own code, so
     pass 2 checks them, by evaluating both sides. ``params`` are the
-    parameters of the function ``value`` is the body of."""
+    parameters of the function ``value`` is the body of; ``renames`` are the
+    scene's renames of reserved function names."""
     params = tuple(non_ascii.convert(p) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion, then
     # rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff, rewrite_operators, then
     # translate_item's definition removal, bracket fence, paren fence and script
-    # rewrite. The ASCII conversion here is per value, so it skips the
-    # translator's scene-wide collision check.
+    # rewrite, then translate_legacy_scene's renames. The ASCII conversion here
+    # is per value, so it skips the translator's scene-wide collision check.
     return _applied(
         value,
         [
@@ -114,6 +138,7 @@ def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]
             ("bracket_fence", lambda v: (brackets.fence(v), [])),
             ("paren_fence", lambda v: (parens.fence(v), [])),
             _SCRIPTS,
+            _renamed(renames, params),
         ],
     )
 

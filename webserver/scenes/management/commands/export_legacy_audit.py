@@ -10,6 +10,7 @@ calls migrate_scene, which writes.
 The output is production scene data; keep it in db-snapshots/ (gitignored).
 """
 
+import dataclasses
 import json
 
 import tqdm
@@ -33,6 +34,7 @@ def export_line(legacy: LegacyScene) -> dict:
             "item_order": translated.item_order,
             "title": translated.title,
             "creation_date": translated.creation_date,
+            "renames": dataclasses.asdict(translated.renames),
         }
     except Exception as e:  # noqa: BLE001 — every failure is data here
         migrate_error = {"type": type(e).__name__, "message": str(e)}

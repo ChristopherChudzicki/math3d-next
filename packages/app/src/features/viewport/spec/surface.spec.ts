@@ -288,31 +288,4 @@ describe("mapColor", () => {
     const spec = renderGraphicSpec(scene, "s") as SurfaceSpec;
     expect(spec.mapColor).toBeUndefined();
   });
-
-  test("a scene that defines its own mod is not periodic", () => {
-    const scene = new SceneBuilder();
-    const folder = scene.folder();
-    const g = { type: "assignment" as const, lhs: "g(a, b)", rhs: "0.25" };
-    folder.variable({ value: g }, "g");
-    folder.explicitSurface(
-      { color: "rainbow", colorExpr: colorExpr("mod(z, 1)") },
-      "s",
-    );
-    const { store, specs } = trackGraphicSpec<SurfaceSpec>(scene, "s");
-    expect(specs[0].mapColor?.periodic).toBe(true);
-    act(() => {
-      store.dispatch(
-        actions.patchProperty({
-          id: "g",
-          path: "/value",
-          value: { ...g, lhs: "mod(a, b)" },
-        }),
-      );
-    });
-    const spec = specs[specs.length - 1];
-    expect(spec.mapColor?.periodic).toBe(false);
-    expect(colorAt(spec, 0.9, 0.8).slice(0, 3)).toEqual(
-      gradients.rainbow.getRGB(0.25),
-    );
-  });
 });

@@ -36,9 +36,9 @@ class Expectation:
     value: Any
     severity: Severity
     source: str
-    # The parameters of the function a math value is the body of: the
-    # translator keeps their definitions' values even where the text reads
-    # them elsewhere.
+    # The parameters of the function a math value is the body or a parameter
+    # of: the translator keeps their definitions' values even where the text
+    # reads them elsewhere, and renames a reserved one within the function.
     params: tuple[str, ...] = ()
 
 
@@ -305,7 +305,7 @@ class _Out:
         _, params, rhs = parsed
         self.add(f"{path}.type", "function", severity, "constant")
         for i, param in enumerate(params):
-            self.add(f"{path}.params.{i}", param, severity, source)
+            self.add(f"{path}.params.{i}", param, severity, source, tuple(params))
         self.add(f"{path}.rhs", rhs, severity, source, tuple(params))
 
     def expr_domain(self, item: dict, props: tuple[str, ...]) -> None:
@@ -751,7 +751,7 @@ def _range_function(
     else:
         param, rhs = default_param, text
     out.add(f"{path}.type", "function", "render", "constant")
-    out.add(f"{path}.params.0", param, "render", source)
+    out.add(f"{path}.params.0", param, "render", source, (param,))
     out.add(f"{path}.rhs", rhs, "render", source, (param,))
     return param, rhs
 
@@ -800,7 +800,7 @@ def _color_expr(out: _Out, item: dict, explicit: bool) -> None:
 
     out.add("colorExpr.type", "function", "render", "constant")
     for i, param in enumerate(params):
-        out.add(f"colorExpr.params.{i}", param, "render", "colorExpr")
+        out.add(f"colorExpr.params.{i}", param, "render", "colorExpr", tuple(params))
     rhs = _NORMALIZED_COORDINATE.sub(rescaled, body)
     # react's Rainbow is a hue, so its values wrap at 1
     # (react:constants/colors.js:19-34, setHSL); next's Rainbow does not.

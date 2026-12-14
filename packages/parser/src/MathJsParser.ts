@@ -13,6 +13,7 @@ import { getValidatedEvaluate } from "./evaluate";
 import { lowerCases } from "./rules/casesRule";
 import { DecoratedNameError } from "./rules/decoratedNameRule";
 import { ParameterErrors } from "./rules/validateParameters";
+import { RESERVED_FUNCTIONS } from "./reservedNames";
 import {
   IMathJsParser,
   MathJsRule,
@@ -55,6 +56,9 @@ const bodyOf = (definition: Definition): mjs.MathNode =>
 const noDefinition = (lhs: string) =>
   new Error(`Remove "${lhs} =": this field can't define a name.`);
 const INVALID_LHS = "Invalid left-hand side.";
+
+const builtinNameError = (name: string) =>
+  new AssignmentError(`${name} is a built-in function; choose another name.`);
 
 /** Its message replaces `INVALID_LHS` when a left side isn't ASCII. */
 class NonAsciiError extends Error {}
@@ -198,6 +202,18 @@ class MathJsParser implements IMathJsParser {
         [head.name, ...params].some((n) => n.startsWith("$"))
       ) {
         throw new AssignmentError("Variable names may not start with $.");
+      }
+      if (RESERVED_FUNCTIONS.has(head.name)) {
+        throw builtinNameError(head.name);
+      }
+      const paramErrors = Object.fromEntries(
+        params.flatMap((p, i) =>
+          RESERVED_FUNCTIONS.has(p) ? [[i, builtinNameError(p)]] : [],
+        ),
+      );
+      const [paramError] = Object.values(paramErrors);
+      if (paramError) {
+        throw new ParameterErrors(paramError.message, paramErrors);
       }
       // A tree rule can reject a name mathjs accepts: `partial` alone.
       this.build(head);

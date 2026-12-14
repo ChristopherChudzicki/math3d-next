@@ -12,8 +12,10 @@ import pytest
 
 from scenes.legacy_audit import expected
 from scenes.legacy_audit.compare import compare_scene
-from scenes.legacy_scene_utils.migrate_scene import translate_legacy_scene
+from scenes.legacy_scene_utils import reserved_names
 from scenes.legacy_scene_utils.translate import ItemMigrator
+from scenes.management.commands.export_legacy_audit import export_line
+from scenes.models import LegacyScene
 
 FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "react_defaults.json").read_text()
@@ -23,7 +25,7 @@ INITIAL = FIXTURE["initialState"]
 
 DEHYDRATED = {
     "metadata": {"title": "t", "creationDate": '"2020-01-01T00:00:00Z"'},
-    "sortableTree": {"root": ["f"], "f": ["s", "p", "v", "slider"]},
+    "sortableTree": {"root": ["f"], "f": ["s", "p", "v", "slider", "w", "q", "c"]},
     "folders": {"f": {"description": "Mine"}},
     "mathGraphics": {
         "s": {
@@ -40,9 +42,16 @@ DEHYDRATED = {
             "opacity": "u|v",
         },
         "v": {"type": "VECTOR_FIELD", "samples": "[4, 6, 8]"},
+        # Reads a variable named after a built-in, which the translator renames.
+        "q": {"type": "POINT", "coords": "\\left[\\sec,0,0\\right]"},
+        # A parameter named after a built-in, renamed within its function.
+        "c": {"type": "PARAMETRIC_CURVE", "expr": "_f(\\max)=\\left[\\max,0,0\\right]"},
         "axis-x": {"type": "AXIS", "max": "10"},
     },
-    "mathSymbols": {"slider": {"type": "VARIABLE_SLIDER", "name": "a", "value": "2"}},
+    "mathSymbols": {
+        "slider": {"type": "VARIABLE_SLIDER", "name": "a", "value": "2"},
+        "w": {"type": "VARIABLE", "name": "\\sec", "value": "3"},
+    },
     "sliderValues": {"slider": 2},
 }
 
@@ -83,19 +92,7 @@ def _rehydrate(dehydrated: dict) -> dict:
 
 
 def _mismatches() -> set[tuple[str, str]]:
-    translated = translate_legacy_scene(DEHYDRATED)
-    exported = {
-        "key": "k",
-        "times_accessed": 1,
-        "dehydrated": DEHYDRATED,
-        "migrate_error": None,
-        "migrated": {
-            "items": translated.items,
-            "item_order": translated.item_order,
-            "title": translated.title,
-            "creation_date": translated.creation_date,
-        },
-    }
+    exported = export_line(LegacyScene(key="k", dehydrated=DEHYDRATED))
     result = compare_scene(exported, _rehydrate(DEHYDRATED), DEFAULTS, expected)
     return {(c.item_id, c.path) for c in result.comparisons if c.outcome == "mismatch"}
 
@@ -151,3 +148,10 @@ def test_a_skipped_rewrite_is_flagged(monkeypatch, method, flagged):
     assert flagged not in _mismatches()
     monkeypatch.setattr(ItemMigrator, method, lambda self, props: props)
     assert flagged in _mismatches()
+
+
+def test_a_skipped_rename_is_flagged(monkeypatch):
+    renamed = {("w", "value.lhs"), ("q", "coords"), ("c", "expr.params.0")}
+    assert not renamed & _mismatches()
+    monkeypatch.setattr(reserved_names, "rename_items", lambda items, plan: items)
+    assert renamed <= _mismatches()
