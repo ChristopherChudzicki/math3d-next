@@ -50,6 +50,12 @@ def _is_name_char(token: str) -> bool:
     return len(token) == 1 and (token.isalpha() or token in "0123456789")
 
 
+def command(char: str) -> str | None:
+    """The command MathLive writes for ``char``, such as ``\\theta``, if any."""
+    symbol = _SYMBOLS.get(char)
+    return symbol if symbol is not None and _COMMAND.fullmatch(symbol) else None
+
+
 def _spelled(char: str) -> str | None:
     """``char`` as letters inside a name, or None if it has none."""
     if char.isascii():

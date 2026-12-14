@@ -23,6 +23,8 @@ def _decorated(latex: str) -> str:
         ("ê_{r}", "\\hat{e}_{r}"),
         ("êr_i", "\\hat{e}_{r_{i}}"),
         ("êx_{2_1}", "\\hat{e}_{x_{2_{1}}}"),
+        ("êφ", "\\hat{e}_{\\varphi}"),
+        ("êθd", "\\hat{e}_{\\theta d}"),
         ("\\cdotêr", "\\cdot \\hat{e}_{r}"),
         ("0.3êr", "0.3\\hat{e}_{r}"),
     ],
@@ -52,27 +54,37 @@ def test_a_scene_is_renamed_throughout_and_noted():
     translated = translate_legacy_scene(
         _dehydrated(
             symbols={
-                "v": {"type": "VARIABLE", "name": "êr_i", "value": "[1,0,0]"},
-                "w": {"type": "VARIABLE", "name": "w", "value": "2\\cdotêr_i"},
+                "v": {"type": "VARIABLE", "name": "êθ_i", "value": "[1,0,0]"},
+                "w": {"type": "VARIABLE", "name": "w", "value": "2\\cdotêθ_i"},
             }
         )
     )
     items = _items(translated)
-    assert items["v"]["value"]["lhs"] == "\\hat{e}_{r_{i}}"
-    assert items["w"]["value"]["rhs"] == "2\\cdot \\hat{e}_{r_{i}}"
-    assert "scene: Renamed êr_i to e$hat_r_i: ê is not ASCII." in [
+    assert items["v"]["value"]["lhs"] == "\\hat{e}_{\\theta_{i}}"
+    assert items["w"]["value"]["rhs"] == "2\\cdot \\hat{e}_{\\theta_{i}}"
+    assert "scene: Renamed ê\\theta_i to e$hat_theta_i: ê is not ASCII." in [
         issue.message for issue in translated.issues
     ]
 
 
-@pytest.mark.parametrize("other", ["ê_{r}", "\\hat{e}_{r}"])
-def test_a_scene_with_two_names_for_one_decorated_name_keeps_its_e_hat(other):
+@pytest.mark.parametrize(
+    ("name", "other"),
+    [("êr", "ê_{r}"), ("êr", "\\hat{e}_{r}"), ("êθ", "êtheta")],
+)
+def test_a_scene_with_two_names_for_one_decorated_name_keeps_its_e_hat(name, other):
     scene = _dehydrated(
         symbols={
-            "a": {"type": "VARIABLE", "name": "êr", "value": "1"},
+            "a": {"type": "VARIABLE", "name": name, "value": "1"},
             "b": {"type": "VARIABLE", "name": "b", "value": other},
         }
     )
+    with pytest.raises(pydantic.ValidationError, match="ê"):
+        translate_legacy_scene(scene)
+
+
+def test_a_scene_with_a_letter_the_parser_cannot_read_keeps_its_e_hat():
+    # `\\ell` isn't Greek, so the parser rejects it in a subscript.
+    scene = _dehydrated(symbols={"a": {"type": "VARIABLE", "name": "êℓ", "value": "1"}})
     with pytest.raises(pydantic.ValidationError, match="ê"):
         translate_legacy_scene(scene)
 
