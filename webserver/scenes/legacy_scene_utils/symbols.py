@@ -3,9 +3,9 @@ import re
 _SIGNS = {"+": "$plus", "-": "$minus"}
 
 # What a subscript the parser accepts is made of, once its own subscripts are
-# joined. The parser rejects other commands in it (`\cdot`, `\frac`); this
-# reads them as letters, which is harmless because math holding them errors in
-# the app anyway.
+# joined. Every command reads as its letters: the parser rejects operators such
+# as `\cdot`, so math holding them errors in the app whatever this reads.
+# Accents aren't read: `x_{\hat{e}}` is `x_hate` here but `x_e$hat` there.
 _NAME_LIKE = re.compile(r"(?:[A-Za-z0-9_\s~$]|\\[A-Za-z]+|\\[ ,;:!]|[{}])*")
 
 _UNBRACED = re.compile(r"[A-Za-z0-9+-]|\\[A-Za-z]+")

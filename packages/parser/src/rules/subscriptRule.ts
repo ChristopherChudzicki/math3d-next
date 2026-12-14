@@ -30,8 +30,21 @@ const SHOWN: Record<string, string> = {
   lbrack: "[",
   rbrack: "]",
   vert: "|",
+  mid: "|",
   div: "÷",
+  sqrt: "√",
+  neq: "≠",
+  leq: "≤",
+  geq: "≥",
+  land: "∧",
+  partial: "∂",
 };
+
+const sign = (text: string): string | undefined =>
+  Object.hasOwn(SIGNS, text) ? SIGNS[text] : undefined;
+
+const asShown = (latex: string): string =>
+  Object.hasOwn(SHOWN, latex) ? SHOWN[latex] : latex;
 
 const SPACE_COMMANDS = [" ", ",", ";", ":", "!"];
 
@@ -56,7 +69,7 @@ const groupAt = (tex: string, open: number) => {
 const subscriptEnd = (tex: string, sub: number): number => {
   const next = tex[sub + 1] ?? "";
   if (next === "{") return groupAt(tex, sub + 1).end;
-  if (NAME_CHAR.test(next) || next in SIGNS) return sub + 2;
+  if (NAME_CHAR.test(next) || sign(next)) return sub + 2;
   const command = /^\\([a-zA-Z]+)/.exec(tex.slice(sub + 1));
   if (command && isNameCommand(command[1])) {
     return sub + 1 + command[0].length;
@@ -66,52 +79,49 @@ const subscriptEnd = (tex: string, sub: number): number => {
 
 /** The name an unbraced subscript joins as: `+` → `$plus`, `\theta` → `theta`. */
 const tokenName = (token: string): string =>
-  SIGNS[token] ?? token.replace(/^\\/, "");
+  sign(token) ?? token.replace(/^\\/, "");
 
 /** The name a braced subscript's contents join as. */
 const groupName = (group: string): string => {
-  const trimmed = group.trim();
-  if (trimmed in SIGNS) return SIGNS[trimmed];
-  if (trimmed === "" || /^\\placeholder\{[^{}]*\}$/.test(trimmed)) {
-    throw new SubscriptError("Fill in the subscript, or delete it.");
-  }
+  const lone = sign(group.trim());
+  if (lone) return lone;
+  const empty = new SubscriptError("Fill in the subscript, or delete it.");
+  if (/^\s*\\placeholder\{[^{}]*\}\s*$/.test(group)) throw empty;
+  let text = group;
   let name = "";
   let i = 0;
-  while (i < group.length) {
-    const rest = group.slice(i);
-    const char = group[i];
+  while (i < text.length) {
+    const rest = text.slice(i);
+    const char = text[i];
     const command = /^\\([a-zA-Z]+)\s*/.exec(rest);
+    const accent = /^\$[a-zA-Z]+/.exec(rest)?.[0];
     if (/\s|~/.test(char)) {
       i += 1;
     } else if (NAME_CHAR.test(char)) {
       name += char;
       i += 1;
-    } else if (/^\$[a-zA-Z]+/.test(rest)) {
+    } else if (accent) {
       // decoratedNameRule's output: `\hat{e}` is `e$hat` by now.
-      const [accent] = /^\$[a-zA-Z]+/.exec(rest) ?? [""];
       name += accent;
       i += accent.length;
     } else if (char === "_") {
-      const end = subscriptEnd(group, i);
+      const end = subscriptEnd(text, i);
       if (end < 0) throw cantGo("_");
-      if (group.slice(end).trim() !== "") {
+      if (text.slice(end).trim() !== "") {
         throw new SubscriptError(
           "A nested subscript must come last in its subscript.",
         );
       }
-      const nested = group.slice(i + 1, end);
+      const nested = text.slice(i + 1, end);
       name += `_${nested.startsWith("{") ? groupName(nested.slice(1, -1)) : tokenName(nested)}`;
       i = end;
-    } else if (char === "{") {
-      const { content, end } = groupAt(group, i);
-      name += groupName(content);
-      i = end;
-    } else if (char === "\\" && SPACE_COMMANDS.includes(group[i + 1])) {
+    } else if (char === "{" || UPRIGHT_COMMANDS.includes(command?.[1] ?? "")) {
+      // Braces and upright text read as if they weren't there, so the checks
+      // here cover their contents too.
+      const { content, end } = groupAt(text, i + (command?.[0].length ?? 0));
+      text = text.slice(0, i) + content + text.slice(end);
+    } else if (char === "\\" && SPACE_COMMANDS.includes(text[i + 1])) {
       i += 2;
-    } else if (command && UPRIGHT_COMMANDS.includes(command[1])) {
-      const { content, end } = groupAt(group, i + command[0].length);
-      name += groupName(content);
-      i = end;
     } else if (
       command &&
       (isNameCommand(command[1]) || WORD_COMMANDS.includes(command[1]))
@@ -122,16 +132,21 @@ const groupName = (group: string): string => {
       throw new SubscriptError(`A fraction can't go in a subscript. ${LEAVE}`);
     } else if (command?.[1] === "left" || command?.[1] === "right") {
       const [, delimiter = "("] =
-        /^\\(?:left|right)\s*(\\[a-zA-Z]+|.)/.exec(rest) ?? [];
-      throw cantGo(SHOWN[delimiter.replace(/^\\/, "")] ?? delimiter);
+        /^\\(?:left|right)\s*(\\[a-zA-Z]+|\\.|.)/.exec(rest) ?? [];
+      throw cantGo(asShown(delimiter.replace(/^\\/, "")));
     } else if (command) {
-      throw cantGo(SHOWN[command[1]] ?? `\\${command[1]}`);
-    } else if (char in SIGNS) {
-      throw cantGo(SHOWN[char] ?? char, " here");
+      throw cantGo(
+        Object.hasOwn(SHOWN, command[1])
+          ? SHOWN[command[1]]
+          : `\\${command[1]}`,
+      );
+    } else if (sign(char)) {
+      throw cantGo(asShown(char), " here");
     } else {
-      throw cantGo(char === "\\" ? group[i + 1] ?? char : char);
+      throw cantGo(char === "\\" ? text[i + 1] ?? char : char);
     }
   }
+  if (name === "") throw empty;
   return name;
 };
 
