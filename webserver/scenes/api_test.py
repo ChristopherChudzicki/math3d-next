@@ -1,4 +1,7 @@
 import copy
+import datetime
+import json
+import re
 from typing import Any
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
@@ -24,7 +27,7 @@ ME_URL = "/v1/me/scenes/"
 EXAMPLES_URL = "/v1/examples/scenes/"
 LEGACY_URL = "/v1/legacy_scenes/"
 
-LEGACY_DEHYDRATED_FIXTURE = {
+LEGACY_DEHYDRATED_FIXTURE: dict[str, Any] = {
     "folders": {},
     "mathSymbols": {},
     "mathGraphics": {},
@@ -176,6 +179,26 @@ def test_legacy_post_creates_and_returns_201():
     body = response.json()
     assert body["dehydrated"] == {"some": "blob"}
     assert LegacyScene.objects.filter(key=body["key"]).exists()
+
+
+@pytest.mark.django_db
+def test_legacy_post_dates_the_scene_by_the_server_clock():
+    # Whole seconds: the stamp truncates to milliseconds, so it can precede now().
+    before = datetime.datetime.now(datetime.UTC).replace(microsecond=0)
+    response = Client().post(
+        LEGACY_URL,
+        data={"dehydrated": LEGACY_DEHYDRATED_FIXTURE},
+        content_type="application/json",
+    )
+    after = datetime.datetime.now(datetime.UTC)
+
+    stored = LegacyScene.objects.get(key=response.json()["key"]).dehydrated
+    raw_date = stored["metadata"].pop("creationDate")
+    assert re.fullmatch(r'"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z"', raw_date)
+    assert before <= datetime.datetime.fromisoformat(json.loads(raw_date)) <= after
+    expected = copy.deepcopy(LEGACY_DEHYDRATED_FIXTURE)
+    del expected["metadata"]["creationDate"]
+    assert stored == expected
 
 
 @pytest.mark.django_db

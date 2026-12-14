@@ -1,9 +1,12 @@
+import json
 import logging
 import re
+from typing import Any
 
 from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from ninja import Query, Router, Status
 from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
@@ -166,8 +169,19 @@ def delete_scene(request, key: str):
 legacy_router = Router()
 
 
+def _stamp_creation_date(dehydrated: Any) -> None:
+    """Date a posted legacy scene by the server's clock, not the client's:
+    migrate_scene turns creationDate into all three of the Scene's dates."""
+    metadata = dehydrated.get("metadata") if isinstance(dehydrated, dict) else None
+    if isinstance(metadata, dict):
+        # JSON-encoded, as the legacy client stores JSON.stringify(new Date()).
+        now = timezone.now().isoformat(timespec="milliseconds")
+        metadata["creationDate"] = json.dumps(now.replace("+00:00", "Z"))
+
+
 @legacy_router.post("/", response={201: LegacySceneOutSchema}, auth=None)
 def create_legacy(request, payload: LegacySceneInSchema):
+    _stamp_creation_date(payload.dehydrated)
     scene = LegacyScene.objects.create(dehydrated=payload.dehydrated)
     return Status(201, scene)
 
