@@ -196,7 +196,7 @@
         "expr": {
           "type": "function",
           "params": ["u", "v"],
-          "rhs": "\\left[(2+\\cos(v))\\cos(u), (2+\\cos(v))\\sin(u), \\sin(v)\\right]"
+          "rhs": "\\left[\\left(2+\\cos\\left(v\\right)\\right)\\cos\\left(u\\right), \\left(2+\\cos\\left(v\\right)\\right)\\sin\\left(u\\right), \\sin\\left(v\\right)\\right]"
         },
         "domain": {
           "type": "array",
@@ -216,7 +216,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -263,7 +263,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",

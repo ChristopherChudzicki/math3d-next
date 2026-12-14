@@ -196,7 +196,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "\\sqrt(x)"
+          "rhs": "\\sqrt\\left(x\\right)"
         },
         "domain": {
           "type": "array",
@@ -216,7 +216,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -277,7 +277,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "\\log(x+y)"
+          "rhs": "\\log\\left(x+y\\right)"
         },
         "domain": {
           "type": "array",
@@ -297,7 +297,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",

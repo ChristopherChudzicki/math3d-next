@@ -5,11 +5,11 @@ the parser reads the same.
   ``x_{a}_b`` becomes ``x_{a_{b}}``, the form MathLive writes. On edit MathLive
   stores ``x_{a}_b`` as ``x_{ab}``; the parser reads ``x_{a}_b`` and
   ``x_{a_{b}}`` alike, as the name ``x_a_b``.
-- A second exponent joins the first, which keeps its braces: ``e^{-a}^2``
-  becomes ``e^{{-a}^{2}}``; the parser reads both as ``e^((-a)^2)``. Chains join
-  from the right, so ``e^{a}^{b}^{c}`` still reads ``e^(a^(b^c))``. An exponent
-  followed by anything but an operator looser than ``^``, as in ``e^{a}^b!``,
-  is kept as written: joining could bind that to the whole.
+- A second exponent joins the first, and a third nests in the second, each part
+  braced: ``e^{-a}^2`` becomes ``e^{{-a}^{2}}``, which the parser reads as
+  ``e^((-a)^2)``, and ``e^{a}^b^c`` becomes ``e^{{a}^{{b}^{c}}}``. Exponents
+  join only at the end of their group or before one of ``_LOOSER_THAN_POWER``;
+  before anything else, as in ``e^{a}^b!``, joining could bind it to the whole.
 - An exponent that starts with ``.`` is braced: ``x^.5`` becomes ``x^{.5}``.
   MathLive reads an unbraced exponent as one character and stores ``x^{.}5``.
 
@@ -23,8 +23,11 @@ from scenes.legacy_scene_utils.definitions import map_math
 from scenes.legacy_scene_utils.latex_tokens import SPACE, Group, Node, fold, text
 
 _ONE = re.compile(r"[A-Za-z0-9]")
+# Not before "e+" or "e-" without digits: mathjs rejects x^.5e+x, and braces
+# would make it parse.
 _DECIMAL_EXPONENT = re.compile(r"(?<!\\)\^(\.\d++(?:[eE][-+]?\d++)?)(?![eE][-+])")
-# What can follow a joined exponent without binding to its last part.
+# After one of these, a joined exponent reads as before. Not exhaustive: before
+# anything else, the exponents are kept as written.
 _LOOSER_THAN_POWER = frozenset(
     {"+", "-", "*", "/", ",", "=", "<", ">", "&", "\\\\", "\\cdot", "\\times"}
 )
@@ -46,9 +49,8 @@ def _script(nodes: list[Node], i: int, script: str) -> str | None:
 
 
 def _ends_exponent(nodes: list[Node], end: int) -> bool:
-    """Whether a second exponent ending at ``end`` is safe to join: nothing that
-    binds tighter than ``^`` follows it, so joining keeps the parser's
-    right-to-left reading."""
+    """Whether the exponent ending at ``end`` is last in its group or followed by
+    one of ``_LOOSER_THAN_POWER``."""
     rest = [node for node in nodes[end:] if SPACE.sub("", text([node]))]
     return not rest or rest[0] in _LOOSER_THAN_POWER
 
@@ -65,19 +67,14 @@ def _join(nodes: list[Node]) -> str:
         while (second := _script(out, j, script)) is not None:
             seconds.append(second)
             j += 2
-        if not seconds or (
-            script == "^" and (len(seconds) > 1 or not _ends_exponent(out, j))
-        ):
+        if not seconds or (script == "^" and not _ends_exponent(out, j)):
             continue
-        joined = first.text[1:-1]
-        if script == "^":
-            joined = f"{{{joined}}}^{{{seconds[0]}}}"
-        else:
-            nested = seconds[-1]
-            for second in reversed(seconds[:-1]):
-                nested = f"{second}_{{{nested}}}"
-            joined = f"{joined}_{{{nested}}}"
-        out[i + 1 : j] = [Group("{", f"{{{joined}}}")]
+        # An exponent's parts keep their braces: `{-a}^{2}` is not `-a^{2}`.
+        nested = seconds[-1]
+        for part in reversed([first.text[1:-1], *seconds[:-1]]):
+            base = f"{{{part}}}" if script == "^" else part
+            nested = f"{base}{script}{{{nested}}}"
+        out[i + 1 : j] = [Group("{", f"{{{nested}}}")]
     return text(out)
 
 

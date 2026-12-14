@@ -196,7 +196,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "(x^2-y^2)/4"
+          "rhs": "\\left(x^2-y^2\\right)/4"
         },
         "domain": {
           "type": "array",
@@ -216,7 +216,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -243,7 +243,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "\\sin(x)+\\cos(y)"
+          "rhs": "\\sin\\left(x\\right)+\\cos\\left(y\\right)"
         },
         "domain": {
           "type": "array",
@@ -263,7 +263,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "1",
@@ -290,7 +290,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "1-(x^2+y^2)/8"
+          "rhs": "1-\\left(x^2+y^2\\right)/8"
         },
         "domain": {
           "type": "array",
@@ -310,7 +310,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",

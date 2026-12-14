@@ -196,7 +196,7 @@
         "expr": {
           "type": "function",
           "params": ["r", "\\theta"],
-          "rhs": "\\frac{1}{4} \\cdot r^2 \\cdot \\cos(3\\theta)"
+          "rhs": "\\frac{1}{4} \\cdot r^2 \\cdot \\cos\\left(3\\theta\\right)"
         },
         "domain": {
           "type": "array",
@@ -204,7 +204,7 @@
             {
               "type": "function",
               "params": ["\\theta"],
-              "rhs": "\\left[0, 2+\\cos(3\\theta)\\right]"
+              "rhs": "\\left[0, 2+\\cos\\left(3\\theta\\right)\\right]"
             },
             {
               "type": "function",
@@ -216,7 +216,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "r", "\\theta"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -263,7 +263,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -310,7 +310,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",

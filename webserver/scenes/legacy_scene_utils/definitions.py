@@ -144,8 +144,8 @@ def map_math(
 ) -> dict:
     """``properties``, a stored item's, with ``apply(key, latex, params)``
     applied to each math string; ``params`` are those of the function the text
-    is the body of. Plain-text properties are left alone, and so is an
-    ``assignment``'s ``lhs`` unless ``lhs=True``."""
+    is the body of. Plain-text properties are left alone, and so are an
+    ``assignment``'s ``lhs`` and a ``function``'s ``params`` unless ``lhs=True``."""
 
     def walk(key: str, value):
         if isinstance(value, str):
@@ -160,6 +160,8 @@ def map_math(
             value = {**value, "rhs": apply(key, value["rhs"], params)}
             if lhs and "lhs" in value:
                 value["lhs"] = apply(key, value["lhs"], ())
+            if lhs and value.get("params"):
+                value["params"] = [apply(key, p, ()) for p in value["params"]]
             return value
         if kind == "array":
             return {**value, "items": [walk(key, item) for item in value["items"]]}

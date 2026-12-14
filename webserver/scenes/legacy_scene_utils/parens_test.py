@@ -18,9 +18,10 @@ from scenes.legacy_scene_utils.parens import fence, fence_properties
         # The unmatched `(` is kept; the pair inside it is fenced.
         ("((a)", "(\\left(a\\right)"),
         # A stored fence pairs as the parser pairs it.
-        ("\\left(a)", "\\left(a\\right)"),
         ("(a\\left(b)\\right)", "\\left(a\\left(b\\right)\\right)"),
         ("x^\\left(2\\right)", "x^{\\left(2\\right)}"),
+        # Re-pairing would leave the stored `\left(` unfenced, so it is kept.
+        ("\\left(a(b\\right)(c)", "\\left(a(b\\right)\\left(c\\right)"),
     ],
 )
 def test_fences_plain_parentheses(latex, expected):
@@ -38,7 +39,8 @@ def test_fences_plain_parentheses(latex, expected):
         "\\begin{cases}(a\\end{cases})",
         # In text.
         "\\text{f(x)}",
-        # Re-pairing would leave the stored `\\left(` unfenced.
+        "\\textbf{(a)}",
+        # Re-pairing would leave the stored `\left(` unfenced.
         "\\left(a(b\\right)",
         # Unbalanced braces or fences, so no pair is fenced.
         "{(a)",

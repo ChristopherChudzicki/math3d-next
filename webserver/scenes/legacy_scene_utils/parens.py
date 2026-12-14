@@ -24,7 +24,19 @@ from scenes.legacy_scene_utils.definitions import map_math
 from scenes.legacy_scene_utils.latex_tokens import SPACE, TOKEN
 
 _PLAIN = {"\\left(": "(", "\\right)": ")"}
-_TEXT = frozenset({"\\text", "\\textrm", "\\mbox", "\\operatorname"})
+_TEXT = frozenset(
+    {
+        "\\text",
+        "\\textrm",
+        "\\textbf",
+        "\\textit",
+        "\\textsf",
+        "\\texttt",
+        "\\textnormal",
+        "\\mbox",
+        "\\operatorname",
+    }
+)
 # Tokens that end a `cases` or `array` cell, or start or end an environment.
 _CELL_BREAK = frozenset({"&", "\\\\", "\\begin", "\\end"})
 

@@ -196,7 +196,7 @@
         "expr": {
           "type": "function",
           "params": ["u", "v"],
-          "rhs": "\\left[2\\cos(u)\\sin(v), 2\\sin(u)\\sin(v), 2\\cos(v)\\right]"
+          "rhs": "\\left[2\\cos\\left(u\\right)\\sin\\left(v\\right), 2\\sin\\left(u\\right)\\sin\\left(v\\right), 2\\cos\\left(v\\right)\\right]"
         },
         "domain": {
           "type": "array",
@@ -216,7 +216,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -243,7 +243,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "0.5\\sin(2x)+0.3"
+          "rhs": "0.5\\sin\\left(2x\\right)+0.3"
         },
         "domain": {
           "type": "array",
@@ -263,7 +263,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -310,7 +310,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -384,7 +384,7 @@
         "expr": {
           "type": "function",
           "params": ["t"],
-          "rhs": "\\left[0.5\\cos(t), 0.5\\sin(t), t/4\\right]"
+          "rhs": "\\left[0.5\\cos\\left(t\\right), 0.5\\sin\\left(t\\right), t/4\\right]"
         },
         "domain": {
           "type": "array",

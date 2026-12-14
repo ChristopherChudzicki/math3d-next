@@ -99,8 +99,8 @@ def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]
     params = tuple(non_ascii.convert(p) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion, then
     # rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff, rewrite_operators, then
-    # translate_item's removal of definitions, bracket and paren fences, and
-    # script rewrites. The ASCII conversion here is per value, so it skips the
+    # translate_item's definition removal, bracket fence, paren fence and script
+    # rewrite. The ASCII conversion here is per value, so it skips the
     # translator's scene-wide collision check.
     return _applied(
         value,
