@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 
 from scenes.factories import SceneFactory
-from scenes.models import Scene, is_invalid_key_error
+from scenes.models import Scene, given_timestamps, is_invalid_key_error
 
 
 def _valid_scene_kwargs(key):
@@ -72,6 +72,32 @@ def test_created_modified_timestamps():
     scene.save()
 
     assert scene.modified_date > scene.created_date
+
+
+@pytest.mark.django_db
+def test_given_timestamps_keeps_the_dates_set_on_insert_and_update():
+    created = datetime.datetime(2019, 1, 2, tzinfo=datetime.UTC)
+    modified = datetime.datetime(2020, 3, 4, tzinfo=datetime.UTC)
+    with given_timestamps():
+        scene = SceneFactory.create(created_date=created)
+        scene.modified_date = modified
+        scene.save()
+
+    scene.refresh_from_db()
+    assert scene.created_date == created
+    assert scene.modified_date == modified
+
+
+@pytest.mark.django_db
+def test_save_stamps_again_after_given_timestamps_exits_by_raising():
+    given = datetime.datetime(2019, 1, 2, tzinfo=datetime.UTC)
+    with pytest.raises(RuntimeError), given_timestamps():
+        scene = SceneFactory.create(modified_date=given)
+        raise RuntimeError
+
+    scene.save()
+
+    assert scene.modified_date > given
 
 
 @pytest.mark.django_db

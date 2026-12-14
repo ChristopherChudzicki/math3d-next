@@ -16,7 +16,7 @@ from scenes.legacy_scene_utils.translate import (
     ItemMigrator,
     blank_to_empty,
 )
-from scenes.models import LegacyScene, Scene, is_invalid_key_error
+from scenes.models import LegacyScene, Scene, given_timestamps, is_invalid_key_error
 from scenes.schemas.math_items import NON_ASCII_MATH
 
 logger = logging.getLogger(__name__)
@@ -194,32 +194,30 @@ def migrate_scene(legacy_scene: LegacyScene) -> TranslatedScene | None:
         raise KeyError("creationDate")
     with transaction.atomic():
         try:
-            scene, _created = Scene.objects.update_or_create(
-                key=legacy_scene.key,
-                defaults={
-                    "items": translated.items,
-                    "item_order": translated.item_order,
-                    "title": translated.title,
-                    "times_accessed": legacy_scene.times_accessed,
-                    "is_legacy": True,
-                },
-            )
+            with given_timestamps():
+                Scene.objects.update_or_create(
+                    key=legacy_scene.key,
+                    defaults={
+                        "items": translated.items,
+                        "item_order": translated.item_order,
+                        "title": translated.title,
+                        "times_accessed": legacy_scene.times_accessed,
+                        "is_legacy": True,
+                        "created_date": translated.creation_date,
+                        "modified_date": translated.creation_date,
+                        "content_modified_date": translated.creation_date,
+                    },
+                )
         except ValidationError as e:
             if not is_invalid_key_error(e):
-                # Invalid items aren't an invalid key: fail loudly.
+                # Only an invalid key is skipped; anything else (items, a bad
+                # creationDate) fails loudly.
                 raise
             logger.warning(
                 "Skipping migration of legacy scene with invalid key %r",
                 legacy_scene.key,
             )
             return None
-        # TimestampedModel.save() overwrites modified_date on every write (and
-        # created_date on insert), so backdate with a queryset update.
-        Scene.objects.filter(pk=scene.id).update(
-            created_date=translated.creation_date,
-            modified_date=translated.creation_date,
-            content_modified_date=translated.creation_date,
-        )
 
         legacy_scene.migration_note = "\n".join(
             f"{issue.severity.name} {issue.message}" for issue in translated.issues

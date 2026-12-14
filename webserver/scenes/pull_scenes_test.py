@@ -1,3 +1,4 @@
+import datetime
 from unittest import mock
 
 import pytest
@@ -10,32 +11,26 @@ from scenes.models import Scene
 
 
 @pytest.mark.django_db
-def test_upsert_scene_creates_valid():
-    built = SceneFactory.build()
-    d = {
-        "key": "goodkey",
-        "items": built.items,
-        "item_order": built.item_order,
-        "title": built.title,
-        "archived": False,
-        "times_accessed": 0,
-    }
-    assert upsert_scene(d) is True
-    assert Scene.objects.filter(key="goodkey").exists()
+@pytest.mark.parametrize("already_pulled", [False, True])
+def test_upsert_scene_keeps_source_dates(already_pulled):
+    source = SceneFactory.build(
+        created_date=datetime.datetime(2019, 1, 2, tzinfo=datetime.UTC),
+        modified_date=datetime.datetime(2020, 3, 4, tzinfo=datetime.UTC),
+        content_modified_date=datetime.datetime(2020, 5, 6, tzinfo=datetime.UTC),
+    )
+    if already_pulled:
+        SceneFactory.create(key=source.key)
+    assert upsert_scene(source) is True
+    pulled = Scene.objects.get(key=source.key)
+    assert pulled.created_date == source.created_date
+    assert pulled.modified_date == source.modified_date
+    assert pulled.content_modified_date == source.content_modified_date
 
 
 @pytest.mark.django_db
 def test_upsert_scene_skips_invalid_key():
-    built = SceneFactory.build()
-    d = {
-        "key": "a",
-        "items": built.items,
-        "item_order": built.item_order,
-        "title": built.title,
-        "archived": False,
-        "times_accessed": 0,
-    }
-    assert upsert_scene(d) is False
+    source = SceneFactory.build(key="a")
+    assert upsert_scene(source) is False
     assert not Scene.objects.filter(key="a").exists()
 
 
@@ -43,18 +38,10 @@ def test_upsert_scene_skips_invalid_key():
 def test_upsert_scene_raises_on_invalid_items():
     """A valid key with invalid items must fail loudly, not be mistaken for an
     invalid-key skip."""
-    built = SceneFactory.build()
-    d = {
-        "key": "goodkey",
-        "items": [{"unexpected": "shape"}],
-        "item_order": built.item_order,
-        "title": built.title,
-        "archived": False,
-        "times_accessed": 0,
-    }
+    source = SceneFactory.build(items=[{"unexpected": "shape"}])
     with pytest.raises(ValidationError):
-        upsert_scene(d)
-    assert not Scene.objects.filter(key="goodkey").exists()
+        upsert_scene(source)
+    assert not Scene.objects.filter(key=source.key).exists()
 
 
 def test_handle_runs_legacy_pull_then_reports_skips():
