@@ -169,6 +169,17 @@ def test_examples_lists_only_examples_in_position_order():
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("url", [SCENES_URL, LEGACY_URL])
+def test_post_refuses_a_body_over_256_kib_with_413(url):
+    body = json.dumps({"pad": "x" * 256 * 1024})
+    response = Client().post(url, data=body, content_type="application/json")
+    assert response.status_code == 413
+    assert response.json() == {"detail": "Request body too large."}
+    assert not Scene.objects.exists()
+    assert not LegacyScene.objects.exists()
+
+
+@pytest.mark.django_db
 def test_legacy_post_creates_and_returns_201():
     response = Client().post(
         LEGACY_URL,
