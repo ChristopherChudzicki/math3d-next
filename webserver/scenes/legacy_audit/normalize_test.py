@@ -69,3 +69,10 @@ def test_rewritten_converts_non_ascii_first():
 
 def test_rewritten_converts_the_params():
     assert rewritten("θ=θ+1", ("θ",))[0] == "\\theta+1"
+
+
+def test_rewritten_decorates_e_hat_names_after_the_other_rewrites():
+    assert rewritten("êa_{1+2}êb") == (
+        "\\hat{e}_{a_{1}}+2\\hat{e}_{b}",
+        ["accented_name", "mathquill_rewrite", "subscript_rewrite"],
+    )

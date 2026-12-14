@@ -8,6 +8,7 @@ import pydantic
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from scenes.legacy_scene_utils import accented_names
 from scenes.legacy_scene_utils.default_data import set_defaults
 from scenes.legacy_scene_utils.issue_log import Issue, IssueLog
 from scenes.legacy_scene_utils.non_ascii import convert_items
@@ -125,6 +126,19 @@ def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
     # Before the axis scales are read, so `−2` is read as a number.
     old_items = convert_items(old_items)
 
+    marked = accented_names.mark(old_items)
+    if marked is not None:
+        # If the marked scene fails, the original's error names its `ê`.
+        try:
+            return _translate_items(marked, dehydrated, decorate=True)
+        except pydantic.ValidationError, accented_names.Undecorated:
+            pass
+    return _translate_items(old_items, dehydrated, decorate=False)
+
+
+def _translate_items(
+    old_items: dict[str, dict], dehydrated: dict, *, decorate: bool
+) -> TranslatedScene:
     log = IssueLog()
     flatten_zero_axis_scales(old_items)
     axis_scales = get_axis_scales(old_items)
@@ -139,7 +153,7 @@ def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
     for item_id, item in old_items.items():
         items.append(migrator.translate_item(item, item_id).model_dump(mode="json"))
 
-    item_order = dehydrated["sortableTree"]
+    item_order = copy.deepcopy(dehydrated["sortableTree"])
     item_order["main"] = item_order["root"]
     del item_order["root"]
 
@@ -163,6 +177,8 @@ def translate_legacy_scene(dehydrated: dict) -> TranslatedScene:
         if not item_order[folder_id] and folder_id not in item_order["main"]:
             del item_order[folder_id]
 
+    if decorate:
+        items = accented_names.decorate(items, migrator.log)
     items, renamed = rename_scene(items, migrator.log)
 
     metadata = dehydrated["metadata"]

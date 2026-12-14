@@ -1,0 +1,98 @@
+import pydantic
+import pytest
+
+from scenes.legacy_scene_utils.accented_names import (
+    Undecorated,
+    decorate_text,
+    mark,
+    mark_text,
+)
+from scenes.legacy_scene_utils.migrate_scene import translate_legacy_scene
+from scenes.legacy_scene_utils.migrate_scene_test import _dehydrated, _items
+
+
+def _decorated(latex: str) -> str:
+    return decorate_text(mark_text(latex))
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        ("êr", "\\hat{e}_{r}"),
+        ("ê", "\\hat{e}"),
+        ("ê_{r}", "\\hat{e}_{r}"),
+        ("êr_i", "\\hat{e}_{r_{i}}"),
+        ("êx_{2_1}", "\\hat{e}_{x_{2_{1}}}"),
+        ("\\cdotêr", "\\cdot \\hat{e}_{r}"),
+        ("0.3êr", "0.3\\hat{e}_{r}"),
+    ],
+)
+def test_decorates(latex, expected):
+    assert _decorated(latex) == expected
+
+
+@pytest.mark.parametrize(
+    "latex",
+    [
+        # A mark inside a name.
+        "xê",
+        "x2ê",
+        "x_{ê}",
+        "êa_{1ê}",
+        # A second subscript, which would be left outside the name.
+        "êx_1_2",
+    ],
+)
+def test_refuses_a_name_it_cannot_decorate(latex):
+    with pytest.raises(Undecorated):
+        _decorated(latex)
+
+
+def test_a_scene_is_renamed_throughout_and_noted():
+    translated = translate_legacy_scene(
+        _dehydrated(
+            symbols={
+                "v": {"type": "VARIABLE", "name": "êr_i", "value": "[1,0,0]"},
+                "w": {"type": "VARIABLE", "name": "w", "value": "2\\cdotêr_i"},
+            }
+        )
+    )
+    items = _items(translated)
+    assert items["v"]["value"]["lhs"] == "\\hat{e}_{r_{i}}"
+    assert items["w"]["value"]["rhs"] == "2\\cdot \\hat{e}_{r_{i}}"
+    assert "scene: Renamed êr_i to e$hat_r_i: ê is not ASCII." in [
+        issue.message for issue in translated.issues
+    ]
+
+
+@pytest.mark.parametrize("other", ["ê_{r}", "\\hat{e}_{r}"])
+def test_a_scene_with_two_names_for_one_decorated_name_keeps_its_e_hat(other):
+    scene = _dehydrated(
+        symbols={
+            "a": {"type": "VARIABLE", "name": "êr", "value": "1"},
+            "b": {"type": "VARIABLE", "name": "b", "value": other},
+        }
+    )
+    with pytest.raises(pydantic.ValidationError, match="ê"):
+        translate_legacy_scene(scene)
+
+
+def test_a_note_quotes_the_e_hat_not_its_mark():
+    translated = translate_legacy_scene(
+        _dehydrated(
+            symbols={
+                "v": {
+                    "type": "VARIABLE",
+                    "name": "v",
+                    "value": "\\left[êq=1,0,0\\right]",
+                }
+            }
+        )
+    )
+    assert [issue.message for issue in translated.issues] == [
+        "v: Removed a definition in value, kept its value: êq="
+    ]
+
+
+def test_a_scene_already_holding_a_mark_is_not_marked():
+    assert mark({"a": {"type": "VARIABLE", "value": "ê+Ehatmarkq"}}) is None
