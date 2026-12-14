@@ -16,7 +16,9 @@ from scenes.legacy_scene_utils import (
     mathquill,
     non_ascii,
     operators,
+    parens,
     pdiff,
+    scripts,
 )
 
 # LaTeX whitespace: "\ " (explicit space) and plain spaces. math3d-next's
@@ -81,11 +83,12 @@ def _applied(value: Any, rewrites: list[_Rewrite]) -> tuple[Any, list[str]]:
 
 _ASCII: _Rewrite = ("ascii_rewrite", lambda v: (non_ascii.convert(v), []))
 _MATHQUILL: _Rewrite = ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), []))
+_SCRIPTS: _Rewrite = ("script_rewrite", lambda v: (scripts.rewrite(v), []))
 
 
 def name_rewritten(value: Any) -> tuple[Any, list[str]]:
     """``value`` with the rewrites the translator gives a name."""
-    return _applied(value, [_ASCII, _MATHQUILL])
+    return _applied(value, [_ASCII, _MATHQUILL, _SCRIPTS])
 
 
 def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]:
@@ -96,9 +99,9 @@ def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]
     params = tuple(non_ascii.convert(p) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion, then
     # rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff, rewrite_operators, then
-    # translate_item's removal of definitions and bracket fence. The ASCII
-    # conversion here is per value, so it skips the translator's scene-wide
-    # collision check.
+    # translate_item's definition removal, bracket fence, paren fence and script
+    # rewrite. The ASCII conversion here is per value, so it skips the
+    # translator's scene-wide collision check.
     return _applied(
         value,
         [
@@ -109,6 +112,8 @@ def rewritten(value: Any, params: tuple[str, ...] = ()) -> tuple[Any, list[str]]
             ("operator_rewrite", operators.rewrite),
             ("definition_rewrite", lambda v: definitions.rewrite(v, params)),
             ("bracket_fence", lambda v: (brackets.fence(v), [])),
+            ("paren_fence", lambda v: (parens.fence(v), [])),
+            _SCRIPTS,
         ],
     )
 

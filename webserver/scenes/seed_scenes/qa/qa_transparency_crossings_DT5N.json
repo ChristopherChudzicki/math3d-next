@@ -216,7 +216,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -243,7 +243,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "0.1(x+2.5)"
+          "rhs": "0.1\\left(x+2.5\\right)"
         },
         "domain": {
           "type": "array",
@@ -263,7 +263,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -290,7 +290,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "0.1(x-2.5)^2"
+          "rhs": "0.1\\left(x-2.5\\right)^2"
         },
         "domain": {
           "type": "array",
@@ -310,7 +310,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -337,7 +337,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "1+0.15\\cos(x)"
+          "rhs": "1+0.15\\cos\\left(x\\right)"
         },
         "domain": {
           "type": "array",
@@ -357,7 +357,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -384,7 +384,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "1+0.15\\cos(x)"
+          "rhs": "1+0.15\\cos\\left(x\\right)"
         },
         "domain": {
           "type": "array",
@@ -404,7 +404,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -431,7 +431,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "1+0.15\\cos(x)"
+          "rhs": "1+0.15\\cos\\left(x\\right)"
         },
         "domain": {
           "type": "array",
@@ -451,7 +451,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -478,7 +478,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "1+0.15\\cos(x)"
+          "rhs": "1+0.15\\cos\\left(x\\right)"
         },
         "domain": {
           "type": "array",
@@ -498,7 +498,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",

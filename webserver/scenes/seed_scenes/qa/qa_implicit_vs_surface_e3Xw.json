@@ -213,7 +213,7 @@
         "lhs": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "(\\sqrt(x^2+y^2)-2)^2 + z^2"
+          "rhs": "\\left(\\sqrt\\left(x^2+y^2\\right)-2\\right)^2 + z^2"
         },
         "rhs": {
           "type": "function",
@@ -240,7 +240,7 @@
         "expr": {
           "type": "function",
           "params": ["u", "v"],
-          "rhs": "\\left[u, v, \\sin(u)/2\\right]"
+          "rhs": "\\left[u, v, \\sin\\left(u\\right)/2\\right]"
         },
         "domain": {
           "type": "array",
@@ -260,7 +260,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)"
+          "rhs": "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.3",
         "gridWidth": "2",

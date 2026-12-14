@@ -330,7 +330,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\frac{\\left[y, -x, 0\\right]}{\\sqrt(x^2 + y^2)+0.1}"
+          "rhs": "\\frac{\\left[y, -x, 0\\right]}{\\sqrt\\left(x^2 + y^2\\right)+0.1}"
         },
         "samples1": "10",
         "samples2": "10",

@@ -243,7 +243,7 @@
         "expr": {
           "type": "function",
           "params": ["t"],
-          "rhs": "\\left[2\\cos(t), 2\\sin(t), t/2\\right]"
+          "rhs": "\\left[2\\cos\\left(t\\right), 2\\sin\\left(t\\right), t/2\\right]"
         },
         "domain": {
           "type": "array",
@@ -277,7 +277,7 @@
         "expr": {
           "type": "function",
           "params": ["t"],
-          "rhs": "\\left[2\\cos(t), 2\\sin(t), -t/2\\right]"
+          "rhs": "\\left[2\\cos\\left(t\\right), 2\\sin\\left(t\\right), -t/2\\right]"
         },
         "domain": {
           "type": "array",

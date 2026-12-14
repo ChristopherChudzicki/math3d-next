@@ -213,7 +213,7 @@
         "lhs": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "(\\sqrt((x+1.5)^2+y^2)-2)^2 + z^2"
+          "rhs": "\\left(\\sqrt\\left(\\left(x+1.5\\right)^2+y^2\\right)-2\\right)^2 + z^2"
         },
         "rhs": {
           "type": "function",
@@ -257,7 +257,7 @@
         "lhs": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "(\\sqrt((x-1.5)^2+y^2)-2)^2 + z^2"
+          "rhs": "\\left(\\sqrt\\left(\\left(x-1.5\\right)^2+y^2\\right)-2\\right)^2 + z^2"
         },
         "rhs": {
           "type": "function",
@@ -301,7 +301,7 @@
         "lhs": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "x^2+(y-2)^2+z^2"
+          "rhs": "x^2+\\left(y-2\\right)^2+z^2"
         },
         "rhs": {
           "type": "function",

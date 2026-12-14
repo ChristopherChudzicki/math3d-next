@@ -294,7 +294,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -341,7 +341,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -388,7 +388,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -469,7 +469,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -550,7 +550,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -597,7 +597,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -644,7 +644,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -691,7 +691,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -738,7 +738,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod(\\operatorname{rescale}_z\\left(z\\right), 1)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
