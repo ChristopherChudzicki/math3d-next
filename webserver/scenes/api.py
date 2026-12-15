@@ -121,7 +121,9 @@ def get_scene(request, key: str):
         legacy.times_accessed += 1
         legacy.save()
         try:
-            migrate_scene(legacy, settings.LEGACY_TRANSLATION_TIME_LIMIT)
+            migrate_scene(
+                legacy, time_limit_seconds=settings.LEGACY_TRANSLATION_TIME_LIMIT
+            )
         except UntranslatableScene:
             raise Http404 from None
         except TranslationTimeout:

@@ -197,9 +197,10 @@ def _raise_timeout(signum, frame):
 def time_limit(seconds: float | None) -> Iterator[None]:
     """
     Raise ``TranslationTimeout`` in the body after ``seconds`` of wall-clock
-    time, via SIGALRM. Uncapped when ``seconds`` is None, and, with a warning,
-    off the main thread (only it can set signal handlers; runserver serves on
-    other threads) or when another ITIMER_REAL timer is armed.
+    time, via SIGALRM. Uncapped when ``seconds`` is None, and, logging an
+    error (a Sentry event), off the main thread (only it can set signal
+    handlers; runserver serves on other threads) or when another ITIMER_REAL
+    timer is armed.
     """
     if seconds is None:
         yield
@@ -208,7 +209,7 @@ def time_limit(seconds: float | None) -> Iterator[None]:
         threading.current_thread() is not threading.main_thread()
         or signal.getitimer(signal.ITIMER_REAL)[0]
     ):
-        logger.warning("Translating with no time limit: SIGALRM is unavailable")
+        logger.error("Translating with no time limit: SIGALRM is unavailable")
         yield
         return
     previous = signal.signal(signal.SIGALRM, _raise_timeout)
