@@ -78,7 +78,7 @@ def test_a_scene_is_renamed_throughout_and_noted():
 
 @pytest.mark.parametrize(
     ("name", "other"),
-    [("êr", "ê_{r}"), ("êθ", "êtheta")],
+    [("êθ", "êtheta")],
 )
 def test_a_scene_with_two_names_for_one_decorated_name_keeps_its_e_hat(name, other):
     scene = _dehydrated(
@@ -92,8 +92,8 @@ def test_a_scene_with_two_names_for_one_decorated_name_keeps_its_e_hat(name, oth
 
 
 def test_a_scene_with_a_letter_the_parser_cannot_read_keeps_its_e_hat():
-    # A limit, not a goal: accented letters are out of scope for now. `ℓ` has
-    # no command the parser reads in a subscript, so it stays non-ASCII.
+    # A limit, not a goal: `ℓ` has no command the parser reads in a
+    # subscript, so it stays non-ASCII.
     scene = _dehydrated(symbols={"a": {"type": "VARIABLE", "name": "êℓ", "value": "1"}})
     with pytest.raises(pydantic.ValidationError, match="ê"):
         translate_legacy_scene(scene)

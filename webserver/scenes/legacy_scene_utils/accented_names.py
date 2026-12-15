@@ -80,8 +80,8 @@ def mark(items: dict[str, dict]) -> dict[str, dict] | None:
 
 def _in_name(latex: str, start: int) -> bool:
     """Whether the mark at ``start`` is inside a name: a run of letters and
-    digits before it starts with a letter or a subscript's ``_`` or ``_{``. A
-    run of digits is a number."""
+    digits before it holds a letter, or follows a subscript's ``_`` or ``_{``.
+    A run of digits is a number."""
     run = start
     while run > 0 and _NAME_CHAR.match(latex, run - 1):
         run -= 1
