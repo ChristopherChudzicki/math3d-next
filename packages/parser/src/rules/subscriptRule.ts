@@ -56,8 +56,8 @@ const shown = (token: string): string | undefined => {
   return bare.length === 1 ? bare : undefined;
 };
 
-const SPACE_COMMANDS = [" ", ",", ";", ":", "!"];
 const SPACES = /\\[ ,;:!]|[\s~]/g;
+const LEADING_SPACE = new RegExp(`^(?:${SPACES.source})`);
 
 // Function names join as words; `\div` is the ÷ sign, not the function div.
 const WORD_COMMANDS = Object.keys(FUNCTION_ARITY).filter((n) => n !== "div");
@@ -100,8 +100,9 @@ const subscriptName = (token: string): string => {
   const group = token.slice(1, -1);
   const lone = sign(group.trim());
   if (lone) return lone;
-  const empty = new SubscriptError("Fill in the subscript, or delete it.");
-  if (/^\s*\\placeholder\{[^{}]*\}\s*$/.test(group)) throw empty;
+  const empty = () =>
+    new SubscriptError("Fill in the subscript, or delete it.");
+  if (/^\s*\\placeholder\{[^{}]*\}\s*$/.test(group)) throw empty();
   let text = group;
   let name = "";
   let i = 0;
@@ -110,8 +111,9 @@ const subscriptName = (token: string): string => {
     const char = text[i];
     const command = /^\\([a-zA-Z]+)\s*/.exec(rest);
     const accent = /^\$[a-zA-Z]+/.exec(rest)?.[0];
-    if (/\s|~/.test(char)) {
-      i += 1;
+    const space = LEADING_SPACE.exec(rest)?.[0];
+    if (space) {
+      i += space.length;
     } else if (NAME_CHAR.test(char)) {
       name += char;
       i += 1;
@@ -137,8 +139,6 @@ const subscriptName = (token: string): string => {
       // here cover their contents too.
       const { content, end } = groupAt(text, i + (command?.[0].length ?? 0));
       text = text.slice(0, i) + content + text.slice(end);
-    } else if (char === "\\" && SPACE_COMMANDS.includes(text[i + 1])) {
-      i += 2;
     } else if (
       command &&
       (isNameCommand(command[1]) || WORD_COMMANDS.includes(command[1]))
@@ -159,7 +159,7 @@ const subscriptName = (token: string): string => {
       throw cantGo(char === "\\" ? text.slice(i, i + 2) : char);
     }
   }
-  if (name === "") throw empty;
+  if (name === "") throw empty();
   return name;
 };
 
