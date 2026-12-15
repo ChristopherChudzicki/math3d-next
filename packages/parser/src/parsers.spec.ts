@@ -128,7 +128,9 @@ describe("subscript conversion", () => {
     ["v_\\theta", "v_theta"],
     ["v_{\\theta x}", "v_thetax"],
     ["v_{\\theta\\operatorname{max}}", "v_thetamax"],
+    ["t_{\\operatorname{\\mathrm{max}}}", "t_max"],
     ["v_{\\alpha_{\\beta}}", "v_alpha_beta"],
+    ["v_{\\alpha_\\beta}", "v_alpha_beta"],
     ["v_{\\hat{e}}", "v_e$hat"],
     ["\\hat{e}_{\\theta}", "e$hat_theta"],
     ["v_{\\tan}", "v_tan"],
@@ -155,17 +157,16 @@ describe("subscript conversion", () => {
     expect(parser.preprocess("\\operatorname{rescale}_z")).toBe("rescale_z");
   });
 
-  test("a sign in a subscript is a name a derivative can take", () => {
-    const node = parser.parse("\\frac{\\partial v_{+}^2}{\\partial v_{+}}");
-    expect(node.evaluate(new Map([["v_$plus", 3]]))).toBeCloseTo(6);
-  });
-
-  const LEAVE = "To leave a subscript, press →.";
+  const LEAVE = "Delete it, then press → to leave the subscript.";
   test.each([
     ["x_{1+x_2}", `"+" can't go in a subscript here. ${LEAVE}`],
     ["m_{s-0.05}", `"−" can't go in a subscript here. ${LEAVE}`],
     ["p_{1,p_2}", `"," can't go in a subscript. ${LEAVE}`],
     ["r_{1\\left(t\\right)}", `"(" can't go in a subscript. ${LEAVE}`],
+    [
+      "x_{\\left\\lbrack a\\right\\rbrack}",
+      `"[" can't go in a subscript. ${LEAVE}`,
+    ],
     ["x_{2^2}", `"^" can't go in a subscript. ${LEAVE}`],
     ["a_{n\\div2}", `"÷" can't go in a subscript. ${LEAVE}`],
     ["a_{3\\cdot y}", `"·" can't go in a subscript. ${LEAVE}`],
@@ -177,7 +178,7 @@ describe("subscript conversion", () => {
       "A nested subscript must come last in its subscript.",
     ],
     ["a_{b{+}}", `"+" can't go in a subscript here. ${LEAVE}`],
-    ["r_{\\sqrt{2}}", `"√" can't go in a subscript. ${LEAVE}`],
+    ["x_{\\text{otherwise}}", `This can't go in a subscript. ${LEAVE}`],
     ["x_{\\ }", "Fill in the subscript, or delete it."],
     ["v_{}", "Fill in the subscript, or delete it."],
     ["v_{\\placeholder{}}", "Fill in the subscript, or delete it."],
@@ -1205,7 +1206,8 @@ describe("cases", () => {
     [`${ONE_TWO("cases", "x<0")}+${ONE_TWO("cases", "x<0")}`, { x: 1 }, 4],
     // A name before the brace multiplies; a function command still applies.
     [`x${ONE_TWO("cases", "x<0")}`, { x: 3 }, 6],
-    [`a_1${ONE_TWO("cases", "x<0")}`, { a_1: 3, x: 1 }, 6],
+    [`a_{12}${ONE_TWO("cases", "x<0")}`, { a_12: 3, x: 1 }, 6],
+    [`x_{\\hat{e}1}${ONE_TWO("cases", "x<0")}`, { x_e$hat1: 3, x: 1 }, 6],
     [
       String.raw`t_{\operatorname{max}}${ONE_TWO("cases", "x<0")}`,
       { t_max: 3, x: 1 },

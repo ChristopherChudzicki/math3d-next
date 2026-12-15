@@ -1,11 +1,15 @@
 import { ParserRuleType, TextParserRule } from "../interfaces";
 import { FUNCTION_ARITY } from "./functionNames";
-import { findNestedExpression, isNameCommand } from "./util";
+import {
+  DECORATIVE_COMMANDS,
+  findNestedExpression,
+  isNameCommand,
+} from "./util";
 
 /** LaTeX in a subscript that this rule rejects, with a message for the user. */
 class SubscriptError extends Error {}
 
-const LEAVE = "To leave a subscript, press →.";
+const LEAVE = "Delete it, then press → to leave the subscript.";
 
 const NAME_CHAR = /[a-zA-Z0-9]/;
 
@@ -38,27 +42,36 @@ const SHOWN: Record<string, string> = {
   geq: "≥",
   land: "∧",
   partial: "∂",
+  lvert: "|",
+  rvert: "|",
 };
 
 const sign = (text: string): string | undefined =>
   Object.hasOwn(SIGNS, text) ? SIGNS[text] : undefined;
 
-const asShown = (latex: string): string =>
-  Object.hasOwn(SHOWN, latex) ? SHOWN[latex] : latex;
+/** How a user sees `token` (`+`, `\cdot`, `\{`); none for a word like `\text`. */
+const shown = (token: string): string | undefined => {
+  const bare = token.replace(/^\\/, "");
+  if (Object.hasOwn(SHOWN, bare)) return SHOWN[bare];
+  return bare.length === 1 ? bare : undefined;
+};
 
 const SPACE_COMMANDS = [" ", ",", ";", ":", "!"];
 
 // Function names join as words; `\div` is the ÷ sign, not the function div.
 const WORD_COMMANDS = Object.keys(FUNCTION_ARITY).filter((n) => n !== "div");
-const UPRIGHT_COMMANDS = ["operatorname", "mathrm"];
 
-const cantGo = (shown: string, here = "") =>
-  new SubscriptError(`"${shown}" can't go in a subscript${here}. ${LEAVE}`);
+/** `token` (`+`, `\cdot`, `\text`) can't go in a subscript. */
+const cantGo = (token: string, here = "") => {
+  const symbol = shown(token);
+  const what = symbol ? `"${symbol}"` : "This";
+  return new SubscriptError(`${what} can't go in a subscript${here}. ${LEAVE}`);
+};
 
 /** The braced group at `open`, or throws. */
 const groupAt = (tex: string, open: number) => {
   const range = findNestedExpression(tex, "{", "}", open);
-  if (!range) throw new Error("Unexpected null range");
+  if (!range) throw cantGo("");
   return { content: tex.slice(range.start + 1, range.end - 1), end: range.end };
 };
 
@@ -77,12 +90,13 @@ const subscriptEnd = (tex: string, sub: number): number => {
   return -1;
 };
 
-/** The name an unbraced subscript joins as: `+` → `$plus`, `\theta` → `theta`. */
-const tokenName = (token: string): string =>
-  sign(token) ?? token.replace(/^\\/, "");
-
-/** The name a braced subscript's contents join as. */
-const groupName = (group: string): string => {
+/**
+ * The name a subscript joins as, from its braced group or its one token:
+ * `+` → `$plus`, `\theta` → `theta`, `{\alpha_{\beta}}` → `alpha_beta`.
+ */
+const subscriptName = (token: string): string => {
+  if (!token.startsWith("{")) return sign(token) ?? token.replace(/^\\/, "");
+  const group = token.slice(1, -1);
   const lone = sign(group.trim());
   if (lone) return lone;
   const empty = new SubscriptError("Fill in the subscript, or delete it.");
@@ -112,10 +126,12 @@ const groupName = (group: string): string => {
           "A nested subscript must come last in its subscript.",
         );
       }
-      const nested = text.slice(i + 1, end);
-      name += `_${nested.startsWith("{") ? groupName(nested.slice(1, -1)) : tokenName(nested)}`;
+      name += `_${subscriptName(text.slice(i + 1, end))}`;
       i = end;
-    } else if (char === "{" || UPRIGHT_COMMANDS.includes(command?.[1] ?? "")) {
+    } else if (
+      char === "{" ||
+      DECORATIVE_COMMANDS.includes(command?.[1] ?? "")
+    ) {
       // Braces and upright text read as if they weren't there, so the checks
       // here cover their contents too.
       const { content, end } = groupAt(text, i + (command?.[0].length ?? 0));
@@ -133,17 +149,13 @@ const groupName = (group: string): string => {
     } else if (command?.[1] === "left" || command?.[1] === "right") {
       const [, delimiter = "("] =
         /^\\(?:left|right)\s*(\\[a-zA-Z]+|\\.|.)/.exec(rest) ?? [];
-      throw cantGo(asShown(delimiter.replace(/^\\/, "")));
+      throw cantGo(delimiter);
     } else if (command) {
-      throw cantGo(
-        Object.hasOwn(SHOWN, command[1])
-          ? SHOWN[command[1]]
-          : `\\${command[1]}`,
-      );
+      throw cantGo(command[0].trim());
     } else if (sign(char)) {
-      throw cantGo(asShown(char), " here");
+      throw cantGo(char, " here");
     } else {
-      throw cantGo(char === "\\" ? text[i + 1] ?? char : char);
+      throw cantGo(char === "\\" ? text.slice(i, i + 2) : char);
     }
   }
   if (name === "") throw empty;
@@ -160,11 +172,7 @@ const readSubscript = (
 ): { name: string; end: number } | null => {
   const end = subscriptEnd(tex, sub);
   if (end < 0) return null;
-  const token = tex.slice(sub + 1, end);
-  if (token.startsWith("{")) {
-    return { name: groupName(token.slice(1, -1)), end };
-  }
-  return { name: tokenName(token), end };
+  return { name: subscriptName(tex.slice(sub + 1, end)), end };
 };
 
 /**

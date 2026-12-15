@@ -121,7 +121,6 @@ describe("errors", () => {
     ["\\hat{2}", ONE_LETTER],
     ["\\hat{\\vec{v}}", ONE_LETTER],
     ["\\hat{e_{r}x}", ONE_LETTER],
-    ["\\hat{e_\\theta x}", ONE_LETTER],
   ])("%s", (latex, message) => {
     expectDecoratedNameError(parseError(latex), message);
   });

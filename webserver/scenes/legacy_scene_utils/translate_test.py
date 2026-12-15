@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 
 from scenes.legacy_scene_utils.issue_log import Severity
-from scenes.legacy_scene_utils.symbols import depends_on
+from scenes.legacy_scene_utils.symbols import depends_on, symbol_text
 from scenes.legacy_scene_utils.translate import (
     MAX_SAMPLES,
     ItemMigrator,
@@ -858,10 +858,28 @@ def test_a_definition_in_a_value_is_removed_with_a_warning():
         ("v_{\\theta}+1", "v_\\theta", True),
         ("v_{+}+1", "v_{+}", True),
         ("v_{plus}", "v_{+}", False),
+        # A subscript the parser rejects still names what it holds.
+        ("s_{2\\left(\\theta,\\phi\\right)}", "\\phi", True),
     ],
 )
 def test_depends_on(rhs, param, expected):
     assert depends_on(rhs, param) is expected
+
+
+@pytest.mark.parametrize(
+    ("latex", "name"),
+    [
+        ("v_{\\theta x}", "v_thetax"),
+        ("v_{\\alpha_{\\beta}}", "v_alpha_beta"),
+        ("t_{\\operatorname{max}}", "t_max"),
+        ("c_{\\cos t}", "c_cost"),
+        ("v_{+}", "v_$plus"),
+        ("v_+", "v_$plus"),
+        ("v_{-}", "v_$minus"),
+    ],
+)
+def test_symbol_text_joins_a_subscript_as_the_parser_does(latex, name):
+    assert symbol_text(latex) == name
 
 
 @pytest.mark.parametrize("samples", ["10", "", "\\left[[1,2\\right]"])

@@ -7,6 +7,6 @@ tags:
   - misc
 ---
 
-- \(x\), \(x_1\), \(v_{\theta}\) and \(v_+\) are four different names.
-- Type `_` to start a subscript. If what you type next shrinks into it, press → first: `x_1`, →, `+x_2` gives \(x_1+x_2\).
-- A subscript holds letters, digits and Greek letters, or a lone + or −. Operators and parentheses can't go in one.
+- \(v\), \(v_1\), \(v_{\theta}\) and \(v_+\) are four different names.
+- Type `_` to start a subscript and → to leave it: `x_1`, →, `+x_2` gives \(x_1+x_2\).
+- A subscript holds letters, digits and Greek letters, or a lone + or −. Operators, commas and parentheses can't go in one: write \(a_{ij}\), not \(a_{i,j}\).
