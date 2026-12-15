@@ -2,7 +2,7 @@ import "./mathlive";
 
 import { convertLatexToMarkup, convertLatexToSpeakableText } from "mathlive";
 import React from "react";
-import { ACCENTS, isNameCommand } from "@math3d/parser";
+import { isLabel } from "@math3d/parser";
 import * as u from "@/util/styles/utils.module.css";
 
 const LATEX_SPAN = /\\\((.*?)\\\)/gs;
@@ -14,23 +14,11 @@ const spoken = (latex: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-const COMMAND = /\\([a-zA-Z]+|.)/gs;
-
 /**
- * Whether `latex` uses only the commands a name's label does. A shared
- * scene's stored LaTeX can reach a message, and some of MathLive's commands
- * write HTML attributes.
+ * MathLive's markup of `latex`; none if it isn't a label or MathLive rejects
+ * it. A shared scene's stored LaTeX can reach a message, and some of
+ * MathLive's commands write HTML attributes.
  */
-const isLabel = (latex: string): boolean =>
-  [...latex.matchAll(COMMAND)].every(
-    ([, command]) =>
-      command === "$" ||
-      command === "operatorname" ||
-      ACCENTS.includes(command) ||
-      isNameCommand(command),
-  );
-
-/** MathLive's markup of `latex`; none if it isn't a label or MathLive rejects it. */
 const markup = (latex: string): string | undefined => {
   if (!isLabel(latex)) return undefined;
   try {

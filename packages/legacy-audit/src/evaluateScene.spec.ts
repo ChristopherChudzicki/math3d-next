@@ -98,6 +98,20 @@ describe("evaluateScene", () => {
     ]);
   });
 
+  it("writes a name in a message as the parser spells it", () => {
+    const r = evaluateScene({
+      items: [
+        make(MathItemType.VariableSlider, "s", {
+          range: { type: "array", items: ["-5", "v_{\\theta}"] },
+        }),
+      ],
+    });
+    expect(r.s.range.elements).toEqual([
+      { status: "ok" },
+      { status: "eval", message: "Undefined symbol v_theta" },
+    ]);
+  });
+
   it("reports a surface domain's functions without their order", () => {
     const { domain } = result().e;
     expect(domain.status).toBe("ok");

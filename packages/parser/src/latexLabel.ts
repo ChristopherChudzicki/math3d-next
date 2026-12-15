@@ -88,7 +88,16 @@ const labelled = (node: mjs.MathNode): string =>
     },
   });
 
-/** `text` with its `\(…\)` delimiters removed, for a surface that can't typeset. */
-const plainText = (text: string): string => text.replace(/\\[()]/g, "");
+const COMMAND = /\\([a-zA-Z]+|.)/gs;
 
-export { displayCall, displayName, labelled, latexLabel, latexSpan, plainText };
+/** Whether `latex` uses only commands `latexLabel` writes. */
+const isLabel = (latex: string): boolean =>
+  [...latex.matchAll(COMMAND)].every(
+    ([, command]) =>
+      command === "$" ||
+      command === "operatorname" ||
+      ACCENTS.includes(command) ||
+      GREEK.includes(command),
+  );
+
+export { displayCall, displayName, isLabel, labelled, latexLabel, latexSpan };
