@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from scenes.legacy_scene_utils.symbols import MAX_DEPTH, is_subscript_name
+from scenes.legacy_scene_utils.symbols import MAX_DEPTH, is_subscript_name, symbol_text
 
 _HERE = Path(__file__).parent
 _SPEC = (
@@ -73,3 +73,8 @@ def test_the_subscript_names_are_the_parsers():
 )
 def test_is_subscript_name(group, expected):
     assert is_subscript_name(group) == expected
+
+
+def test_symbol_text_keeps_the_rest_after_an_unclosed_subscript():
+    # Reading on would scan to the end again at each later `_{`.
+    assert symbol_text("x_{1}+y_{x_{2}") == "x_1+y_{x_{2}"

@@ -8,16 +8,19 @@ _SIGNS = {"+": "$plus", "-": "$minus"}
 
 _UNBRACED = re.compile(r"[A-Za-z0-9+-]|\\[A-Za-z]+")
 
-# The commands the parser reads as names in a subscript: Greek letters and
-# function names. `subscript_names.json` copies them from the parser;
+# The commands the parser reads as names in a subscript: its `NAME_COMMANDS`,
+# the Greek letters, and function names, less those decoratedNameRule rejects
+# anywhere (`\sum`). `subscript_names.json` copies them from the parser;
 # symbols_test.py checks the copy.
 _COMMANDS = json.loads((Path(__file__).parent / "subscript_names.json").read_text())
-GREEK = frozenset(_COMMANDS["greek"])
-# The parser rejects `\sum` anywhere, as unsupported.
-_NAME_COMMANDS = GREEK | frozenset(_COMMANDS["functions"]) - {"sum"}
+GREEK = frozenset(_COMMANDS["nameCommands"])
+_NAME_COMMANDS = (GREEK | frozenset(_COMMANDS["functions"])) - frozenset(
+    _COMMANDS["unsupported"]
+)
 # Upright text and braces read as if they weren't there.
 _OPENS = re.compile(r"\\(?:operatorname|mathrm)\s*\{|\{")
-# An accent over one letter, as the parser's decoratedNameRule reads it.
+# An accent over one braced letter; the parser also takes one with a subscript
+# under it, or an unbraced letter.
 _ACCENTED = re.compile(
     rf"\\(?:hat|vec|bar|tilde)\s*\{{\s*"
     rf"(?:[A-Za-z]|\\(?:{'|'.join(sorted(GREEK))}|imath|jmath)(?![A-Za-z]))\s*\}}"
@@ -112,7 +115,9 @@ def _join_subscripts(latex: str) -> str:
         end = None
         if latex[sub + 1 : sub + 2] == "{":
             end = group_end(latex, sub + 1)
-            name = _name(latex[sub + 2 : end - 1]) if end else ""
+            if end is None:
+                return out + latex[sub:]
+            name = _name(latex[sub + 2 : end - 1])
         elif token := _UNBRACED.match(latex, sub + 1):
             end = token.end()
             name = _SIGNS.get(token[0], token[0].lstrip("\\"))

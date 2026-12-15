@@ -28,7 +28,7 @@ _ALNUM = re.compile(r"[A-Za-z0-9]+")
 _SPACED = re.compile(r"(?<![\\A-Za-z0-9])[A-Za-z0-9]+(?:\\ |[\s~])+(?![\s~}]|\\ |$)")
 # What may follow a `}` that React took as a subscript's end: a fence's right
 # side, or space, reads the same either way.
-_HARMLESS_AFTER = re.compile(r"(?:\\right(?:\\[A-Za-z]+|\\.|[^\\])|\\ |[\s~])*")
+_HARMLESS_AFTER = re.compile(r"(?:\\right(?:\\[A-Za-z]+|\\[^A-Za-z]|[^\\])|\\ |[\s~])*")
 _ONE = re.compile(r"[A-Za-z0-9]")
 
 

@@ -21,6 +21,7 @@ from typing import TypeGuard
 
 from scenes.legacy_scene_utils.definitions import map_math
 from scenes.legacy_scene_utils.latex_tokens import SPACE, Group, Node, fold, text
+from scenes.legacy_scene_utils.symbols import too_deep
 
 _ONE = re.compile(r"[A-Za-z0-9]")
 # Not before "e+" or "e-" without digits: mathjs rejects x^.5e+x, and braces
@@ -58,8 +59,9 @@ def _ends_exponent(nodes: list[Node], end: int) -> bool:
 def _subscripted(name: str, subscript: str) -> str:
     """``name`` with ``subscript`` nested in its last subscript, which the
     parser requires: ``a`` → ``a_{s}``, ``a_{b}`` and ``a_b`` → ``a_{b_{s}}``,
-    ``a_\\theta`` → ``a_{\\theta_{s}}``."""
-    if name.endswith("}"):
+    ``a_\\theta`` → ``a_{\\theta_{s}}``. Too deep a name
+    (``symbols.too_deep``) takes it after its last subscript instead."""
+    if name.endswith("}") and not too_deep(name):
         start = len(name) - 1
         depth = 0
         while start >= 0:

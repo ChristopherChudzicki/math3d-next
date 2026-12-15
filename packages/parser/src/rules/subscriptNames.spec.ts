@@ -1,14 +1,16 @@
 import { expect, it } from "vitest";
+import { UNSUPPORTED } from "./decoratedNameRule";
 import { WORD_COMMANDS } from "./subscriptRule";
-import { GREEK_LETTERS } from "./util";
+import { NAME_COMMANDS } from "./util";
 
 // After changing these lists, rewrite
 // `webserver/scenes/legacy_scene_utils/subscript_names.json` (the command is in
 // `symbols_test.py`).
-it("reads these commands as names in a subscript", () => {
+it("reads these commands as names in a subscript, unless unsupported", () => {
   expect({
-    greek: GREEK_LETTERS.split("|").sort(),
+    nameCommands: NAME_COMMANDS.split("|").sort(),
     functions: [...WORD_COMMANDS].sort(),
+    unsupported: UNSUPPORTED.flatMap(({ commands }) => commands).sort(),
   }).toMatchInlineSnapshot(`
     {
       "functions": [
@@ -60,7 +62,7 @@ it("reads these commands as names in a subscript", () => {
         "unitN",
         "unitT",
       ],
-      "greek": [
+      "nameCommands": [
         "Delta",
         "Gamma",
         "Lambda",
@@ -114,6 +116,31 @@ it("reads these commands as names in a subscript", () => {
         "vartheta",
         "xi",
         "zeta",
+      ],
+      "unsupported": [
+        "acute",
+        "bf",
+        "bm",
+        "bold",
+        "boldsymbol",
+        "breve",
+        "check",
+        "ddot",
+        "dot",
+        "grave",
+        "iiint",
+        "iint",
+        "int",
+        "mathbb",
+        "mathbf",
+        "oint",
+        "overline",
+        "overrightarrow",
+        "prod",
+        "sum",
+        "textbf",
+        "widehat",
+        "widetilde",
       ],
     }
   `);

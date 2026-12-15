@@ -166,6 +166,7 @@ const endsInName = (text: string, end = text.length): boolean =>
 export {
   DECORATIVE_COMMANDS,
   GREEK_LETTERS,
+  NAME_COMMANDS,
   endsInName,
   isNameCommand,
   findNestedExpression,

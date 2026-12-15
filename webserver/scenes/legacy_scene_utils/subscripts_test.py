@@ -61,11 +61,16 @@ def test_keeps_a_subscript(latex):
     assert rewrite(latex) == latex
 
 
+def test_reads_a_run_of_fence_sides_in_linear_time():
+    latex = "x_{a{b}" + "\\right\\a" * 300 + "+}"
+    assert rewrite(latex) == latex
+
+
 def _nested(depth: int) -> str:
     return "x_{" + "a_{" * depth + "b+1" + "}" * (depth + 1)
 
 
 def test_keeps_a_subscript_nested_past_the_depth_cap():
     # A limit, not a goal: React read this one as it read the shallower one.
-    assert rewrite(_nested(MAX_DEPTH)) != _nested(MAX_DEPTH)
+    assert rewrite(_nested(MAX_DEPTH)) == "x" + "_{a}" * MAX_DEPTH + "_{b}+1"
     assert rewrite(_nested(MAX_DEPTH + 1)) == _nested(MAX_DEPTH + 1)

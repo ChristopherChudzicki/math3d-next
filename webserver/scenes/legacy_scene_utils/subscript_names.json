@@ -48,7 +48,7 @@
     "unitN",
     "unitT"
   ],
-  "greek": [
+  "nameCommands": [
     "Delta",
     "Gamma",
     "Lambda",
@@ -102,5 +102,30 @@
     "vartheta",
     "xi",
     "zeta"
+  ],
+  "unsupported": [
+    "acute",
+    "bf",
+    "bm",
+    "bold",
+    "boldsymbol",
+    "breve",
+    "check",
+    "ddot",
+    "dot",
+    "grave",
+    "iiint",
+    "iint",
+    "int",
+    "mathbb",
+    "mathbf",
+    "oint",
+    "overline",
+    "overrightarrow",
+    "prod",
+    "sum",
+    "textbf",
+    "widehat",
+    "widetilde"
   ]
 }
