@@ -8,6 +8,10 @@ from scenes.legacy_scene_utils.scripts import rewrite, rewrite_properties
     [
         ("x_{a}_b", "x_{a_{b}}"),
         ("x_{a}_b_c", "x_{a_{b_{c}}}"),
+        # The parser reads a nested subscript only last.
+        ("x_{a_{c}}_b", "x_{a_{c_{b}}}"),
+        ("x_{a_c}_b", "x_{a_{c_{b}}}"),
+        ("x_{a_\\theta}_b", "x_{a_{\\theta_{b}}}"),
         # The first exponent stays braced: the parser reads `e^((-a)^2)`.
         ("e^{-a}^2", "e^{{-a}^{2}}"),
         ("e^{a}^{b}+1", "e^{{a}^{b}}+1"),

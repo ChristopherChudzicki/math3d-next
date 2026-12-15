@@ -16,6 +16,7 @@ from scenes.legacy_scene_utils import (
     parens,
     pdiff,
     scripts,
+    subscripts,
 )
 from scenes.legacy_scene_utils.color_expr import SurfaceKind, translate_color_expr
 from scenes.legacy_scene_utils.issue_log import IssueLog
@@ -227,7 +228,7 @@ class ItemMigrator:
 
     def rewrite_mathquill(self, props: dict) -> dict:
         return {
-            key: mathquill.rewrite(value)
+            key: subscripts.rewrite(mathquill.rewrite(value))
             if isinstance(value, str) and key not in self.PLAIN_TEXT
             else value
             for key, value in props.items()

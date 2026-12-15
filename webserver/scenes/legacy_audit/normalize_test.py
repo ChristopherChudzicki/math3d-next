@@ -45,6 +45,13 @@ def test_rewritten_applies_the_mathquill_and_mathjs3_rewrites_and_the_fence():
     )
 
 
+def test_rewritten_applies_the_subscript_rewrite_between_mathquill_and_mathjs3():
+    assert rewritten("x_{1,a}b+w.re") == (
+        "x_{1},ab+\\operatorname{re}\\left(w\\right)",
+        ["mathquill_rewrite", "subscript_rewrite", "mathjs3_rewrite"],
+    )
+
+
 def test_rewritten_applies_the_paren_fence_then_the_script_rewrite():
     assert rewritten("x^{a}^(2)") == (
         "x^{{a}^{\\left(2\\right)}}",

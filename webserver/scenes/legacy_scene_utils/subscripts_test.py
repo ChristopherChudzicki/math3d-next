@@ -1,0 +1,59 @@
+import pytest
+
+from scenes.legacy_scene_utils.subscripts import rewrite
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        # What follows the name leaves the subscript, as React read it.
+        ("r_{2\\left(t\\right)}", "r_{2}\\left(t\\right)"),
+        ("\\left[v_{1,v}_2\\right]", "\\left[v_{1},v_2\\right]"),
+        ("m_{scalar-0.05}", "m_{scalar}-0.05"),
+        # A `}` before only a fence's right side reads the same either way.
+        ("r_{2\\left(t^{2}\\right)}", "r_{2}\\left(t^{2}\\right)"),
+        # A command keeps its space before a letter.
+        ("e_{3\\cdot}U", "e_{3}\\cdot U"),
+        # On a Greek letter's subscript too.
+        ("\\mu_{0\\cdot}\\rho", "\\mu_{0}\\cdot\\rho"),
+        # React's name ended at a space; the parser's reads on.
+        ("p_{1\\ F}\\left(x\\right)", "p_{1}\\ F\\left(x\\right)"),
+        ("x_{a_{b\\ c}}", "x_{a}_{b}\\ c"),
+        # Subscripts in what leaves are rewritten too, and a name runs on
+        # after its subscript, as it did in React.
+        ("k_{a+k_{b,c}}", "k_{a}+k_{b},c"),
+        ("x_{a_{b+1}}", "x_{a}_{b}+1"),
+        ("x_{1+y_2z}", "x_{1}+y_{2z}"),
+        # Text after a nested subscript joins it.
+        ("C_{EM_0sign}", "C_{EM_{0sign}}"),
+        ("x_{a_{b}c}+1", "x_{a_{bc}}+1"),
+        # React read a fraction as a division.
+        ("p_{\\frac{1}{2}}", "p_{1}/2"),
+        ("b_{\\frac{1}{l+1}}", "b_{1}/\\left(l+1\\right)"),
+    ],
+)
+def test_rewrites_a_subscript_the_parser_reads_otherwise(latex, expected):
+    assert rewrite(latex) == expected
+
+
+@pytest.mark.parametrize(
+    "latex",
+    [
+        "v_{\\theta x}",
+        "c_{\\cos t}",
+        "t_{\\operatorname{max}}",
+        "v_{\\alpha_{\\beta}}",
+        "v_{+}",
+        "g_{y\\ }^2",
+        "u_{1\\ \\ }",
+        "\\sum_{n=1}^{5}n",
+        # React read no name, so nothing reads as it did.
+        "x_{ }^3",
+        "x_{+1}",
+        # React closed the subscript at the first `}`: `x_a^(2+1)`.
+        "x_{a^{2}+1}",
+        "p_{\\frac{1}{x^{2}+1}}",
+    ],
+)
+def test_keeps_a_subscript(latex):
+    assert rewrite(latex) == latex

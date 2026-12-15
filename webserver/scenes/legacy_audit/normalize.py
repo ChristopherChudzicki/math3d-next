@@ -20,6 +20,7 @@ from scenes.legacy_scene_utils import (
     pdiff,
     reserved_names,
     scripts,
+    subscripts,
 )
 
 # LaTeX whitespace: "\ " (explicit space) and plain spaces. math3d-next's
@@ -84,6 +85,7 @@ def _applied(value: Any, rewrites: list[_Rewrite]) -> tuple[Any, list[str]]:
 
 _ASCII: _Rewrite = ("ascii_rewrite", lambda v: (non_ascii.convert(v), []))
 _MATHQUILL: _Rewrite = ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), []))
+_SUBSCRIPTS: _Rewrite = ("subscript_rewrite", lambda v: (subscripts.rewrite(v), []))
 _SCRIPTS: _Rewrite = ("script_rewrite", lambda v: (scripts.rewrite(v), []))
 
 
@@ -107,7 +109,9 @@ def name_rewritten(
     if not isinstance(value, str):
         return value, []
     params = definitions.params_of(non_ascii.convert(value))
-    return _applied(value, [_ASCII, _MATHQUILL, _SCRIPTS, _renamed(renames, params)])
+    return _applied(
+        value, [_ASCII, _MATHQUILL, _SUBSCRIPTS, _SCRIPTS, _renamed(renames, params)]
+    )
 
 
 def rewritten(
@@ -122,15 +126,17 @@ def rewritten(
     scene's renames of reserved function names."""
     params = tuple(non_ascii.convert(p) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion, then
-    # rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff, rewrite_operators, then
-    # translate_item's definition removal, bracket fence, paren fence and script
-    # rewrite, then translate_legacy_scene's renames. The ASCII conversion here
-    # is per value, so it skips the translator's scene-wide collision check.
+    # rewrite_mathquill and its subscript rewrite, rewrite_mathjs3,
+    # rewrite_pdiff, rewrite_operators, then translate_item's definition
+    # removal, bracket fence, paren fence and script rewrite, then
+    # translate_legacy_scene's renames. The ASCII conversion here is per value,
+    # so it skips the translator's scene-wide collision check.
     return _applied(
         value,
         [
             _ASCII,
             _MATHQUILL,
+            _SUBSCRIPTS,
             ("mathjs3_rewrite", lambda v: (mathjs3.rewrite(v), [])),
             ("pdiff_rewrite", pdiff.rewrite),
             ("operator_rewrite", operators.rewrite),

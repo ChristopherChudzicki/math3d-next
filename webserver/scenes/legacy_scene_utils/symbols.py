@@ -1,25 +1,76 @@
+import json
 import re
+from pathlib import Path
 
 from scenes.legacy_scene_utils.mathquill import group_end
 
 _SIGNS = {"+": "$plus", "-": "$minus"}
 
-# A subscript read as a name, once its own subscripts are joined: each command
-# reads as its letters. The parser rejects operators such as `\cdot`, so math
-# holding them errors in the app whatever this reads. Accents aren't read:
-# `x_{\hat{e}}` is `x_hate` here but `x_e$hat` there.
-_NAME_LIKE = re.compile(r"(?:[A-Za-z0-9_\s~$]|\\[A-Za-z]+|\\[ ,;:!]|[{}])*")
-
 _UNBRACED = re.compile(r"[A-Za-z0-9+-]|\\[A-Za-z]+")
+
+# The commands the parser reads as names in a subscript: Greek letters and
+# function names. `subscript_names.json` copies them from the parser;
+# symbols_test.py checks the copy.
+_COMMANDS = json.loads((Path(__file__).parent / "subscript_names.json").read_text())
+GREEK = frozenset(_COMMANDS["greek"])
+_NAME_COMMANDS = GREEK | frozenset(_COMMANDS["functions"])
+# Commands whose braced text the parser accepts as a name.
+_SPLICED = re.compile(r"\\(?:operatorname|mathrm|hat|vec|bar|tilde)\s*(?=\{)")
+_COMMAND = re.compile(r"\\([A-Za-z]+)\s*")
+_SPACE = re.compile(r"\\[ ,;:!]|[\s~]")
+
+
+def is_subscript_name(group: str) -> bool:
+    """Whether the parser reads a braced subscript's contents ``group`` as a
+    name, rather than rejecting them: letters, digits, Greek letters and
+    function names, with one nested subscript last, or else one lone sign."""
+    if group.strip() in _SIGNS:
+        return True
+    named = False
+    i = 0
+    while i < len(group):
+        char = group[i]
+        command = _COMMAND.match(group, i)
+        if space := _SPACE.match(group, i):
+            i = space.end()
+        elif re.match(r"[A-Za-z0-9]", char):
+            named = True
+            i += 1
+        elif (spliced := _SPLICED.match(group, i)) or char == "{":
+            start = spliced.end() if spliced else i
+            end = group_end(group, start)
+            if end is None:
+                return False
+            group = group[:i] + group[start + 1 : end - 1] + group[end:]
+        elif command and command[1] in _NAME_COMMANDS:
+            named = True
+            i = command.end()
+        elif char == "_":
+            if group[i + 1 : i + 2] == "{":
+                end = group_end(group, i + 1)
+                if end is None or not is_subscript_name(group[i + 2 : end - 1]):
+                    return False
+            elif token := _UNBRACED.match(group, i + 1):
+                end = token.end()
+                if token[0].startswith("\\") and token[0][1:] not in GREEK:
+                    return False
+            else:
+                return False
+            return not _SPACE.sub("", group[end:])
+        else:
+            return False
+    return named
 
 
 def _name(group: str) -> str:
-    """The name a braced subscript's contents join as."""
+    r"""The name a braced subscript's contents join as; a subscript the parser
+    rejects as it is. Accents aren't read: `x_{\hat{e}}` is `x_hate` here but
+    `x_e$hat` there."""
+    if not is_subscript_name(group):
+        return group
     group = _join_subscripts(group)
     if group.strip() in _SIGNS:
         return _SIGNS[group.strip()]
-    if not _NAME_LIKE.fullmatch(group):
-        return group
     name = re.sub(r"\\(?:operatorname|mathrm)\{([^{}]*)\}", r"\1", group)
     return re.sub(r"\\[ ,;:!]|[\s~{}\\]", "", name)
 

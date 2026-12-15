@@ -55,6 +55,25 @@ def _ends_exponent(nodes: list[Node], end: int) -> bool:
     return not rest or rest[0] in _LOOSER_THAN_POWER
 
 
+def _subscripted(name: str, subscript: str) -> str:
+    """``name`` with ``subscript`` nested in its last subscript, which the
+    parser requires: ``a`` → ``a_{s}``, ``a_{b}`` and ``a_b`` → ``a_{b_{s}}``,
+    ``a_\\theta`` → ``a_{\\theta_{s}}``."""
+    if name.endswith("}"):
+        start = len(name) - 1
+        depth = 0
+        while start >= 0:
+            depth += {"}": 1, "{": -1}.get(name[start], 0)
+            if depth == 0:
+                break
+            start -= 1
+        if start > 0 and name[start - 1] == "_":
+            return f"{name[:start]}{{{_subscripted(name[start + 1 : -1], subscript)}}}"
+    elif last := re.search(r"_([A-Za-z0-9]|\\[A-Za-z]+)$", name):
+        return f"{name[: last.start()]}_{{{last[1]}_{{{subscript}}}}}"
+    return f"{name}_{{{subscript}}}"
+
+
 def _join(nodes: list[Node]) -> str:
     out = list(nodes)
     for i in range(len(out) - 1, -1, -1):
@@ -72,8 +91,10 @@ def _join(nodes: list[Node]) -> str:
         # An exponent's parts keep their braces: `{-a}^{2}` is not `-a^{2}`.
         nested = seconds[-1]
         for part in reversed([first.text[1:-1], *seconds[:-1]]):
-            base = f"{{{part}}}" if script == "^" else part
-            nested = f"{base}{script}{{{nested}}}"
+            if script == "^":
+                nested = f"{{{part}}}^{{{nested}}}"
+            else:
+                nested = _subscripted(part, nested)
         out[i + 1 : j] = [Group("{", f"{{{nested}}}")]
     return text(out)
 

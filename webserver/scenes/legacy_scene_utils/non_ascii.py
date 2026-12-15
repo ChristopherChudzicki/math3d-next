@@ -26,7 +26,7 @@ import json
 import re
 from pathlib import Path
 
-from scenes.legacy_scene_utils import mathquill
+from scenes.legacy_scene_utils import mathquill, subscripts
 from scenes.legacy_scene_utils.definitions import NOT_MATH
 from scenes.legacy_scene_utils.symbols import symbol_text
 
@@ -142,7 +142,8 @@ def _names(latex: str) -> set[str]:
     """The names in ``latex`` as the translator reads them: ``x_1`` and
     ``x_{1}`` are ``x_1``, ``\\theta`` is ``theta``."""
     latex = _COMMAND_BEFORE_NON_ASCII.sub(r"\1 ", latex)
-    return set(re.findall(r"[^\W\d_][\w$]*", symbol_text(mathquill.rewrite(latex))))
+    read = subscripts.rewrite(mathquill.rewrite(latex))
+    return set(re.findall(r"[^\W\d_][\w$]*", symbol_text(read)))
 
 
 def _is_math(key: str, value: object) -> bool:

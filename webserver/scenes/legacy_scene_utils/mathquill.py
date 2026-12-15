@@ -55,7 +55,7 @@ def group_end(latex: str, start: int) -> int | None:
     return None
 
 
-def _brace_subscript_runs(latex: str) -> str:
+def brace_subscript_runs(latex: str) -> str:
     """React only dropped subscript braces, so a name ran on after its
     subscript: ``d_1f`` and ``x_{1}y`` were the names ``d_1f`` and ``x_1y``.
     Next reads a subscript as one letter or digit or one braced group, so brace
@@ -93,4 +93,4 @@ def _brace_subscript_runs(latex: str) -> str:
 
 
 def rewrite(latex: str) -> str:
-    return _brace_subscript_runs(_unwrap_upright(_OVERLINE.sub(r"\\bar", latex)))
+    return brace_subscript_runs(_unwrap_upright(_OVERLINE.sub(r"\\bar", latex)))
