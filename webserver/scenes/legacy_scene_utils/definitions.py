@@ -60,7 +60,7 @@ def _reads(latex: str, name: str) -> int:
     defines it, spelled as the parser reads it: ``x_{1}`` and ``x_1`` are one
     symbol."""
     symbols = symbol_text(latex)
-    written = re.findall(r"[^\W\d]\w*", symbols).count(_symbol(name))
+    written = re.findall(r"[^\W\d][\w$]*", symbols).count(_symbol(name))
     # `name =` or `name(…) =`; symbol_text writes `\left(` as ` left(`.
     definition = (
         rf"(?<!\w){re.escape(_symbol(name))}\s*(?:(?:left)?\([^()]*\))?\s*=(?!=)"

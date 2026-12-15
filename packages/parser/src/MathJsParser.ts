@@ -12,6 +12,7 @@ import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
 import { lowerCases } from "./rules/casesRule";
 import { DecoratedNameError } from "./rules/decoratedNameRule";
+import { SubscriptError } from "./rules/subscriptRule";
 import { ParameterErrors } from "./rules/validateParameters";
 import { RESERVED_FUNCTIONS } from "./reservedNames";
 import {
@@ -222,7 +223,9 @@ class MathJsParser implements IMathJsParser {
         err instanceof AssignmentError
           ? err
           : new AssignmentError(
-              err instanceof NonAsciiError || err instanceof DecoratedNameError
+              err instanceof NonAsciiError ||
+              err instanceof DecoratedNameError ||
+              err instanceof SubscriptError
                 ? err.message
                 : INVALID_LHS,
             );
@@ -276,7 +279,7 @@ class MathJsParser implements IMathJsParser {
       // An item function's form shows a parameter's error on that parameter,
       // and no left side.
       if (err instanceof DetailedAssignmentError && err.lhs) {
-        const paramErrors = this.decoratedNameErrors(params);
+        const paramErrors = this.nameErrors(params);
         if (Object.keys(paramErrors).length > 0) {
           err.lhs = new ParameterErrors(
             "Some parameter names are invalid.",
@@ -288,14 +291,19 @@ class MathJsParser implements IMathJsParser {
     }
   };
 
-  /** The decorated-name error of each parameter that has one, by index. */
-  private decoratedNameErrors = (params: string[]): Record<number, Error> => {
+  /** The decorated-name or subscript error of each parameter that has one, by index. */
+  private nameErrors = (params: string[]): Record<number, Error> => {
     const errors: Record<number, Error> = {};
     params.forEach((param, i) => {
       try {
         this.preprocess(param);
       } catch (err) {
-        if (err instanceof DecoratedNameError) errors[i] = err;
+        if (
+          err instanceof DecoratedNameError ||
+          err instanceof SubscriptError
+        ) {
+          errors[i] = err;
+        }
       }
     });
     return errors;

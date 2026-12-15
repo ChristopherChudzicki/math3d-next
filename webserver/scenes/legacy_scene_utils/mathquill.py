@@ -42,7 +42,7 @@ def _unwrap_upright(latex: str) -> str:
     return "".join(out) + latex[last:]
 
 
-def _group_end(latex: str, start: int) -> int | None:
+def group_end(latex: str, start: int) -> int | None:
     """The index after the ``}`` closing the ``{`` at ``start``."""
     depth = 0
     for i in range(start, len(latex)):
@@ -69,7 +69,7 @@ def _brace_subscript_runs(latex: str) -> str:
             continue
         j = i + 1
         if latex[j : j + 1] == "{":
-            close = _group_end(latex, j)
+            close = group_end(latex, j)
             if close is None:
                 out.append(latex[i:])
                 break

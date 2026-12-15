@@ -31,6 +31,7 @@ describe("an accent makes a name of its own", () => {
     ["\\hat{e}_{r}", "e$hat_r"],
     ["\\hat{e}_r", "e$hat_r"],
     ["\\hat{e_{r}}", "e$hat_r"],
+    ["\\hat{e_\\theta}", "e$hat_theta"],
     ["\\vec{v}", "v$vec"],
     ["\\bar{x}", "x$bar"],
     ["\\tilde{y}", "y$tilde"],
