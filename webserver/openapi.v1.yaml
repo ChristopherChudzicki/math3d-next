@@ -1831,9 +1831,9 @@ paths:
 
         scene ``get_scene`` can''t serve (its migration fails: 500; its math isn''t
 
-        ASCII: 404) still gets 200 here, with the title its migration would give
+        ASCII or its translation times out: 404) still gets 200 here, with the
 
-        it.'
+        title its migration would give it.'
       operationId: scenes_api_get_scene_meta
       parameters:
       - in: path

@@ -2,6 +2,7 @@ import copy
 import datetime
 import json
 import re
+import time
 from typing import Any
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
@@ -450,6 +451,40 @@ def test_get_legacy_key_raises_when_migration_fails_with_no_stored_scene(
     monkeypatch.setattr("scenes.api.migrate_scene", fail)
     with pytest.raises(ValueError):
         Client().get(_detail(legacy.key))
+
+
+def slow_translation(monkeypatch, settings) -> None:
+    """Make every translation outlast the API's time limit."""
+    settings.LEGACY_TRANSLATION_TIME_LIMIT = 0.01
+
+    def slow(dehydrated):
+        time.sleep(5)
+        pytest.fail("translation was not interrupted")
+
+    monkeypatch.setattr(
+        "scenes.legacy_scene_utils.migrate_scene.translate_legacy_scene", slow
+    )
+
+
+@pytest.mark.django_db
+def test_get_legacy_key_serves_the_stored_scene_when_translation_times_out(
+    monkeypatch, settings
+):
+    legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
+    migrate_scene(legacy)
+    slow_translation(monkeypatch, settings)
+    response = Client().get(_detail(legacy.key))
+    assert response.status_code == 200
+    assert response.json()["isLegacy"] is True
+
+
+@pytest.mark.django_db
+def test_get_legacy_key_returns_404_when_translation_times_out_with_no_stored_scene(
+    monkeypatch, settings
+):
+    legacy = LegacyScene.objects.create(dehydrated=LEGACY_DEHYDRATED_FIXTURE)
+    slow_translation(monkeypatch, settings)
+    assert Client().get(_detail(legacy.key)).status_code == 404
 
 
 @pytest.mark.django_db

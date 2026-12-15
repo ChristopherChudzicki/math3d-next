@@ -1,8 +1,13 @@
+import signal
+import threading
+import time
+
 import pytest
 
 from scenes.legacy_scene_utils.migrate_scene import (
     FLAT_AXIS_SCALE,
     parse_value,
+    time_limit,
     translate_legacy_scene,
 )
 from scenes.legacy_scene_utils.reserved_names import Renames
@@ -162,3 +167,45 @@ def test_zero_axis_scale_becomes_flat_and_divides_the_camera():
 )
 def test_parse_value(value, expected):
     assert parse_value(value, 7.0) == expected
+
+
+def test_time_limit_restores_the_previous_handler_and_disarms_its_timer():
+    def previous(signum, frame):
+        pass
+
+    original = signal.signal(signal.SIGALRM, previous)
+    try:
+        with time_limit(5):
+            pass
+        assert signal.getsignal(signal.SIGALRM) is previous
+        assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+    finally:
+        signal.signal(signal.SIGALRM, original)
+
+
+def test_time_limit_leaves_an_armed_timer_alone():
+    original = signal.signal(signal.SIGALRM, signal.SIG_IGN)
+    signal.setitimer(signal.ITIMER_REAL, 60)
+    try:
+        with time_limit(0.01):
+            time.sleep(0.05)
+        assert signal.getitimer(signal.ITIMER_REAL)[0] > 0
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, original)
+
+
+def test_time_limit_does_not_apply_off_the_main_thread():
+    errors: list[BaseException] = []
+
+    def run():
+        try:
+            with time_limit(0.01):
+                time.sleep(0.05)
+        except BaseException as e:  # noqa: BLE001 — surfaced by the assert below
+            errors.append(e)
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    thread.join()
+    assert errors == []
