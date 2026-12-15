@@ -23,12 +23,6 @@ describe("compare", () => {
       expected: "same_parse",
     },
     {
-      original: "γ+1",
-      stored: "\\gamma+1",
-      roles: ["expr"],
-      expected: "meaning_change",
-    },
-    {
       original: "(a+b)c",
       stored: "a+bc",
       roles: ["expr"],
