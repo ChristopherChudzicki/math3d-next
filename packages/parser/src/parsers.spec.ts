@@ -131,6 +131,7 @@ describe("subscript conversion", () => {
     ["t_{\\operatorname{\\mathrm{max}}}", "t_max"],
     ["v_{\\alpha_{\\beta}}", "v_alpha_beta"],
     ["v_{\\alpha_\\beta}", "v_alpha_beta"],
+    ["v_{x_{1}\\ }", "v_x_1"],
     ["v_{\\hat{e}}", "v_e$hat"],
     ["\\hat{e}_{\\theta}", "e$hat_theta"],
     ["v_{\\tan}", "v_tan"],

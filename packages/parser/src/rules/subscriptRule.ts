@@ -57,6 +57,7 @@ const shown = (token: string): string | undefined => {
 };
 
 const SPACE_COMMANDS = [" ", ",", ";", ":", "!"];
+const SPACES = /\\[ ,;:!]|[\s~]/g;
 
 // Function names join as words; `\div` is the ÷ sign, not the function div.
 const WORD_COMMANDS = Object.keys(FUNCTION_ARITY).filter((n) => n !== "div");
@@ -121,7 +122,7 @@ const subscriptName = (token: string): string => {
     } else if (char === "_") {
       const end = subscriptEnd(text, i);
       if (end < 0) throw cantGo("_");
-      if (text.slice(end).trim() !== "") {
+      if (text.slice(end).replace(SPACES, "") !== "") {
         throw new SubscriptError(
           "A nested subscript must come last in its subscript.",
         );
