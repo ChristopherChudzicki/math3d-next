@@ -39,6 +39,11 @@ _PARAMS_OPEN = frozenset({"\\left(", "("})
 NOT_MATH = frozenset({"description", "color", "label", "axis", "axes"})
 
 
+def is_math(key: str, value: object) -> bool:
+    """Whether ``value``, a legacy item's property ``key``, is math text."""
+    return isinstance(value, str) and key not in NOT_MATH and key != "type"
+
+
 def _definiendum(nodes: list[Node]) -> str | None:
     """The name ``nodes`` defines, if they are a name or ``name(…)``, give or
     take spaces."""

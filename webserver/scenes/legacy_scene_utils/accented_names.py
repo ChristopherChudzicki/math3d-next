@@ -9,32 +9,30 @@ rest of the name its subscript, with any subscript of its own nested inside:
 (``êℓ``) stays, and the scene keeps its ``ê``.
 
 It takes two steps around the translator. ``mark`` writes ``ê`` as the letters
-``MARK``, and a Greek letter after it as letters between ``GREEK`` and
-``GREEK_END``, so the translator reads and rewrites these names as it does any
-other; ``decorate`` then writes each marked name as a decorated one. A name the
-translator gives anything but a mark at its start (``xê``, ``x_ê``) can't be
-decorated, and two names can't be given one decorated name (``êr`` and
-``ê_r``); either way ``decorate`` refuses, and the scene keeps its ``ê``.
+``MARK``, and a Greek letter after it as letters between ``GREEK_MARK`` and
+``GREEK_MARK_END``, so the translator reads and rewrites these names as it does
+any other; ``decorate`` then writes each marked name as a decorated one. A mark
+inside a name (``xê``, ``x_ê``) can't be decorated, and two names can't be given
+one decorated name (``êr`` and ``ê_r``); either way ``decorate`` refuses, and
+the scene keeps its ``ê``.
 """
 
 import re
 from collections.abc import Collection
 
 from scenes.legacy_scene_utils import mathquill, non_ascii, symbols
-from scenes.legacy_scene_utils.definitions import NOT_MATH, map_math
+from scenes.legacy_scene_utils.definitions import is_math, map_math
 from scenes.legacy_scene_utils.issue_log import IssueLog
 
 MARK = "Ehatmark"
-GREEK = "Ehatgreek"
-GREEK_END = "Ehatend"
-_TOKENS = (MARK, GREEK, GREEK_END)
+GREEK_MARK = "Ehatgreek"
+GREEK_MARK_END = "Ehatend"
+_TOKENS = (MARK, GREEK_MARK, GREEK_MARK_END)
 
 _E_NAME = re.compile(r"ê([^\W_]*)")
-_MARKED_GREEK = re.compile(rf"{GREEK}([A-Za-z]+?){GREEK_END}")
-_NOT_NAME_CHAR = re.compile(r"[\W_]")
-# A run of letters and digits right before a mark, from a letter or a
-# subscript's `_` or `_{`: the mark is inside a name. A run of digits is a number.
-_IN_NAME = re.compile(r"(?:_\{?|[^\W\d_])[^\W_]*\Z")
+_MARKED_GREEK = re.compile(rf"{GREEK_MARK}([A-Za-z]+?){GREEK_MARK_END}")
+_NAME_CHAR = re.compile(r"[^\W_]")
+_LETTER = re.compile(r"[^\W\d_]")
 _SUBSCRIPT_CHAR = re.compile(r"[A-Za-z0-9]")
 _BARE_SUBSCRIPT = re.compile(r"_([A-Za-z0-9])")
 
@@ -43,17 +41,13 @@ class Undecorated(Exception):
     """A marked name ``decorate`` can't write as a decorated name."""
 
 
-def _is_math(key: str, value: object) -> bool:
-    return isinstance(value, str) and key not in NOT_MATH and key != "type"
-
-
 def _greek_marked(char: str) -> str:
     """``char`` marked as its command, if a Greek letter the parser reads in a
     subscript; otherwise as it is, so the scene keeps its ``ê`` (``êℓ``)."""
     command = non_ascii.command(char)
     if command is None or command[1:] not in symbols.GREEK:
         return char
-    return f"{GREEK}{command[1:]}{GREEK_END}"
+    return f"{GREEK_MARK}{command[1:]}{GREEK_MARK_END}"
 
 
 def mark_text(latex: str) -> str:
@@ -73,30 +67,42 @@ def mark(items: dict[str, dict]) -> dict[str, dict] | None:
     """``items``, a legacy scene's, with ``ê`` marked in each math text; None if
     no math text has ``ê``, or one already has a mark, or ``\\hat``, which a
     decorated name could collide with."""
-    texts = [v for item in items.values() for k, v in item.items() if _is_math(k, v)]
+    texts = [v for item in items.values() for k, v in item.items() if is_math(k, v)]
     if not any("ê" in t for t in texts) or any(
         "\\hat" in t or any(token in t for token in _TOKENS) for t in texts
     ):
         return None
     return {
-        item_id: {k: mark_text(v) if _is_math(k, v) else v for k, v in item.items()}
+        item_id: {k: mark_text(v) if is_math(k, v) else v for k, v in item.items()}
         for item_id, item in items.items()
     }
+
+
+def _in_name(latex: str, start: int) -> bool:
+    """Whether the mark at ``start`` is inside a name: a run of letters and
+    digits before it starts with a letter or a subscript's ``_`` or ``_{``. A
+    run of digits is a number."""
+    run = start
+    while run > 0 and _NAME_CHAR.match(latex, run - 1):
+        run -= 1
+    return bool(_LETTER.search(latex, run, start)) or latex.endswith(
+        ("_", "_{"), 0, run
+    )
 
 
 def _subscript_end(latex: str, start: int) -> int:
     """The end of the subscript at ``start``, a ``_``."""
     if latex[start + 1 : start + 2] == "{":
-        depth = 0
-        for i in range(start + 1, len(latex)):
-            depth += {"{": 1, "}": -1}.get(latex[i], 0)
-            if depth == 0:
-                return i + 1
+        end = mathquill.group_end(latex, start + 1)
     elif _SUBSCRIPT_CHAR.fullmatch(latex[start + 1 : start + 2]) and not (
         latex.startswith(MARK, start + 1)
     ):
-        return start + 2
-    raise Undecorated(latex)
+        end = start + 2
+    else:
+        end = None
+    if end is None:
+        raise Undecorated(latex)
+    return end
 
 
 def _commands(rest: str) -> str:
@@ -115,9 +121,9 @@ def _decorated(rest: str, subscript: str) -> str:
     if MARK in inner:
         raise Undecorated(subscript)
     inner = _BARE_SUBSCRIPT.sub(r"_{\1}", inner)
-    if rest and inner:
+    if rest and subscript:
         inner = f"{rest}_{{{inner}}}"
-    return f"\\hat{{e}}_{{{inner or rest}}}" if inner or rest else "\\hat{e}"
+    return f"\\hat{{e}}_{{{inner or rest}}}" if subscript or rest else "\\hat{e}"
 
 
 def decorate_text(latex: str, names: dict[str, str] | None = None) -> str:
@@ -127,10 +133,12 @@ def decorate_text(latex: str, names: dict[str, str] | None = None) -> str:
     out = []
     last = 0
     while (start := latex.find(MARK, last)) >= 0:
-        if _IN_NAME.search(latex, 0, start):
+        if _in_name(latex, start):
             raise Undecorated(latex)
-        rest = _NOT_NAME_CHAR.split(latex[start + len(MARK) :], maxsplit=1)[0]
-        end = start + len(MARK) + len(rest)
+        end = start + len(MARK)
+        while _NAME_CHAR.match(latex, end):
+            end += 1
+        rest = latex[start + len(MARK) : end]
         subscript = ""
         if latex[end : end + 1] == "_":
             sub_end = _subscript_end(latex, end)
@@ -144,7 +152,7 @@ def decorate_text(latex: str, names: dict[str, str] | None = None) -> str:
         last = end
     decorated_text = "".join(out) + latex[last:]
     # A Greek mark the translator moved off its name.
-    if GREEK in decorated_text:
+    if GREEK_MARK in decorated_text:
         raise Undecorated(latex)
     return decorated_text
 

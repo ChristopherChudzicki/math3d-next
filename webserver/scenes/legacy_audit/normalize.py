@@ -88,7 +88,8 @@ _ASCII: _Rewrite = ("ascii_rewrite", lambda v: (non_ascii.convert(v), []))
 _MATHQUILL: _Rewrite = ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), []))
 _SUBSCRIPTS: _Rewrite = ("subscript_rewrite", lambda v: (subscripts.rewrite(v), []))
 _SCRIPTS: _Rewrite = ("script_rewrite", lambda v: (scripts.rewrite(v), []))
-# Two steps around the rest, as in the translator.
+# `ê` is marked before the other rewrites and decorated after them, as in the
+# translator.
 _MARK: _Rewrite = ("accented_name", lambda v: (accented_names.mark_text(v), []))
 
 

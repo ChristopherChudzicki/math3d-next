@@ -27,7 +27,7 @@ import re
 from pathlib import Path
 
 from scenes.legacy_scene_utils import mathquill, subscripts
-from scenes.legacy_scene_utils.definitions import NOT_MATH
+from scenes.legacy_scene_utils.definitions import is_math
 from scenes.legacy_scene_utils.symbols import symbol_text
 
 _TABLE: dict[str, str] = json.loads(
@@ -152,14 +152,10 @@ def _names(latex: str) -> set[str]:
     return set(re.findall(r"[^\W\d_][\w$]*", symbol_text(read)))
 
 
-def _is_math(key: str, value: object) -> bool:
-    return isinstance(value, str) and key not in NOT_MATH and key != "type"
-
-
 def convert_items(items: dict[str, dict]) -> dict[str, dict]:
     """``items``, a legacy scene's, with their math converted; unchanged if
     the conversion would give two of the scene's names one spelling."""
-    texts = [v for item in items.values() for k, v in item.items() if _is_math(k, v)]
+    texts = [v for item in items.values() for k, v in item.items() if is_math(k, v)]
     if all(t.isascii() for t in texts):
         return items
     names = set().union(*map(_names, texts))
@@ -167,6 +163,6 @@ def convert_items(items: dict[str, dict]) -> dict[str, dict]:
     if len(set(targets)) < len(targets):
         return items
     return {
-        item_id: {k: convert(v) if _is_math(k, v) else v for k, v in item.items()}
+        item_id: {k: convert(v) if is_math(k, v) else v for k, v in item.items()}
         for item_id, item in items.items()
     }

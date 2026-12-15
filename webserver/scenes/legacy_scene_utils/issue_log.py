@@ -45,7 +45,6 @@ class IssueLog:
         self._add(message, Severity.ERROR)
 
     def rewrite(self, rewrite: Callable[[str], str]):
-        """Rewrite each issue's message."""
         self._issues = [
             replace(issue, message=rewrite(issue.message)) for issue in self._issues
         ]
