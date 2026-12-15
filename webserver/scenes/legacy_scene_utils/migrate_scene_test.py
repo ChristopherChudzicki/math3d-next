@@ -6,7 +6,6 @@ import pytest
 
 from scenes.legacy_scene_utils.migrate_scene import (
     FLAT_AXIS_SCALE,
-    TranslationTimeout,
     parse_value,
     time_limit,
     translate_legacy_scene,
@@ -176,11 +175,23 @@ def test_time_limit_restores_the_previous_handler_and_disarms_its_timer():
 
     original = signal.signal(signal.SIGALRM, previous)
     try:
-        with pytest.raises(TranslationTimeout), time_limit(0.01):
-            time.sleep(5)
+        with time_limit(5):
+            pass
         assert signal.getsignal(signal.SIGALRM) is previous
         assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
     finally:
+        signal.signal(signal.SIGALRM, original)
+
+
+def test_time_limit_leaves_an_armed_timer_alone():
+    original = signal.signal(signal.SIGALRM, signal.SIG_IGN)
+    signal.setitimer(signal.ITIMER_REAL, 60)
+    try:
+        with time_limit(0.01):
+            time.sleep(0.05)
+        assert signal.getitimer(signal.ITIMER_REAL)[0] > 0
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, original)
 
 

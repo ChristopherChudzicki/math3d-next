@@ -456,9 +456,13 @@ def test_get_legacy_key_raises_when_migration_fails_with_no_stored_scene(
 def slow_translation(monkeypatch, settings) -> None:
     """Make every translation outlast the API's time limit."""
     settings.LEGACY_TRANSLATION_TIME_LIMIT = 0.01
+
+    def slow(dehydrated):
+        time.sleep(5)
+        pytest.fail("translation was not interrupted")
+
     monkeypatch.setattr(
-        "scenes.legacy_scene_utils.migrate_scene.translate_legacy_scene",
-        lambda dehydrated: time.sleep(5),
+        "scenes.legacy_scene_utils.migrate_scene.translate_legacy_scene", slow
     )
 
 

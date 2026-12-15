@@ -196,16 +196,19 @@ def _raise_timeout(signum, frame):
 @contextmanager
 def time_limit(seconds: float | None) -> Iterator[None]:
     """
-    Raise ``TranslationTimeout`` in the body once ``seconds`` of wall-clock
-    time pass, via SIGALRM. The body runs uncapped when ``seconds`` is None,
-    off the main thread, which alone can set a signal handler (as under
-    Django's threaded runserver), or when another ITIMER_REAL timer is armed.
+    Raise ``TranslationTimeout`` in the body after ``seconds`` of wall-clock
+    time, via SIGALRM. Uncapped when ``seconds`` is None, and, with a warning,
+    off the main thread (only it can set signal handlers; runserver serves on
+    other threads) or when another ITIMER_REAL timer is armed.
     """
+    if seconds is None:
+        yield
+        return
     if (
-        seconds is None
-        or threading.current_thread() is not threading.main_thread()
+        threading.current_thread() is not threading.main_thread()
         or signal.getitimer(signal.ITIMER_REAL)[0]
     ):
+        logger.warning("Translating with no time limit: SIGALRM is unavailable")
         yield
         return
     previous = signal.signal(signal.SIGALRM, _raise_timeout)
