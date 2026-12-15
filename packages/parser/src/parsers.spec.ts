@@ -1366,8 +1366,10 @@ describe("an error's displayMessage writes names as LaTeX", () => {
     }
     throw new Error("Expected a throw.");
   };
-  /** `text` with `\(…\)` spans, as `displayMessageOf` gives it. */
-  const display = (err: Error | undefined) => displayMessageOf(err ?? Error());
+  const display = (err: Error | undefined) => {
+    invariant(err);
+    return displayMessageOf(err);
+  };
 
   it.each([
     [
@@ -1375,8 +1377,8 @@ describe("an error's displayMessage writes names as LaTeX", () => {
       'Remove "\\(g_{1}(x)\\) =": this field can\'t define a name.',
     ],
     [
-      "v_{\\theta}[1] = 5",
-      'Remove "\\(v_{\\theta}\\)[1] =": this field can\'t define a name.',
+      "v_{\\theta}[\\hat{e}] = 5",
+      'Remove "\\(v_{\\theta}[\\hat{e}]\\) =": this field can\'t define a name.',
     ],
   ])("a definition in a value: %s", (expr, message) => {
     expect(display(thrown(() => parse(expr)))).toBe(message);
@@ -1418,6 +1420,24 @@ describe("an error's displayMessage writes names as LaTeX", () => {
     expect(err.message).toBe("'v_theta' is not a function; its value is:\n  1");
     expect(display(err)).toBe(
       "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
+    );
+  });
+
+  it("an item function's error keeps its inner error's", () => {
+    const f = parse(itemFunction(["x"], "v_{\\theta}(x)")).evaluate(
+      new Map([["v_theta", 1]]),
+    );
+    invariant(typeof f === "function");
+    expect(display(thrown(() => f(2)))).toBe(
+      "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
+    );
+  });
+
+  it("a power of a function", () => {
+    const err = thrown(() => parse("\\sin^{v_{\\theta}}x"));
+    expect(err.message).toBe("Write sin^v_theta … as sin(…)^v_theta.");
+    expect(display(err)).toBe(
+      "Write sin^\\(v_{\\theta}\\) … as sin(…)^\\(v_{\\theta}\\).",
     );
   });
 

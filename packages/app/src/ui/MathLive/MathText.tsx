@@ -13,8 +13,16 @@ const spoken = (latex: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** MathLive's markup of `latex`; none if MathLive rejects it. */
+/** MathLive's commands that write HTML attributes or links. */
+const HTML_COMMAND =
+  /\\(?:class|cssId|htmlData|htmlStyle|href|url)(?![a-zA-Z])/;
+
+/**
+ * MathLive's markup of `latex`; none if it uses an HTML command, since a
+ * shared scene's LaTeX can reach a message, or if MathLive rejects it.
+ */
 const markup = (latex: string): string | undefined => {
+  if (HTML_COMMAND.test(latex)) return undefined;
   try {
     return convertLatexToMarkup(latex);
   } catch {
@@ -23,9 +31,9 @@ const markup = (latex: string): string | undefined => {
 };
 
 /**
- * `text`, such as an error's `displayMessage`, with each `\(…\)` span
- * typeset. A screen reader reads the span's spoken form instead. LaTeX that
- * MathLive rejects shows as it is.
+ * `text`, such as an error's `displayMessage`, with each `\(…\)` span (see
+ * `latexSpan` in `@math3d/parser`) typeset. A screen reader reads the span's
+ * spoken form instead. A span `markup` refuses shows as it is.
  */
 const MathText: React.FC<{ text: string }> = ({ text }) => {
   // With a capturing group, the odd pieces are the spans' LaTeX.
@@ -40,7 +48,7 @@ const MathText: React.FC<{ text: string }> = ({ text }) => {
       <React.Fragment key={i}>
         <span
           aria-hidden="true"
-          // MathLive's markup of LaTeX this app wrote.
+          // MathLive escapes the text it renders.
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: html }}
         />

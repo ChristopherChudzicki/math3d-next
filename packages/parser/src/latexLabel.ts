@@ -1,13 +1,15 @@
+import type * as mjs from "mathjs";
+import math from "@math3d/custom-mathjs";
 import { ACCENTS } from "./rules/decoratedNameRule";
+import { trig } from "./rules/functionNames";
 import { WORD_COMMANDS } from "./rules/subscriptRule";
 import { GREEK_LETTERS } from "./rules/util";
 
 const GREEK = GREEK_LETTERS.split("|");
 
-const trig = ["sin", "cos", "tan", "csc", "sec", "cot"];
 /**
- * Function words the math field writes as a command of their own, `\tan`.
- * It writes the rest of `WORD_COMMANDS` as `\operatorname{max}`.
+ * Function words the app's shortcuts write as a command of their own, `\tan`.
+ * They write the rest of `WORD_COMMANDS` as `\operatorname{max}`.
  */
 const COMMAND_WORDS = new Set([
   ...trig,
@@ -50,7 +52,8 @@ const withAccents = (text: string): string => {
 };
 
 /**
- * The LaTeX the math field writes for the name the parser reads as `name`:
+ * The LaTeX that typing the name `name` writes, which the parser reads back
+ * as `name`:
  * `v_theta` → `v_{\theta}`, `e$hat_r` → `\hat{e}_{r}`, `v_$plus` → `v_{+}`.
  * Each `_` opens a subscript that runs to the end of the name.
  */
@@ -70,4 +73,21 @@ const latexSpan = (tex: string): string => `\\(${tex}\\)`;
 /** `name` as a `displayMessage` writes it. */
 const displayName = (name: string): string => latexSpan(latexLabel(name));
 
-export { displayName, latexLabel, latexSpan };
+/** `f(x, y)` as a `displayMessage` writes it. */
+const displayCall = (name: string, params: string[]): string =>
+  latexSpan(`${latexLabel(name)}(${params.map(latexLabel).join(", ")})`);
+
+/** mathjs's text for `node`, with each name as its label. */
+const labelled = (node: mjs.MathNode): string =>
+  node.toString({
+    handler: (n: mjs.MathNode) => {
+      if (math.isSymbolNode(n)) return latexLabel(n.name);
+      // An index prints its dimensions without this handler.
+      if (math.isIndexNode(n) && !n.dotNotation) {
+        return `[${n.dimensions.map(labelled).join(", ")}]`;
+      }
+      return undefined;
+    },
+  });
+
+export { displayCall, displayName, labelled, latexLabel, latexSpan };

@@ -41,7 +41,10 @@ export class AssignmentError extends EvaluationError {}
 export class CyclicAssignmentError extends AssignmentError {
   constructor(cycle: AssignmentNode[], displayName = asIs) {
     // A cycle through a duplicated name holds that name more than once.
-    const sorted = [...new Set(cycle.map((n) => n.name))].sort();
+    // Sorted quoted, as `message` lists them: `'x$y'` before `'x'`.
+    const sorted = [...new Set(cycle.map((n) => `'${n.name}'`))]
+      .sort()
+      .map((quoted) => quoted.slice(1, -1));
     const text = (show: DisplayName) =>
       cycle.length === 1
         ? `Name ${show(cycle[0].name)} cannot be defined in terms of itself.`

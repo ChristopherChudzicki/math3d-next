@@ -14,7 +14,7 @@ import type { ParseValidate } from "./interfaces";
 import { UNNAMED_FUNCTION } from "./interfaces";
 import { fastCompile, isFastCompiled, numbersOf } from "./fastCompile";
 import { isModOne } from "./outerMod";
-import { displayName, latexLabel, latexSpan } from "./latexLabel";
+import { displayCall, displayName, latexLabel, latexSpan } from "./latexLabel";
 
 /**
  * An error from calling a user's function. Its message names the innermost
@@ -84,10 +84,12 @@ const arityError = (
   const offerPoint = n >= 2 && dims.length === 0;
   const text = (call: string, point: string) =>
     `${call} needs ${count(n, "input")}${offerPoint ? `, or one point ${point}` : ""}, but got ${got}`;
-  const labels = params.map(latexLabel).join(", ");
   return new EvaluationError(
     text(`${name}(${params.join(", ")})`, `[${params.join(", ")}]`),
-    text(latexSpan(`${latexLabel(name)}(${labels})`), latexSpan(`[${labels}]`)),
+    text(
+      displayCall(name, params),
+      latexSpan(`[${params.map(latexLabel).join(", ")}]`),
+    ),
   );
 };
 
@@ -95,7 +97,8 @@ const NOT_A_FUNCTION = /^'([^']+)' is not a function/;
 
 /**
  * mathjs's error said for a math3d user: a condition that is a vector, or a
- * call to a name that isn't a function, whose `displayMessage` writes it.
+ * call to a name that isn't a function, with the name typeset in
+ * `displayMessage`.
  */
 const explain = (error: Error): Error => {
   if (

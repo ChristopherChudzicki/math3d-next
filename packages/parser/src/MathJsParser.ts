@@ -11,7 +11,7 @@ import {
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
-import { displayName, latexLabel, latexSpan } from "./latexLabel";
+import { displayCall, displayName, labelled, latexSpan } from "./latexLabel";
 import { lowerCases } from "./rules/casesRule";
 import { DecoratedNameError } from "./rules/decoratedNameRule";
 import { SubscriptError } from "./rules/subscriptRule";
@@ -59,7 +59,7 @@ const bodyOf = (definition: Definition): mjs.MathNode =>
  * The error for a definition where a value belongs: `lhs` is the text to
  * remove, and `displayLhs` writes it for `displayMessage`.
  */
-const noDefinition = (lhs: string, displayLhs = lhs) => {
+const noDefinition = (lhs: string, displayLhs: string) => {
   const text = (remove: string) =>
     `Remove "${remove} =": this field can't define a name.`;
   return new MathScopeError(text(lhs), text(displayLhs));
@@ -96,15 +96,15 @@ const assertNoAssignment = (tree: mjs.MathNode): void => {
       const { name, params } = node;
       throw noDefinition(
         `${name}(${params.join(", ")})`,
-        latexSpan(`${latexLabel(name)}(${params.map(latexLabel).join(", ")})`),
+        displayCall(name, params),
       );
     }
     if (math.isAssignmentNode(node)) {
       const { object, index } = node;
-      const shown = math.isSymbolNode(object)
-        ? displayName(object.name)
-        : `${object}`;
-      throw noDefinition(`${object}${index ?? ""}`, `${shown}${index ?? ""}`);
+      throw noDefinition(
+        `${object}${index ?? ""}`,
+        latexSpan(`${labelled(object)}${index ? labelled(index) : ""}`),
+      );
     }
   });
 };
@@ -338,7 +338,8 @@ class MathJsParser implements IMathJsParser {
     const parsed = aggregate(items, (item) => {
       // An item is any shape but a definition.
       if (typeof item !== "string" && item.type === "assignment") {
-        throw noDefinition(item.lhs);
+        // Plain text: it is stored LaTeX, not a parsed name.
+        throw noDefinition(item.lhs, item.lhs);
       }
       return this.$parse(item);
     });

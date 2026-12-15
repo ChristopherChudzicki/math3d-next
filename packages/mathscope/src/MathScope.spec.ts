@@ -351,8 +351,8 @@ describe("the displayName option", () => {
       displayMessage: "Name <k> has been assigned multiple times.",
     },
     {
-      exprs: ["x = y", "y = x"],
-      displayMessage: "Cyclic dependencies: '<x>', '<y>'",
+      exprs: ["x = x$y", "x$y = x"],
+      displayMessage: "Cyclic dependencies: '<x$y>', '<x>'",
     },
     {
       exprs: ["a = a + 1"],

@@ -44,5 +44,5 @@ const FUNCTION_ARITY: Readonly<Record<string, Arity>> = {
 const functionArity = (name: string): Arity | undefined =>
   Object.hasOwn(FUNCTION_ARITY, name) ? FUNCTION_ARITY[name] : undefined;
 
-export { FUNCTION_ARITY, functionArity };
+export { FUNCTION_ARITY, functionArity, trig };
 export type { Arity };
