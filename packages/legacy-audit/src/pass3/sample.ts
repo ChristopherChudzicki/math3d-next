@@ -150,3 +150,18 @@ export const selectSample = (
     .filter((s) => groups.has(s.key))
     .map((s) => ({ ...s, groups: groups.get(s.key)! }));
 };
+
+/**
+ * An earlier sample's keys and groups, re-summarized from the current data, so
+ * a re-run compares the same scenes. A key no longer in `scenes` is dropped.
+ */
+export const reuseSample = (
+  scenes: SceneSummary[],
+  previous: Pick<SampleEntry, "key" | "groups">[],
+): SampleEntry[] => {
+  const groups = new Map(previous.map((e) => [e.key, e.groups]));
+  return [...scenes]
+    .sort(byWeight)
+    .filter((s) => groups.has(s.key))
+    .map((s) => ({ ...s, groups: groups.get(s.key)! }));
+};

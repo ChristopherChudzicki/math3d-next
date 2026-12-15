@@ -94,7 +94,7 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
 Pass 3 screenshots a sample of scenes in math3d-react (`/<key>?frame`) and math3d-next (`/app/frame/<key>?renderer=…`), diffs each math3d-next target against math3d-react, and routes the pairs for review. The diff only orders the queue; a reviewer decides. Code: `packages/legacy-audit/src/pass3/`.
 
 - **Targets:** `react` (the baseline), `next:threejs` (by default; with order-independent transparency and glossy shading on, as math3d-next will ship) and `next:mathbox` (opt-in).
-- **Sample** (`sample.json`): the 200 most-viewed scenes, 300 drawn at random (seeded), the most-viewed scene for any item type, type pair, pass-1 flag or tag no other sampled scene has, and pass 2's examples of its 3 heaviest `differ` clusters.
+- **Sample** (`sample.json`): the 200 most-viewed scenes, 300 drawn at random (seeded), the most-viewed scene for any item type, type pair, pass-1 flag or tag no other sampled scene has, and pass 2's examples of its 3 heaviest `differ` clusters. The seeded draw is over every scene, so a snapshot that gains scenes draws a different 300; `--keys-from <earlier sample.json>` keeps an earlier run's keys and groups instead, so two runs compare the same scenes.
 - **Tags** (`tags.ts`), read from each scene's items:
 
   - the three.js renderer's intended differences (the `approximate` rows of `features/viewport/three/coverage.ts`, plus order-independent transparency and glossy shading);
@@ -105,7 +105,7 @@ Pass 3 screenshots a sample of scenes in math3d-react (`/<key>?frame`) and math3
 - **Taken over:** a key whose `Scene` row has `is_legacy` false is served from a committed seed file, not translated, so its pair goes in its own section and out of the review queue.
 - **Re-runs:** captures, diffs and verdicts are append-only JSONL in the output directory, and images are stored by content hash. A verdict holds until either image changes. `capture --targets` limits a run to some targets, and `--missing` skips what the current commits already captured.
 
-Serve math3d-react with frame mode (launch config `math3d-react-frame`), a backend on `:8001` that trusts it (`legacy-audit-api`) and a math3d-next frontend that uses that backend. Write `$D/pass3/config.json` (the CLI prints an example when it's missing), then:
+Serve math3d-react with frame mode (launch config `math3d-react-frame`), a backend on `:8001` that trusts it (`legacy-audit-api`) and a math3d-next frontend that uses that backend. Write `$D/pass3/config.json` (the CLI prints an example when it's missing; `database` names the backend's database, `math3d` by default). `--real-root` takes `{"any_changed": [keys]}`: every key whose `replay_principal_pow.jsonl` record differs from its `eval_next.jsonl` record, ignoring `deps` and `features`. Then:
 
 ```bash
 D=$PWD/db-snapshots/legacy-audit

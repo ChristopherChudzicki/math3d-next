@@ -21,6 +21,7 @@ import {
   type Verdict,
 } from "./route.ts";
 import {
+  reuseSample,
   selectSample,
   summarize,
   type SampleEntry,
@@ -43,6 +44,7 @@ const { positionals, values } = parseArgs({
     pass1: { type: "string" },
     pass2: { type: "string" },
     "real-root": { type: "string" },
+    "keys-from": { type: "string" },
     top: { type: "string", default: "200" },
     random: { type: "string", default: "300" },
     seed: { type: "string", default: "1" },
@@ -132,14 +134,21 @@ const sample = async () => {
       ),
     );
   }
-  const entries = selectSample(scenes, {
-    top: positiveInt("top", values.top),
-    random: positiveInt("random", values.random),
-    seed: positiveInt("seed", values.seed),
-    examples,
-    calibrationClusters: 3,
-    examplesPerCluster: 3,
-  });
+  // --keys-from: the keys of an earlier run's sample.json, so a re-run
+  // compares the same scenes even when the snapshot has gained some.
+  const entries = values["keys-from"]
+    ? reuseSample(
+        scenes,
+        JSON.parse(fs.readFileSync(values["keys-from"], "utf8")),
+      )
+    : selectSample(scenes, {
+        top: positiveInt("top", values.top),
+        random: positiveInt("random", values.random),
+        seed: positiveInt("seed", values.seed),
+        examples,
+        calibrationClusters: 3,
+        examplesPerCluster: 3,
+      });
   store.writeJson("sample.json", entries);
   const groups = new Map<string, number>();
   entries.forEach((e) =>

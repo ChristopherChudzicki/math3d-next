@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { selectSample, summarize, type SceneSummary } from "./sample.ts";
+import {
+  reuseSample,
+  selectSample,
+  summarize,
+  type SceneSummary,
+} from "./sample.ts";
 
 const scene = (
   key: string,
@@ -84,5 +89,20 @@ describe("selectSample", () => {
       examplesPerCluster: 1,
     });
     expect(groupsOf(entries)).toEqual({ b: [`calibration:${heavy}`] });
+  });
+});
+
+describe("reuseSample", () => {
+  it("keeps an earlier sample's keys and groups, with current summaries", () => {
+    const entries = reuseSample(
+      [scene("a", 1), scene("b", 5, { pass2: "unclean" }), scene("c", 9)],
+      [
+        { key: "b", groups: ["random"] },
+        { key: "gone", groups: ["top"] },
+      ],
+    );
+    expect(entries).toEqual([
+      { ...scene("b", 5, { pass2: "unclean" }), groups: ["random"] },
+    ]);
   });
 });
