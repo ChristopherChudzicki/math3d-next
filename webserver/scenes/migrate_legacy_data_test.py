@@ -1,11 +1,15 @@
 import copy
+import time
 
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from scenes.api_test import LEGACY_DEHYDRATED_FIXTURE, NON_ASCII_POINT
-from scenes.legacy_scene_utils.migrate_scene import migrate_scene
+from scenes.legacy_scene_utils.migrate_scene import (
+    migrate_scene,
+    translate_legacy_scene,
+)
 from scenes.models import LegacyScene, Scene
 
 
@@ -98,3 +102,20 @@ def test_force_counts_taken_over_scenes_within_the_limited_batch(taken_over):
     call_command("migrate_legacy_data", "--limit", "1", "--force", "1")
     assert Scene.objects.get(key=taken_over.key).is_legacy is True
     assert Scene.objects.get(key=second.key).is_legacy is False
+
+
+@pytest.mark.django_db
+def test_translation_is_not_time_limited(monkeypatch, settings):
+    settings.LEGACY_TRANSLATION_TIME_LIMIT = 0.01
+
+    def slow_translation(dehydrated):
+        time.sleep(0.1)
+        return translate_legacy_scene(dehydrated)
+
+    monkeypatch.setattr(
+        "scenes.legacy_scene_utils.migrate_scene.translate_legacy_scene",
+        slow_translation,
+    )
+    legacy = _legacy()
+    call_command("migrate_legacy_data")
+    assert Scene.objects.filter(key=legacy.key).exists()

@@ -3,6 +3,7 @@ import logging
 import re
 from typing import Any
 
+from django.conf import settings
 from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -13,6 +14,7 @@ from ninja.pagination import LimitOffsetPagination, paginate
 
 from main.ninja_auth import session_auth
 from scenes.legacy_scene_utils.migrate_scene import (
+    TranslationTimeout,
     UntranslatableScene,
     legacy_title,
     migrate_scene,
@@ -84,8 +86,8 @@ def get_scene_meta(request, key: str):
 
     200 for every scene ``get_scene`` serves, 404 for an unknown key. A legacy
     scene ``get_scene`` can't serve (its migration fails: 500; its math isn't
-    ASCII: 404) still gets 200 here, with the title its migration would give
-    it.
+    ASCII or its translation times out: 404) still gets 200 here, with the
+    title its migration would give it.
     """
     # A legacy key outside the pattern never migrates, so get_scene 404s it.
     if not re.match(SCENE_KEY_PATTERN, key):
@@ -119,9 +121,12 @@ def get_scene(request, key: str):
         legacy.times_accessed += 1
         legacy.save()
         try:
-            migrate_scene(legacy)
+            migrate_scene(legacy, settings.LEGACY_TRANSLATION_TIME_LIMIT)
         except UntranslatableScene:
             raise Http404 from None
+        except TranslationTimeout:
+            # Serves the stored copy, or 404s.
+            logger.exception("Translating legacy scene %s timed out", key)
         except Exception:
             # A translator bug shouldn't break a scene that migrated before.
             if not Scene.objects.filter(key=key).exists():

@@ -2,6 +2,10 @@ import copy
 import logging
 import math
 import re
+import signal
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import pydantic
@@ -181,9 +185,52 @@ class UntranslatableScene(Exception):
     """A legacy scene whose translation has non-ASCII math text."""
 
 
-def migrate_scene(legacy_scene: LegacyScene) -> TranslatedScene | None:
+class TranslationTimeout(Exception):
+    """Translating a legacy scene ran past its time limit."""
+
+
+def _raise_timeout(signum, frame):
+    raise TranslationTimeout
+
+
+@contextmanager
+def time_limit(seconds: float | None) -> Iterator[None]:
+    """
+    Raise ``TranslationTimeout`` in the body once ``seconds`` of wall-clock
+    time pass, via SIGALRM. The body runs uncapped when ``seconds`` is None,
+    off the main thread, which alone can set a signal handler (as under
+    Django's threaded runserver), or when another ITIMER_REAL timer is armed.
+    """
+    if (
+        seconds is None
+        or threading.current_thread() is not threading.main_thread()
+        or signal.getitimer(signal.ITIMER_REAL)[0]
+    ):
+        yield
+        return
+    previous = signal.signal(signal.SIGALRM, _raise_timeout)
     try:
-        translated = translate_legacy_scene(legacy_scene.dehydrated)
+        signal.setitimer(signal.ITIMER_REAL, seconds)
+        yield
+    finally:
+        # Nested, so the handler is restored even if the alarm fires here.
+        try:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+        finally:
+            signal.signal(signal.SIGALRM, previous)
+
+
+def migrate_scene(
+    legacy_scene: LegacyScene, time_limit_seconds: float | None = None
+) -> TranslatedScene | None:
+    """
+    Translate a legacy scene and store the result as its legacy ``Scene``.
+    ``time_limit_seconds`` caps the translation only, never the writes: past
+    it, ``TranslationTimeout`` is raised and nothing is written.
+    """
+    try:
+        with time_limit(time_limit_seconds):
+            translated = translate_legacy_scene(legacy_scene.dehydrated)
     except pydantic.ValidationError as e:
         if any(x["type"] != NON_ASCII_MATH for x in e.errors()):
             raise

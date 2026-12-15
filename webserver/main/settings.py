@@ -194,6 +194,11 @@ NINJA_PAGINATION_PER_PAGE = 20
 # on every GET. 256 KiB is about 2.5x the largest real scene (98 KB).
 DATA_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
 
+# Seconds a scene GET may spend translating a legacy scene; the slowest real
+# scene takes about 0.15 s on a developer laptop. Enforced on the main thread
+# only, which is where gunicorn's default sync worker serves requests.
+LEGACY_TRANSLATION_TIME_LIMIT = 2.0
+
 MIDDLEWARE = [
     # Must precede CorsMiddleware; see the class docstring.
     "main.middleware.ScopedCorsCredentialsMiddleware",
