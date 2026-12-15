@@ -54,6 +54,8 @@ export type Config = {
   next: { url: string; checkout: string; backendCheckout: string };
   /** docker-compose.yml of the stack whose database the backend uses. */
   composeFile: string;
+  /** The database the backend uses, in that stack's `db` service; default `math3d`. */
+  database?: string;
 };
 
 export const EXAMPLE_CONFIG: Config = {
@@ -67,6 +69,7 @@ export const EXAMPLE_CONFIG: Config = {
     backendCheckout: "/path/to/math3d-next",
   },
   composeFile: "/path/to/math3d-next/docker-compose.yml",
+  database: "math3d",
 };
 
 /** The checkout's short commit, suffixed `-dirty` when tracked files differ. */

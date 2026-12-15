@@ -160,7 +160,7 @@ const capture = async () => {
     keys = keys.filter((k) => wanted.has(k));
   }
   if (values.limit) keys = keys.slice(0, positiveInt("limit", values.limit));
-  access.save(store, cfg.composeFile, keys);
+  access.save(store, cfg, keys);
   try {
     const { commits, captured } = await captureAll(store, cfg, {
       keys,
@@ -177,7 +177,7 @@ const capture = async () => {
     });
     console.log(`captured ${captured}`, commits);
   } finally {
-    access.restore(store, cfg.composeFile);
+    access.restore(store, cfg);
   }
 };
 
@@ -193,7 +193,7 @@ const pairs = () => {
     targets,
     cfg.thresholds ?? {},
     access.takenOver(
-      cfg.composeFile,
+      cfg,
       entries.map((e) => e.key),
     ),
   );
@@ -354,7 +354,7 @@ const aiReviewCommand = async () => {
 const commands: Record<string, () => Promise<void> | void> = {
   sample,
   capture,
-  "restore-counts": () => access.restore(store, config().composeFile),
+  "restore-counts": () => access.restore(store, config()),
   review,
   calibrate,
   verdict,

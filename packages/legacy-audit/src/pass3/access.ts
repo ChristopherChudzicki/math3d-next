@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import type { Store } from "./store.ts";
+import type { Config } from "./targets.ts";
 
 /**
  * Every capture GETs the scene, which bumps `times_accessed` on its
@@ -11,7 +12,9 @@ type Counts = Record<string, { legacy: number | null; scene: number | null }>;
 const FILE = "access_counts.json";
 const KEY = /^[A-Za-z0-9_-]+$/;
 
-const psql = (composeFile: string, sql: string) =>
+type Db = Pick<Config, "composeFile" | "database">;
+
+const psql = ({ composeFile, database = "math3d" }: Db, sql: string) =>
   execFileSync(
     "docker",
     [
@@ -25,7 +28,7 @@ const psql = (composeFile: string, sql: string) =>
       "-U",
       "docker",
       "-d",
-      "math3d",
+      database,
       "-v",
       "ON_ERROR_STOP=1",
       "-At",
@@ -43,21 +46,21 @@ const quoted = (keys: string[]) =>
     })
     .join(",");
 
-const read = (composeFile: string, table: string, keys: string[]) => {
+const read = (db: Db, table: string, keys: string[]) => {
   const out = psql(
-    composeFile,
+    db,
     `SELECT coalesce(json_object_agg(key, times_accessed), '{}') FROM ${table} WHERE key IN (${quoted(keys)})`,
   );
   return JSON.parse(out) as Record<string, number>;
 };
 
 /** Records the counts of keys not already recorded. */
-export const save = (store: Store, composeFile: string, keys: string[]) => {
+export const save = (store: Store, db: Db, keys: string[]) => {
   const counts: Counts = store.has(FILE) ? store.readJson<Counts>(FILE) : {};
   const fresh = keys.filter((key) => !(key in counts));
   if (!fresh.length) return;
-  const legacy = read(composeFile, "scenes_legacyscene", fresh);
-  const scene = read(composeFile, "scenes_scene", fresh);
+  const legacy = read(db, "scenes_legacyscene", fresh);
+  const scene = read(db, "scenes_scene", fresh);
   for (const key of fresh) {
     counts[key] = { legacy: legacy[key] ?? null, scene: scene[key] ?? null };
   }
@@ -68,7 +71,7 @@ export const save = (store: Store, composeFile: string, keys: string[]) => {
  * A Scene row the first capture created gets the legacy count, which is what
  * migrate_scene carries over to it.
  */
-export const restore = (store: Store, composeFile: string) => {
+export const restore = (store: Store, db: Db) => {
   if (!store.has(FILE)) return;
   const counts = store.readJson<Counts>(FILE);
   const rows = (pick: (c: Counts[string]) => number | null) =>
@@ -80,7 +83,7 @@ export const restore = (store: Store, composeFile: string) => {
     quoted(values.map(([key]) => key));
     const list = values.map(([key, n]) => `('${key}', ${Math.trunc(n)})`);
     psql(
-      composeFile,
+      db,
       `UPDATE ${table} AS t SET times_accessed = v.n FROM (VALUES ${list.join(",")}) AS v(key, n) WHERE t.key = v.key`,
     );
   };
@@ -98,10 +101,10 @@ export const restore = (store: Store, composeFile: string) => {
  * Keys whose Scene row is taken over (`is_legacy` false): a seed file owns its
  * content, so math3d-next serves it instead of translating the legacy scene.
  */
-export const takenOver = (composeFile: string, keys: string[]) =>
+export const takenOver = (db: Db, keys: string[]) =>
   new Set(
     psql(
-      composeFile,
+      db,
       `SELECT key FROM scenes_scene WHERE NOT is_legacy AND key IN (${quoted(keys)})`,
     )
       .split("\n")
