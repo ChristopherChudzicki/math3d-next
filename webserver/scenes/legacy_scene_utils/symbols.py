@@ -13,42 +13,70 @@ _UNBRACED = re.compile(r"[A-Za-z0-9+-]|\\[A-Za-z]+")
 # symbols_test.py checks the copy.
 _COMMANDS = json.loads((Path(__file__).parent / "subscript_names.json").read_text())
 GREEK = frozenset(_COMMANDS["greek"])
-_NAME_COMMANDS = GREEK | frozenset(_COMMANDS["functions"])
-# Commands whose braced text the parser accepts as a name.
-_SPLICED = re.compile(r"\\(?:operatorname|mathrm|hat|vec|bar|tilde)\s*(?=\{)")
+# The parser rejects `\sum` anywhere, as unsupported.
+_NAME_COMMANDS = GREEK | frozenset(_COMMANDS["functions"]) - {"sum"}
+# Upright text and braces read as if they weren't there.
+_OPENS = re.compile(r"\\(?:operatorname|mathrm)\s*\{|\{")
+# An accent over one letter, as the parser's decoratedNameRule reads it.
+_ACCENTED = re.compile(
+    rf"\\(?:hat|vec|bar|tilde)\s*\{{\s*"
+    rf"(?:[A-Za-z]|\\(?:{'|'.join(sorted(GREEK))}|imath|jmath)(?![A-Za-z]))\s*\}}"
+)
 _COMMAND = re.compile(r"\\([A-Za-z]+)\s*")
 _SPACE = re.compile(r"\\[ ,;:!]|[\s~]")
+# Reading a subscript takes time that grows with its depth. No legacy
+# subscript that holds a name nests more than 2 deep.
+MAX_DEPTH = 8
+
+
+def too_deep(group: str) -> bool:
+    """Whether ``group``'s braces nest deeper than ``MAX_DEPTH``."""
+    depth = 0
+    for char in group:
+        depth += char == "{"
+        depth -= char == "}"
+        if depth > MAX_DEPTH:
+            return True
+    return False
 
 
 def is_subscript_name(group: str) -> bool:
     """Whether the parser reads a braced subscript's contents ``group`` as a
-    name, rather than rejecting them: letters, digits, Greek letters and
-    function names, with one nested subscript last, or else one lone sign."""
+    name, rather than rejecting them: letters, digits, Greek letters, function
+    names and accented letters, with one nested subscript last, or else one
+    lone sign. Too deep a subscript (``too_deep``) is read as no name."""
+    return not too_deep(group) and _is_name(group)
+
+
+def _is_name(group: str) -> bool:
     if group.strip() in _SIGNS:
         return True
     named = False
+    opened = 0
     i = 0
     while i < len(group):
-        char = group[i]
         command = _COMMAND.match(group, i)
         if space := _SPACE.match(group, i):
             i = space.end()
-        elif re.match(r"[A-Za-z0-9]", char):
+        elif re.match(r"[A-Za-z0-9]", group[i]):
             named = True
             i += 1
-        elif (spliced := _SPLICED.match(group, i)) or char == "{":
-            start = spliced.end() if spliced else i
-            end = group_end(group, start)
-            if end is None:
-                return False
-            group = group[:i] + group[start + 1 : end - 1] + group[end:]
+        elif accented := _ACCENTED.match(group, i):
+            named = True
+            i = accented.end()
+        elif opens := _OPENS.match(group, i):
+            opened += 1
+            i = opens.end()
+        elif group[i] == "}" and opened:
+            opened -= 1
+            i += 1
         elif command and command[1] in _NAME_COMMANDS:
             named = True
             i = command.end()
-        elif char == "_":
+        elif group[i] == "_":
             if group[i + 1 : i + 2] == "{":
                 end = group_end(group, i + 1)
-                if end is None or not is_subscript_name(group[i + 2 : end - 1]):
+                if end is None or not _is_name(group[i + 2 : end - 1]):
                     return False
             elif token := _UNBRACED.match(group, i + 1):
                 end = token.end()
@@ -56,10 +84,11 @@ def is_subscript_name(group: str) -> bool:
                     return False
             else:
                 return False
-            return not _SPACE.sub("", group[end:])
+            # Only the braces it sits in may close after it.
+            return _SPACE.sub("", group[end:]) == "}" * opened
         else:
             return False
-    return named
+    return named and not opened
 
 
 def _name(group: str) -> str:

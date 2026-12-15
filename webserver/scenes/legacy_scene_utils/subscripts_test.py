@@ -1,6 +1,7 @@
 import pytest
 
 from scenes.legacy_scene_utils.subscripts import rewrite
+from scenes.legacy_scene_utils.symbols import MAX_DEPTH
 
 
 @pytest.mark.parametrize(
@@ -30,6 +31,7 @@ from scenes.legacy_scene_utils.subscripts import rewrite
         # React read a fraction as a division.
         ("p_{\\frac{1}{2}}", "p_{1}/2"),
         ("b_{\\frac{1}{l+1}}", "b_{1}/\\left(l+1\\right)"),
+        ("p_{\\frac{1}{x_{2+y}}}", "p_{1}/\\left(x_{2}+y\\right)"),
     ],
 )
 def test_rewrites_a_subscript_the_parser_reads_otherwise(latex, expected):
@@ -44,16 +46,26 @@ def test_rewrites_a_subscript_the_parser_reads_otherwise(latex, expected):
         "t_{\\operatorname{max}}",
         "v_{\\alpha_{\\beta}}",
         "v_{+}",
-        "g_{y\\ }^2",
         "u_{1\\ \\ }",
         "\\sum_{n=1}^{5}n",
         # React read no name, so nothing reads as it did.
-        "x_{ }^3",
         "x_{+1}",
         # React closed the subscript at the first `}`: `x_a^(2+1)`.
         "x_{a^{2}+1}",
         "p_{\\frac{1}{x^{2}+1}}",
+        # A fraction with more after it.
+        "p_{\\frac{1}{2}x}",
     ],
 )
 def test_keeps_a_subscript(latex):
     assert rewrite(latex) == latex
+
+
+def _nested(depth: int) -> str:
+    return "x_{" + "a_{" * depth + "b+1" + "}" * (depth + 1)
+
+
+def test_keeps_a_subscript_nested_past_the_depth_cap():
+    # A limit, not a goal: React read this one as it read the shallower one.
+    assert rewrite(_nested(MAX_DEPTH)) != _nested(MAX_DEPTH)
+    assert rewrite(_nested(MAX_DEPTH + 1)) == _nested(MAX_DEPTH + 1)

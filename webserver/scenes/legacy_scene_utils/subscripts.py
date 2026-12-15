@@ -5,20 +5,22 @@ React removed a subscript's braces, so typing that ran on inside a subscript
 read as if it were outside: ``r_{2\\left(t\\right)}`` was ``r_2(t)``. The parser
 reads a subscript whole: it rejects one holding anything but a name, and reads
 a name on past a space. The subscript keeps the name React read, and the rest
-moves after it:
-``r_{2}\\left(t\\right)``, ``x_{1,x}`` → ``x_{1},x``, ``C_{EM_0sign}`` →
-``C_{EM_{0sign}}``.
+moves after it: ``r_{2\\left(t\\right)}`` → ``r_{2}\\left(t\\right)``,
+``x_{1,x}`` → ``x_{1},x``. Text after a nested subscript joins it, as React read
+it: ``C_{EM_0sign}`` → ``C_{EM_{0sign}}``.
 
 React closed a subscript at the first ``}`` after it, not the matching one, so
 ``x_{a^{2}+1}`` was ``x_a^(2+1)``. A subscript holding such a ``}`` with more
-after it stays, and errors, rather than read either way.
+after it stays, and errors, rather than read either way. Too deep a subscript
+(``symbols.too_deep``) stays as written, too.
 """
 
 import re
+from string import ascii_letters
 
 from scenes.legacy_scene_utils import mathquill
 from scenes.legacy_scene_utils.mathquill import group_end
-from scenes.legacy_scene_utils.symbols import GREEK, is_subscript_name
+from scenes.legacy_scene_utils.symbols import GREEK, is_subscript_name, too_deep
 
 _ALNUM = re.compile(r"[A-Za-z0-9]+")
 # A name, a space, then more: React's math.js ended the name at the space, and
@@ -26,8 +28,7 @@ _ALNUM = re.compile(r"[A-Za-z0-9]+")
 _SPACED = re.compile(r"(?<![\\A-Za-z0-9])[A-Za-z0-9]+(?:\\ |[\s~])+(?![\s~}]|\\ |$)")
 # What may follow a `}` that React took as a subscript's end: a fence's right
 # side, or space, reads the same either way.
-_HARMLESS_AFTER = re.compile(r"(?:\\right(?:\\[A-Za-z]+|\\.|.)|\\ |[\s~])*")
-_COMMAND_BEFORE = re.compile(r"\\([A-Za-z]+)\s*$")
+_HARMLESS_AFTER = re.compile(r"(?:\\right(?:\\[A-Za-z]+|\\.|[^\\])|\\ |[\s~])*")
 _ONE = re.compile(r"[A-Za-z0-9]")
 
 
@@ -95,6 +96,7 @@ def _fraction(group: str) -> tuple[str, str] | None:
     denominator = group[numerator_end + 1 : end - 1]
     if _closes_early(denominator):
         return None
+    denominator = rewrite(mathquill.brace_subscript_runs(denominator))
     if not _ONE.fullmatch(denominator):
         denominator = f"\\left({denominator}\\right)"
     return numerator, f"/{denominator}"
@@ -102,7 +104,8 @@ def _fraction(group: str) -> tuple[str, str] | None:
 
 def _split(group: str) -> str | None:
     """A rejected subscript's contents as React read them: the name, braced,
-    then the rest; None if React read no name there."""
+    then the rest. None if it stays as written: React read no name there, or
+    closed it early."""
     if (fraction := _fraction(group)) is not None:
         name, rest = fraction
     else:
@@ -113,6 +116,22 @@ def _split(group: str) -> str | None:
     return f"{{{_nested(name)}}}{rest}"
 
 
+def _command_before(latex: str, end: int) -> str | None:
+    """The command, such as ``\\sum``, that ``latex`` before ``end`` ends in,
+    spaces aside."""
+    while end > 0 and latex[end - 1].isspace():
+        end -= 1
+    start = end
+    while start > 0 and latex[start - 1] in ascii_letters:
+        start -= 1
+    return latex[start:end] if 0 < start < end and latex[start - 1] == "\\" else None
+
+
+def rewrite_mathquill(latex: str) -> str:
+    """``mathquill.rewrite``, then ``rewrite``, as the translator applies them."""
+    return rewrite(mathquill.rewrite(latex))
+
+
 def rewrite(latex: str) -> str:
     out = []
     i = 0
@@ -121,19 +140,22 @@ def rewrite(latex: str) -> str:
         if end is None:
             break
         group = latex[sub + 2 : end - 1]
+        if too_deep(group) or (is_subscript_name(group) and not _SPACED.search(group)):
+            out.append(latex[i:end])
+            i = end
+            continue
         # `\sum_{n=1}` holds a sum's bounds, not a name's subscript.
-        command = _COMMAND_BEFORE.search(latex, 0, sub)
-        on_name = command is None or command[1] in GREEK
-        read_whole = is_subscript_name(group) and not _SPACED.search(group)
-        split = _split(group) if on_name and not read_whole else None
+        command = _command_before(latex, sub)
+        split = _split(group) if command is None or command in GREEK else None
         if split is None:
             out.append(latex[i : sub + 2])
             i = sub + 2
             continue
         # `\cdot` before a letter needs a space to stay `\cdot`.
-        command_end = (
-            re.search(r"\\[A-Za-z]+$", split) and latex[end : end + 1].isalpha()
+        space = (
+            mathquill.ends_in_command(split, len(split))
+            and latex[end : end + 1].isalpha()
         )
-        out.append(f"{latex[i:sub]}_{split}{' ' if command_end else ''}")
+        out.append(f"{latex[i:sub]}_{split}{' ' if space else ''}")
         i = end
     return "".join(out) + latex[i:]

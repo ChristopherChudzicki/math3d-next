@@ -1,8 +1,8 @@
-"""Tests of the translator's copy of the parser's subscript rule.
+"""Tests of ``subscript_names.json``, the translator's copy of the commands the
+parser reads as names in a subscript, and of the rule that reads them.
 
-``subscript_names.json`` copies the commands the parser reads as names in a
-subscript: ``GREEK_LETTERS`` in ``packages/parser/src/rules/util.ts`` and the
-function names in ``functionNames.ts``. Rewrite it, from ``webserver/``, with::
+``packages/parser/src/rules/subscriptNames.spec.ts`` pins the parser's lists in
+an inline snapshot. Rewrite the copy, from ``webserver/``, with::
 
     uv run python -c "from scenes.legacy_scene_utils.symbols_test import write_json; write_json()"
 """
@@ -14,34 +14,25 @@ from pathlib import Path
 
 import pytest
 
+from scenes.legacy_scene_utils.symbols import MAX_DEPTH, is_subscript_name
+
 _HERE = Path(__file__).parent
-_RULES = _HERE.parents[2] / "packages" / "parser" / "src" / "rules"
-# How functionNames.ts builds its trig family from `trig`.
-_TRIG_FAMILY = """const trigFamily = [
-  ...trig,
-  ...trig.map((n) => `arc${n}`),
-  ...trig.map((n) => `${n}h`),
-  ...trig.map((n) => `arc${n}h`),
-];"""
+_SPEC = (
+    _HERE.parents[2]
+    / "packages"
+    / "parser"
+    / "src"
+    / "rules"
+    / "subscriptNames.spec.ts"
+)
 
 
 def parser_names() -> dict[str, list[str]]:
-    """The parser's Greek letters and function names, less ``div`` (÷)."""
-    util = (_RULES / "util.ts").read_text()
-    greek = re.search(r'const GREEK_LETTERS =\s*"([^"]+)"', util)
-    functions = (_RULES / "functionNames.ts").read_text()
-    trig_list = re.search(r"const trig = \[([^\]]*)\]", functions)
-    assert greek and trig_list and _TRIG_FAMILY in functions, (
-        "the parser's lists moved; update parser_names"
-    )
-    trig = re.findall(r'"(\w+)"', trig_list[1])
-    family = [*trig, *(f"arc{n}" for n in trig), *(f"{n}h" for n in trig)]
-    family += [f"arc{n}h" for n in trig]
-    arity = functions.split("FUNCTION_ARITY", 1)[1].split("};", 1)[0]
-    named = re.findall(r'^\s*(\w+): "(?:one|many)"', arity, re.MULTILINE)
+    """The lists pinned in the parser's inline snapshot."""
+    snapshot = _SPEC.read_text().split("toMatchInlineSnapshot(`")[1].split("`")[0]
     return {
-        "greek": greek[1].split("|"),
-        "functions": sorted(n for n in family + named if n != "div"),
+        key: re.findall(r'"([^"]+)"', names)
+        for key, names in re.findall(r'"(\w+)": \[([^\]]*)\]', snapshot)
     }
 
 
@@ -52,8 +43,8 @@ def write_json() -> None:
 
 # The webserver container mounts webserver/ alone; CI checks out the whole repo.
 @pytest.mark.skipif(
-    not _RULES.exists() and not os.environ.get("CI"),
-    reason="the parser's source isn't mounted here",
+    not _SPEC.exists() and not os.environ.get("CI"),
+    reason="the parser's spec isn't mounted here",
 )
 def test_the_subscript_names_are_the_parsers():
     copy = json.loads((_HERE / "subscript_names.json").read_text())
@@ -61,3 +52,24 @@ def test_the_subscript_names_are_the_parsers():
         "subscript_names.json is stale; rewrite it with the command in this "
         "module's docstring"
     )
+
+
+@pytest.mark.parametrize(
+    ("group", "expected"),
+    [
+        ("a_\\theta", True),
+        # A bare subscript takes a Greek letter only.
+        ("a_\\cos", False),
+        ("a_", False),
+        ("{a_{b}}", True),
+        ("\\hat{\\imath}", True),
+        # An accent goes over one letter.
+        ("\\hat{ab}", False),
+        ("\\sum", False),
+        # The depth cap, a limit, not a goal: the parser reads both as names.
+        ("a_{" * MAX_DEPTH + "b" + "}" * MAX_DEPTH, True),
+        ("a_{" * (MAX_DEPTH + 1) + "b" + "}" * (MAX_DEPTH + 1), False),
+    ],
+)
+def test_is_subscript_name(group, expected):
+    assert is_subscript_name(group) == expected

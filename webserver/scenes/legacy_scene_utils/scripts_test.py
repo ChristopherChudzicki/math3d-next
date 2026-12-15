@@ -12,6 +12,7 @@ from scenes.legacy_scene_utils.scripts import rewrite, rewrite_properties
         ("x_{a_{c}}_b", "x_{a_{c_{b}}}"),
         ("x_{a_c}_b", "x_{a_{c_{b}}}"),
         ("x_{a_\\theta}_b", "x_{a_{\\theta_{b}}}"),
+        ("x_{\\hat{a}}_b", "x_{\\hat{a}_{b}}"),
         # The first exponent stays braced: the parser reads `e^((-a)^2)`.
         ("e^{-a}^2", "e^{{-a}^{2}}"),
         ("e^{a}^{b}+1", "e^{{a}^{b}}+1"),

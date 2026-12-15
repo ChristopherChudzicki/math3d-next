@@ -11,7 +11,6 @@ from scenes.legacy_scene_utils import (
     brackets,
     definitions,
     mathjs3,
-    mathquill,
     operators,
     parens,
     pdiff,
@@ -228,7 +227,7 @@ class ItemMigrator:
 
     def rewrite_mathquill(self, props: dict) -> dict:
         return {
-            key: subscripts.rewrite(mathquill.rewrite(value))
+            key: subscripts.rewrite_mathquill(value)
             if isinstance(value, str) and key not in self.PLAIN_TEXT
             else value
             for key, value in props.items()
