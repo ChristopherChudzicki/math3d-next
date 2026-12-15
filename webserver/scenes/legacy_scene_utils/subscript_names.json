@@ -1,4 +1,7 @@
 {
+  "accents": ["bar", "hat", "tilde", "vec"],
+  "decorativeCommands": ["mathrm", "operatorname"],
+  "dotless": ["imath", "jmath"],
   "functions": [
     "abs",
     "arccos",

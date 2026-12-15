@@ -45,7 +45,8 @@ def test_keeps_text_as_written(latex):
 
 
 def test_nests_no_deeper_than_the_depth_cap():
-    # A limit, not a goal: the parser reads the subscript nested last.
+    # A limit, not a goal: past the cap `_c` follows the nested subscript, which
+    # the parser rejects.
     name = "a_{" * (MAX_DEPTH + 1) + "b" + "}" * (MAX_DEPTH + 1)
     assert rewrite(f"x_{{{name}}}_c") == f"x_{{{name}_{{c}}}}"
 

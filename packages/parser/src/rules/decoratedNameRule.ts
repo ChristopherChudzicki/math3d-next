@@ -143,4 +143,4 @@ const decoratedNameRule: TextParserRule = {
 };
 
 export default decoratedNameRule;
-export { ACCENTS, DecoratedNameError, UNSUPPORTED };
+export { ACCENTS, DOTLESS, DecoratedNameError, UNSUPPORTED };

@@ -1,18 +1,35 @@
 import { expect, it } from "vitest";
-import { UNSUPPORTED } from "./decoratedNameRule";
+import { ACCENTS, DOTLESS, UNSUPPORTED } from "./decoratedNameRule";
 import { WORD_COMMANDS } from "./subscriptRule";
-import { NAME_COMMANDS } from "./util";
+import { DECORATIVE_COMMANDS, NAME_COMMANDS } from "./util";
 
 // After changing these lists, rewrite
 // `webserver/scenes/legacy_scene_utils/subscript_names.json` (the command is in
 // `symbols_test.py`).
-it("reads these commands as names in a subscript, unless unsupported", () => {
+it("reads these commands in a name in a subscript", () => {
   expect({
     nameCommands: NAME_COMMANDS.split("|").sort(),
     functions: [...WORD_COMMANDS].sort(),
     unsupported: UNSUPPORTED.flatMap(({ commands }) => commands).sort(),
+    accents: [...ACCENTS].sort(),
+    dotless: Object.keys(DOTLESS).sort(),
+    decorativeCommands: [...DECORATIVE_COMMANDS].sort(),
   }).toMatchInlineSnapshot(`
     {
+      "accents": [
+        "bar",
+        "hat",
+        "tilde",
+        "vec",
+      ],
+      "decorativeCommands": [
+        "mathrm",
+        "operatorname",
+      ],
+      "dotless": [
+        "imath",
+        "jmath",
+      ],
       "functions": [
         "abs",
         "arccos",

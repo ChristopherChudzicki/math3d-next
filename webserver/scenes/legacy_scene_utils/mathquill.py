@@ -2,6 +2,7 @@
 from math3d-react's preprocessing (``react:utils/mathquill/preprocessMathQuill.js``)."""
 
 import re
+from string import ascii_letters
 
 _NAME_CHAR = re.compile(r"[A-Za-z0-9]")
 _UPRIGHT = re.compile(r"\\operatorname\{([A-Za-z]+)\}")
@@ -12,12 +13,18 @@ _MID_WORD = frozenset({"re", "im"})
 _OVERLINE = re.compile(r"\\overline(?![A-Za-z])")
 
 
+def command_before(text: str, end: int) -> str | None:
+    """The name, without its backslash (``cdot``), of the command that ``text``
+    before ``end`` ends in; None if it ends in none."""
+    start = end
+    while start > 0 and text[start - 1] in ascii_letters:
+        start -= 1
+    return text[start:end] if 0 < start < end and text[start - 1] == "\\" else None
+
+
 def ends_in_command(text: str, end: int) -> bool:
     """Whether ``text`` before ``end`` ends in a command such as ``\\cdot``."""
-    start = end
-    while start > 0 and text[start - 1].isalpha():
-        start -= 1
-    return 0 < start < end and text[start - 1] == "\\"
+    return command_before(text, end) is not None
 
 
 def _unwrap_upright(latex: str) -> str:

@@ -52,8 +52,10 @@ def _script(nodes: list[Node], i: int, script: str) -> str | None:
 def _ends_exponent(nodes: list[Node], end: int) -> bool:
     """Whether the exponent ending at ``end`` is last in its group or followed by
     one of ``_LOOSER_THAN_POWER``."""
-    rest = [node for node in nodes[end:] if SPACE.sub("", text([node]))]
-    return not rest or rest[0] in _LOOSER_THAN_POWER
+    for i in range(end, len(nodes)):
+        if SPACE.sub("", text([nodes[i]])):
+            return nodes[i] in _LOOSER_THAN_POWER
+    return True
 
 
 def _subscripted(name: str, subscript: str) -> str:

@@ -47,7 +47,7 @@ def test_rewrites_a_subscript_the_parser_reads_otherwise(latex, expected):
         "v_{\\alpha_{\\beta}}",
         "v_{+}",
         "u_{1\\ \\ }",
-        "\\sum_{n=1}^{5}n",
+        "\\sum _{n=1}^{5}n",
         # React read no name, so nothing reads as it did.
         "x_{+1}",
         # React closed the subscript at the first `}`: `x_a^(2+1)`.
@@ -55,6 +55,8 @@ def test_rewrites_a_subscript_the_parser_reads_otherwise(latex, expected):
         "p_{\\frac{1}{x^{2}+1}}",
         # A fraction with more after it.
         "p_{\\frac{1}{2}x}",
+        # Unclosed.
+        "x_{1,x",
     ],
 )
 def test_keeps_a_subscript(latex):
@@ -62,7 +64,18 @@ def test_keeps_a_subscript(latex):
 
 
 def test_reads_a_run_of_fence_sides_in_linear_time():
-    latex = "x_{a{b}" + "\\right\\a" * 300 + "+}"
+    kept = "x_{a{b}" + "\\right\\a" * 300 + "+}"
+    assert rewrite(kept) == kept
+    sides = "\\right{\\right}" * 8000
+    assert rewrite("x_{a{}" + sides + "}") == "x_{a}{}" + sides
+
+
+@pytest.mark.parametrize(
+    "latex",
+    ["x_{" + "a_" * 1000 + "a}", "x_{a" + "_{b}" * 1000 + "+1}"],
+)
+def test_keeps_a_name_with_more_subscripts_than_the_cap(latex):
+    # A limit, not a goal: React read the name, as it read a shorter one.
     assert rewrite(latex) == latex
 
 

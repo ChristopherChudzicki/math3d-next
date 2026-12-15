@@ -1,5 +1,5 @@
 """Tests of ``subscript_names.json``, the translator's copy of the commands the
-parser reads as names in a subscript, and of the rule that reads them.
+parser reads in a name in a subscript, and of the rule that reads them.
 
 ``packages/parser/src/rules/subscriptNames.spec.ts`` pins the parser's lists in
 an inline snapshot. Rewrite the copy, from ``webserver/``, with::
@@ -17,14 +17,7 @@ import pytest
 from scenes.legacy_scene_utils.symbols import MAX_DEPTH, is_subscript_name, symbol_text
 
 _HERE = Path(__file__).parent
-_SPEC = (
-    _HERE.parents[2]
-    / "packages"
-    / "parser"
-    / "src"
-    / "rules"
-    / "subscriptNames.spec.ts"
-)
+_SPEC = _HERE.parents[2] / "packages/parser/src/rules/subscriptNames.spec.ts"
 
 
 def parser_names() -> dict[str, list[str]]:

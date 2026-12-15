@@ -8,27 +8,29 @@ _SIGNS = {"+": "$plus", "-": "$minus"}
 
 _UNBRACED = re.compile(r"[A-Za-z0-9+-]|\\[A-Za-z]+")
 
-# The commands the parser reads as names in a subscript: its `NAME_COMMANDS`,
-# the Greek letters, and function names, less those decoratedNameRule rejects
-# anywhere (`\sum`). `subscript_names.json` copies them from the parser;
-# symbols_test.py checks the copy.
+# `subscript_names.json` copies the parser's command lists; symbols_test.py
+# checks the copy.
 _COMMANDS = json.loads((Path(__file__).parent / "subscript_names.json").read_text())
-GREEK = frozenset(_COMMANDS["nameCommands"])
-_NAME_COMMANDS = (GREEK | frozenset(_COMMANDS["functions"])) - frozenset(
+# The parser's `NAME_COMMANDS`, its Greek letters.
+NAME_COMMANDS = frozenset(_COMMANDS["nameCommands"])
+# The commands it reads as names in a subscript: those and function names, less
+# those decoratedNameRule rejects anywhere (`\sum`).
+_SUBSCRIPT_COMMANDS = (NAME_COMMANDS | frozenset(_COMMANDS["functions"])) - frozenset(
     _COMMANDS["unsupported"]
 )
+_DECORATIVE = "|".join(_COMMANDS["decorativeCommands"])
 # Upright text and braces read as if they weren't there.
-_OPENS = re.compile(r"\\(?:operatorname|mathrm)\s*\{|\{")
+_OPENS = re.compile(rf"\\(?:{_DECORATIVE})\s*\{{|\{{")
 # An accent over one braced letter; the parser also takes one with a subscript
 # under it, or an unbraced letter.
 _ACCENTED = re.compile(
-    rf"\\(?:hat|vec|bar|tilde)\s*\{{\s*"
-    rf"(?:[A-Za-z]|\\(?:{'|'.join(sorted(GREEK))}|imath|jmath)(?![A-Za-z]))\s*\}}"
+    rf"\\(?:{'|'.join(_COMMANDS['accents'])})\s*\{{\s*"
+    rf"(?:[A-Za-z]|\\(?:{'|'.join(_COMMANDS['nameCommands'] + _COMMANDS['dotless'])})"
+    rf"(?![A-Za-z]))\s*\}}"
 )
 _COMMAND = re.compile(r"\\([A-Za-z]+)\s*")
 _SPACE = re.compile(r"\\[ ,;:!]|[\s~]")
-# Reading a subscript takes time that grows with its depth. No legacy
-# subscript that holds a name nests more than 2 deep.
+# Reading a subscript takes time that grows with its depth.
 MAX_DEPTH = 8
 
 
@@ -73,7 +75,7 @@ def _is_name(group: str) -> bool:
         elif group[i] == "}" and opened:
             opened -= 1
             i += 1
-        elif command and command[1] in _NAME_COMMANDS:
+        elif command and command[1] in _SUBSCRIPT_COMMANDS:
             named = True
             i = command.end()
         elif group[i] == "_":
@@ -83,7 +85,7 @@ def _is_name(group: str) -> bool:
                     return False
             elif token := _UNBRACED.match(group, i + 1):
                 end = token.end()
-                if token[0].startswith("\\") and token[0][1:] not in GREEK:
+                if token[0].startswith("\\") and token[0][1:] not in NAME_COMMANDS:
                     return False
             else:
                 return False
@@ -103,7 +105,7 @@ def _name(group: str) -> str:
     group = _join_subscripts(group)
     if group.strip() in _SIGNS:
         return _SIGNS[group.strip()]
-    name = re.sub(r"\\(?:operatorname|mathrm)\{([^{}]*)\}", r"\1", group)
+    name = re.sub(rf"\\(?:{_DECORATIVE})\{{([^{{}}]*)\}}", r"\1", group)
     return re.sub(r"\\[ ,;:!]|[\s~{}\\]", "", name)
 
 

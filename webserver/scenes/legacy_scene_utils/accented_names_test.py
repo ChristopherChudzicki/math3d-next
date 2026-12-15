@@ -42,6 +42,7 @@ def test_decorates(latex, expected):
         # A mark inside a name.
         "xê",
         "x2ê",
+        "x_ê",
         "x_{ê}",
         "êa_{1ê}",
         "ê_ê",
@@ -76,15 +77,11 @@ def test_a_scene_is_renamed_throughout_and_noted():
     ]
 
 
-@pytest.mark.parametrize(
-    ("name", "other"),
-    [("êθ", "êtheta")],
-)
-def test_a_scene_with_two_names_for_one_decorated_name_keeps_its_e_hat(name, other):
+def test_a_scene_with_two_names_for_one_decorated_name_keeps_its_e_hat():
     scene = _dehydrated(
         symbols={
-            "a": {"type": "VARIABLE", "name": name, "value": "1"},
-            "b": {"type": "VARIABLE", "name": "b", "value": other},
+            "a": {"type": "VARIABLE", "name": "êθ", "value": "1"},
+            "b": {"type": "VARIABLE", "name": "b", "value": "êtheta"},
         }
     )
     with pytest.raises(pydantic.ValidationError, match="ê"):

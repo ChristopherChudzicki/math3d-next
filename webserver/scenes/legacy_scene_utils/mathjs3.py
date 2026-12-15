@@ -50,11 +50,26 @@ def _operand_start(nodes: list[Node], end: int) -> int | None:
     bracketed group."""
     called = end > 0 and any(_group(nodes[end - 1], o) for o in _CALL_OPEN)
     stop = end - 1 if called else end
-    for start in range(stop):
+    for start in _callee_starts(nodes, stop):
         written = text(nodes[start:stop])
         if nodes[start] not in _OPERATORS and CALLEE.fullmatch(written):
             return start
     return stop if called else None
+
+
+def _callee_starts(nodes: list[Node], stop: int) -> list[int]:
+    """In order, the only places a callee ending just before ``nodes[stop]``
+    can start: a few nodes back, or the first letter of a run of letters and
+    digits before ``stop`` or before a subscript ending there."""
+    starts = {stop - 1, stop - 2, stop - 3}
+    for run_end in (stop, stop - 2):
+        start = run_end
+        while start > 0 and _is_char(nodes[start - 1]):
+            start -= 1
+        while start < run_end and not str(nodes[start]).isalpha():
+            start += 1
+        starts.add(start)
+    return sorted(start for start in starts if 0 <= start < stop)
 
 
 def _inner(group: Group, brackets: tuple[str, str]) -> str:
@@ -101,11 +116,9 @@ def _properties(nodes: list[Node]) -> list[Node]:
     out = list(nodes)
     i = 0
     while i < len(out):
-        word = "".join(str(n) for n in out[i + 1 : i + 3])
-        is_property = (
-            out[i] == "."
-            and word in _PROPERTIES
-            and not (i + 3 < len(out) and _is_char(out[i + 3]))
+        word = "".join(str(n) for n in out[i + 1 : i + 3]) if out[i] == "." else ""
+        is_property = word in _PROPERTIES and not (
+            i + 3 < len(out) and _is_char(out[i + 3])
         )
         start = _operand_start(out, i) if is_property else None
         if start is not None:

@@ -45,7 +45,7 @@ def _greek_marked(char: str) -> str:
     """``char`` marked as its command, if a Greek letter the parser reads in a
     subscript; otherwise as it is, so the scene keeps its ``ê`` (``êℓ``)."""
     command = non_ascii.command(char)
-    if command is None or command[1:] not in symbols.GREEK:
+    if command is None or command[1:] not in symbols.NAME_COMMANDS:
         return char
     return f"{GREEK_MARK}{command[1:]}{GREEK_MARK_END}"
 

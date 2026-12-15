@@ -12,15 +12,20 @@ it: ``C_{EM_0sign}`` → ``C_{EM_{0sign}}``.
 React closed a subscript at the first ``}`` after it, not the matching one, so
 ``x_{a^{2}+1}`` was ``x_a^(2+1)``. A subscript holding such a ``}`` with more
 after it stays, and errors, rather than read either way. Too deep a subscript
-(``symbols.too_deep``) stays as written, too.
+(``symbols.too_deep``), or one whose name has more than ``symbols.MAX_DEPTH``
+subscripts, stays as written, too.
 """
 
 import re
-from string import ascii_letters
 
 from scenes.legacy_scene_utils import mathquill
 from scenes.legacy_scene_utils.mathquill import group_end
-from scenes.legacy_scene_utils.symbols import GREEK, is_subscript_name, too_deep
+from scenes.legacy_scene_utils.symbols import (
+    MAX_DEPTH,
+    NAME_COMMANDS,
+    is_subscript_name,
+    too_deep,
+)
 
 _ALNUM = re.compile(r"[A-Za-z0-9]+")
 # A name, a space, then more: React's math.js ended the name at the space, and
@@ -70,20 +75,18 @@ def _closes_early(latex: str) -> bool:
     for i, char in enumerate(latex):
         if char == "{":
             opens.append(latex[i - 1 : i] == "_")
-        elif (
-            char == "}"
-            and opens
-            and not opens.pop()
-            and not _HARMLESS_AFTER.fullmatch(latex, i + 1)
-        ):
-            return True
+        # If what follows is harmless, so is what follows any later `}` in it.
+        elif char == "}" and opens and not opens.pop():
+            return not _HARMLESS_AFTER.fullmatch(latex, i + 1)
     return False
 
 
 def _fraction(group: str) -> tuple[str, str] | None:
     """A subscript that is a fraction with a name as numerator,
-    ``\\frac{a}{b}``, as React read it: ``a`` and ``/b``. Any other fraction
-    (``\\frac{1}{2}x``, ``\\frac{a_{1}}{2}``) stays, and errors."""
+    ``\\frac{a}{b}``, as React read it: ``a`` and ``/b``, the denominator
+    rewritten and, unless one letter or digit, parenthesized. None for any other
+    fraction (``\\frac{1}{2}x``, ``\\frac{a_{1}}{2}``), which stays and errors,
+    or for a denominator React closed early."""
     if not group.startswith("\\frac{"):
         return None
     numerator_end = group_end(group, 5)
@@ -105,26 +108,15 @@ def _fraction(group: str) -> tuple[str, str] | None:
 def _split(group: str) -> str | None:
     """A rejected subscript's contents as React read them: the name, braced,
     then the rest. None if it stays as written: React read no name there, or
-    closed it early."""
+    closed it early, or the name has more than ``MAX_DEPTH`` subscripts."""
     if (fraction := _fraction(group)) is not None:
         name, rest = fraction
     else:
         name, end = _leading_name(group)
-        if not name or _closes_early(group[end:]):
+        if not name or name.count("_") > MAX_DEPTH or _closes_early(group[end:]):
             return None
         rest = rewrite(mathquill.brace_subscript_runs(group[end:]))
     return f"{{{_nested(name)}}}{rest}"
-
-
-def _command_before(latex: str, end: int) -> str | None:
-    """The command, such as ``\\sum``, that ``latex`` before ``end`` ends in,
-    spaces aside."""
-    while end > 0 and latex[end - 1].isspace():
-        end -= 1
-    start = end
-    while start > 0 and latex[start - 1] in ascii_letters:
-        start -= 1
-    return latex[start:end] if 0 < start < end and latex[start - 1] == "\\" else None
 
 
 def rewrite_mathquill(latex: str) -> str:
@@ -145,8 +137,11 @@ def rewrite(latex: str) -> str:
             i = end
             continue
         # `\sum_{n=1}` holds a sum's bounds, not a name's subscript.
-        command = _command_before(latex, sub)
-        split = _split(group) if command is None or command in GREEK else None
+        before = sub
+        while before > 0 and latex[before - 1].isspace():
+            before -= 1
+        command = mathquill.command_before(latex, before)
+        split = _split(group) if command is None or command in NAME_COMMANDS else None
         if split is None:
             out.append(latex[i : sub + 2])
             i = sub + 2
