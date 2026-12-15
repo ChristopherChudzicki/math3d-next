@@ -534,8 +534,8 @@ def test_migrate_scene_reraises_non_key_validation_error(monkeypatch):
         migrate_scene(legacy)
 
 
-# `ê` has no ASCII form, so the translator leaves it.
-NON_ASCII_POINT = {"type": "POINT", "coords": "[ê,0,0]"}
+# `½` has no ASCII form that reads the same, so the translator leaves it.
+NON_ASCII_POINT = {"type": "POINT", "coords": "[½,0,0]"}
 
 
 def _non_ascii_legacy():
@@ -551,7 +551,7 @@ def test_get_untranslatable_legacy_key_deletes_its_stale_row_and_returns_404():
     assert Client().get(_detail(legacy.key)).status_code == 404
     assert not Scene.objects.filter(key=legacy.key).exists()
     legacy.refresh_from_db()
-    assert legacy.migration_note == 'ERROR Math text must be ASCII; found "ê"'
+    assert legacy.migration_note == 'ERROR Math text must be ASCII; found "½"'
 
 
 @pytest.mark.django_db

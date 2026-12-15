@@ -1,6 +1,7 @@
 import pytest
 
 from scenes.legacy_scene_utils.scripts import rewrite, rewrite_properties
+from scenes.legacy_scene_utils.symbols import MAX_DEPTH
 
 
 @pytest.mark.parametrize(
@@ -8,6 +9,11 @@ from scenes.legacy_scene_utils.scripts import rewrite, rewrite_properties
     [
         ("x_{a}_b", "x_{a_{b}}"),
         ("x_{a}_b_c", "x_{a_{b_{c}}}"),
+        # The parser reads a nested subscript only last.
+        ("x_{a_{c}}_b", "x_{a_{c_{b}}}"),
+        ("x_{a_c}_b", "x_{a_{c_{b}}}"),
+        ("x_{a_\\theta}_b", "x_{a_{\\theta_{b}}}"),
+        ("x_{\\hat{a}}_b", "x_{\\hat{a}_{b}}"),
         # The first exponent stays braced: the parser reads `e^((-a)^2)`.
         ("e^{-a}^2", "e^{{-a}^{2}}"),
         ("e^{a}^{b}+1", "e^{{a}^{b}}+1"),
@@ -36,6 +42,13 @@ def test_rewrites_scripts(latex, expected):
 )
 def test_keeps_text_as_written(latex):
     assert rewrite(latex) == latex
+
+
+def test_nests_no_deeper_than_the_depth_cap():
+    # A limit, not a goal: past the cap `_c` follows the nested subscript, which
+    # the parser rejects.
+    name = "a_{" * (MAX_DEPTH + 1) + "b" + "}" * (MAX_DEPTH + 1)
+    assert rewrite(f"x_{{{name}}}_c") == f"x_{{{name}_{{c}}}}"
 
 
 def test_rewrites_a_definitions_left_side_and_params():

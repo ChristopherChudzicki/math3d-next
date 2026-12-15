@@ -21,6 +21,7 @@ from typing import TypeGuard
 
 from scenes.legacy_scene_utils.definitions import map_math
 from scenes.legacy_scene_utils.latex_tokens import SPACE, Group, Node, fold, text
+from scenes.legacy_scene_utils.symbols import too_deep
 
 _ONE = re.compile(r"[A-Za-z0-9]")
 # Not before "e+" or "e-" without digits: mathjs rejects x^.5e+x, and braces
@@ -51,8 +52,30 @@ def _script(nodes: list[Node], i: int, script: str) -> str | None:
 def _ends_exponent(nodes: list[Node], end: int) -> bool:
     """Whether the exponent ending at ``end`` is last in its group or followed by
     one of ``_LOOSER_THAN_POWER``."""
-    rest = [node for node in nodes[end:] if SPACE.sub("", text([node]))]
-    return not rest or rest[0] in _LOOSER_THAN_POWER
+    for i in range(end, len(nodes)):
+        if SPACE.sub("", text([nodes[i]])):
+            return nodes[i] in _LOOSER_THAN_POWER
+    return True
+
+
+def _subscripted(name: str, subscript: str) -> str:
+    """``name`` with ``subscript`` nested in its last subscript, which the
+    parser requires: ``a`` → ``a_{s}``, ``a_{b}`` and ``a_b`` → ``a_{b_{s}}``,
+    ``a_\\theta`` → ``a_{\\theta_{s}}``. Too deep a name
+    (``symbols.too_deep``) takes it after its last subscript instead."""
+    if name.endswith("}") and not too_deep(name):
+        start = len(name) - 1
+        depth = 0
+        while start >= 0:
+            depth += {"}": 1, "{": -1}.get(name[start], 0)
+            if depth == 0:
+                break
+            start -= 1
+        if start > 0 and name[start - 1] == "_":
+            return f"{name[:start]}{{{_subscripted(name[start + 1 : -1], subscript)}}}"
+    elif last := re.search(r"_([A-Za-z0-9]|\\[A-Za-z]+)$", name):
+        return f"{name[: last.start()]}_{{{last[1]}_{{{subscript}}}}}"
+    return f"{name}_{{{subscript}}}"
 
 
 def _join(nodes: list[Node]) -> str:
@@ -72,8 +95,10 @@ def _join(nodes: list[Node]) -> str:
         # An exponent's parts keep their braces: `{-a}^{2}` is not `-a^{2}`.
         nested = seconds[-1]
         for part in reversed([first.text[1:-1], *seconds[:-1]]):
-            base = f"{{{part}}}" if script == "^" else part
-            nested = f"{base}{script}{{{nested}}}"
+            if script == "^":
+                nested = f"{{{part}}}^{{{nested}}}"
+            else:
+                nested = _subscripted(part, nested)
         out[i + 1 : j] = [Group("{", f"{{{nested}}}")]
     return text(out)
 

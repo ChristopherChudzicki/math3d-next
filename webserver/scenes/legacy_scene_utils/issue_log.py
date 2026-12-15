@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from enum import Enum
 
 
@@ -42,6 +43,11 @@ class IssueLog:
 
     def error(self, message):
         self._add(message, Severity.ERROR)
+
+    def rewrite(self, rewrite: Callable[[str], str]):
+        self._issues = [
+            replace(issue, message=rewrite(issue.message)) for issue in self._issues
+        ]
 
     def issues(self):
         return [issue for issue in self._issues]

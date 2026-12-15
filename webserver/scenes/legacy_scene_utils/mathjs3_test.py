@@ -10,6 +10,9 @@ RE, IM = "\\operatorname{re}", "\\operatorname{im}"
     ("legacy", "expected"),
     [
         ("zw.re+w.im", f"{RE}\\left(zw\\right)+{IM}\\left(w\\right)"),
+        ("zw_{1}.re", f"{RE}\\left(zw_{{1}}\\right)"),
+        ("2wxyz.re", f"2{RE}\\left(wxyz\\right)"),
+        ("\\theta_{1}.re", f"{RE}\\left(\\theta_{{1}}\\right)"),
         ("2q_{12}\\left(s\\right).re", f"2{RE}\\left(q_{{12}}\\left(s\\right)\\right)"),
         (
             "\\operatorname{h}\\left(s\\right).re",

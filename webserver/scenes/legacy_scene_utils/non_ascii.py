@@ -26,8 +26,8 @@ import json
 import re
 from pathlib import Path
 
-from scenes.legacy_scene_utils import mathquill
-from scenes.legacy_scene_utils.definitions import NOT_MATH
+from scenes.legacy_scene_utils import mathquill, subscripts
+from scenes.legacy_scene_utils.definitions import is_math
 from scenes.legacy_scene_utils.symbols import symbol_text
 
 _TABLE: dict[str, str] = json.loads(
@@ -48,6 +48,12 @@ _ROOT = re.compile(r"√(\d+(?:\.\d+)?|[^\W\d_])(?![\w.])")
 
 def _is_name_char(token: str) -> bool:
     return len(token) == 1 and (token.isalpha() or token in "0123456789")
+
+
+def command(char: str) -> str | None:
+    """The command MathLive writes for ``char``, such as ``\\theta``, if any."""
+    symbol = _SYMBOLS.get(char)
+    return symbol if symbol is not None and _COMMAND.fullmatch(symbol) else None
 
 
 def _spelled(char: str) -> str | None:
@@ -142,17 +148,14 @@ def _names(latex: str) -> set[str]:
     """The names in ``latex`` as the translator reads them: ``x_1`` and
     ``x_{1}`` are ``x_1``, ``\\theta`` is ``theta``."""
     latex = _COMMAND_BEFORE_NON_ASCII.sub(r"\1 ", latex)
-    return set(re.findall(r"[^\W\d_][\w$]*", symbol_text(mathquill.rewrite(latex))))
-
-
-def _is_math(key: str, value: object) -> bool:
-    return isinstance(value, str) and key not in NOT_MATH and key != "type"
+    read = subscripts.rewrite_mathquill(latex)
+    return set(re.findall(r"[^\W\d_][\w$]*", symbol_text(read)))
 
 
 def convert_items(items: dict[str, dict]) -> dict[str, dict]:
     """``items``, a legacy scene's, with their math converted; unchanged if
     the conversion would give two of the scene's names one spelling."""
-    texts = [v for item in items.values() for k, v in item.items() if _is_math(k, v)]
+    texts = [v for item in items.values() for k, v in item.items() if is_math(k, v)]
     if all(t.isascii() for t in texts):
         return items
     names = set().union(*map(_names, texts))
@@ -160,6 +163,6 @@ def convert_items(items: dict[str, dict]) -> dict[str, dict]:
     if len(set(targets)) < len(targets):
         return items
     return {
-        item_id: {k: convert(v) if _is_math(k, v) else v for k, v in item.items()}
+        item_id: {k: convert(v) if is_math(k, v) else v for k, v in item.items()}
         for item_id, item in items.items()
     }

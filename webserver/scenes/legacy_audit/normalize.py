@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from scenes.legacy_scene_utils import (
+    accented_names,
     brackets,
     definitions,
     mathjs3,
@@ -20,6 +21,7 @@ from scenes.legacy_scene_utils import (
     pdiff,
     reserved_names,
     scripts,
+    subscripts,
 )
 
 # LaTeX whitespace: "\ " (explicit space) and plain spaces. math3d-next's
@@ -77,14 +79,30 @@ def _applied(value: Any, rewrites: list[_Rewrite]) -> tuple[Any, list[str]]:
     for name, rewrite in rewrites:
         before = value
         value = rewrite(value)[0]
-        if value != before:
+        if value != before and name not in names:
             names.append(name)
     return value, names
 
 
 _ASCII: _Rewrite = ("ascii_rewrite", lambda v: (non_ascii.convert(v), []))
 _MATHQUILL: _Rewrite = ("mathquill_rewrite", lambda v: (mathquill.rewrite(v), []))
+_SUBSCRIPTS: _Rewrite = ("subscript_rewrite", lambda v: (subscripts.rewrite(v), []))
 _SCRIPTS: _Rewrite = ("script_rewrite", lambda v: (scripts.rewrite(v), []))
+# `ê` is marked before the other rewrites and decorated after them, as in the
+# translator.
+_MARK: _Rewrite = ("accented_name", lambda v: (accented_names.mark_text(v), []))
+
+
+def _decorated(value: str) -> tuple[str, list[str]]:
+    """``value`` decorated; as it is, marks and all, if it can't be, so the
+    comparison fails."""
+    try:
+        return accented_names.decorate_text(value), []
+    except accented_names.Undecorated:
+        return value, []
+
+
+_DECORATE: _Rewrite = ("accented_name", _decorated)
 
 
 def _renamed(renames: reserved_names.Renames, params: Iterable[str]) -> _Rewrite:
@@ -107,7 +125,18 @@ def name_rewritten(
     if not isinstance(value, str):
         return value, []
     params = definitions.params_of(non_ascii.convert(value))
-    return _applied(value, [_ASCII, _MATHQUILL, _SCRIPTS, _renamed(renames, params)])
+    return _applied(
+        value,
+        [
+            _ASCII,
+            _MARK,
+            _MATHQUILL,
+            _SUBSCRIPTS,
+            _SCRIPTS,
+            _DECORATE,
+            _renamed(renames, params),
+        ],
+    )
 
 
 def rewritten(
@@ -120,17 +149,21 @@ def rewritten(
     pass 2 checks them, by evaluating both sides. ``params`` are the
     parameters of the function ``value`` is the body of; ``renames`` are the
     scene's renames of reserved function names."""
-    params = tuple(non_ascii.convert(p) for p in params)
-    # The translator's order: translate_legacy_scene's ASCII conversion, then
-    # rewrite_mathquill, rewrite_mathjs3, rewrite_pdiff, rewrite_operators, then
-    # translate_item's definition removal, bracket fence, paren fence and script
-    # rewrite, then translate_legacy_scene's renames. The ASCII conversion here
-    # is per value, so it skips the translator's scene-wide collision check.
+    params = tuple(accented_names.mark_text(non_ascii.convert(p)) for p in params)
+    # The translator's order: translate_legacy_scene's ASCII conversion and
+    # `ê` mark, then rewrite_mathquill and its subscript rewrite,
+    # rewrite_mathjs3, rewrite_pdiff, rewrite_operators, then translate_item's
+    # definition removal, bracket fence, paren fence and script rewrite, then
+    # _translate_items' decorated names and renames. The ASCII conversion and
+    # decorated names here are per value, so they skip the translator's
+    # scene-wide checks.
     return _applied(
         value,
         [
             _ASCII,
+            _MARK,
             _MATHQUILL,
+            _SUBSCRIPTS,
             ("mathjs3_rewrite", lambda v: (mathjs3.rewrite(v), [])),
             ("pdiff_rewrite", pdiff.rewrite),
             ("operator_rewrite", operators.rewrite),
@@ -138,6 +171,7 @@ def rewritten(
             ("bracket_fence", lambda v: (brackets.fence(v), [])),
             ("paren_fence", lambda v: (parens.fence(v), [])),
             _SCRIPTS,
+            _DECORATE,
             _renamed(renames, params),
         ],
     )
