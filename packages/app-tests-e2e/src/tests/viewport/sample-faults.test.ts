@@ -53,8 +53,8 @@ test("graphs with no value on part of their domain draw the rest and say where",
   );
   await expect(surface).toHaveAttribute("aria-invalid", "true");
   await surface.focus();
-  await expect(page.getByRole("tooltip")).toHaveText(
-    /^At \(x, y\) = \(.+\): Expected a number, got a vector with 2 components$/,
+  await expect(surface).toHaveAccessibleDescription(
+    /^At .+ = \(.+\): Expected a number, got a vector with 2 components$/,
   );
 
   const curve = getByFieldLabel(
@@ -63,8 +63,8 @@ test("graphs with no value on part of their domain draw the rest and say where",
     { exact: true },
   );
   await curve.focus();
-  await expect(page.getByRole("tooltip")).toHaveText(
-    /^At t = .+: Error evaluating f: /,
+  await expect(curve).toHaveAccessibleDescription(
+    /^At .+ = .+: Error evaluating .+: /,
   );
   expect(errors).toEqual([]);
 });

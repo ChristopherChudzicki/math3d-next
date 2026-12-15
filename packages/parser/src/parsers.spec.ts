@@ -1,6 +1,7 @@
 import { describe, test, expect, it } from "vitest";
 import invariant from "tiny-invariant";
 import math from "@math3d/custom-mathjs";
+import { displayMessageOf } from "@math3d/mathscope";
 import { Parseable, UNNAMED_FUNCTION } from "./interfaces";
 import { DetailedAssignmentError } from "./MathJsParser";
 import { latexParser as parser } from "./parsers";
@@ -1351,5 +1352,82 @@ describe("cases", () => {
     invariant(error instanceof DetailedAssignmentError);
     expect(error.lhs).toBeUndefined();
     expect(error.rhs?.message).toMatch(/^Piece 1, value: /);
+  });
+});
+
+describe("an error's displayMessage writes names as LaTeX", () => {
+  const { parse } = parser;
+  const thrown = (cb: () => unknown): Error => {
+    try {
+      cb();
+    } catch (err) {
+      invariant(err instanceof Error);
+      return err;
+    }
+    throw new Error("Expected a throw.");
+  };
+  /** `text` with `\(…\)` spans, as `displayMessageOf` gives it. */
+  const display = (err: Error | undefined) => displayMessageOf(err ?? Error());
+
+  it.each([
+    [
+      "g_{1}(x) = x^2",
+      'Remove "\\(g_{1}(x)\\) =": this field can\'t define a name.',
+    ],
+    [
+      "v_{\\theta}[1] = 5",
+      'Remove "\\(v_{\\theta}\\)[1] =": this field can\'t define a name.',
+    ],
+  ])("a definition in a value: %s", (expr, message) => {
+    expect(display(thrown(() => parse(expr)))).toBe(message);
+  });
+
+  it("a built-in function's name as a parameter", () => {
+    const err = getParseError(definition("f(\\sin) = 1"));
+    expect(display(err.lhs)).toBe(
+      "\\(\\sin\\) is a built-in function; choose another name.",
+    );
+  });
+
+  it("an undefined name in an array item", () => {
+    const node = parse({ type: "array", items: ["v_{\\theta}", "1"] });
+    const err = node.unmetError?.(["v_theta"]);
+    invariant(err instanceof AggregateError);
+    expect(display(err.errors[0])).toBe("Undefined symbol \\(v_{\\theta}\\)");
+  });
+
+  it("an error in a function names the function", () => {
+    const f = parse(definition("f_{1}(x) = 2^[1,2,3]")).evaluate();
+    invariant(typeof f === "function");
+    expect(display(thrown(() => f(1)))).toMatch(
+      /^Error evaluating \\\(f_\{1\}\\\): Unexpected type of argument/,
+    );
+  });
+
+  it("a call with the wrong number of inputs", () => {
+    const T = parse(definition("T(x,\\theta) = x")).evaluate();
+    invariant(typeof T === "function");
+    expect(display(thrown(() => T(1, 2, 3)))).toBe(
+      "Error evaluating \\(T\\): \\(T(x, \\theta)\\) needs 2 inputs, or one point \\([x, \\theta]\\), but got 3.",
+    );
+  });
+
+  it("a call to a name that isn't a function", () => {
+    const scope = new Map([["v_theta", 1]]);
+    const err = thrown(() => parse("v_{\\theta}(2)").evaluate(scope));
+    expect(err.message).toBe("'v_theta' is not a function; its value is:\n  1");
+    expect(display(err)).toBe(
+      "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
+    );
+  });
+
+  it("a call to a name that isn't a function, inside a function", () => {
+    const f = parse(definition("f(x) = v_{\\theta}(x)")).evaluate(
+      new Map([["v_theta", 1]]),
+    );
+    invariant(typeof f === "function");
+    expect(display(thrown(() => f(2)))).toBe(
+      "Error evaluating \\(f\\): '\\(v_{\\theta}\\)' is not a function; its value is:\n  1.",
+    );
   });
 });

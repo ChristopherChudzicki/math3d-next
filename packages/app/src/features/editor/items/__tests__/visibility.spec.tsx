@@ -213,6 +213,23 @@ describe("Visible and calculatedVisibility", () => {
     ).toBeNull();
   });
 
+  test("The error badge's popover typesets a name in its message", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { ui } = await setup({
+      useCalculatedVisibility: true,
+      calculatedVisibility: "v_{\\theta}",
+    });
+    await user.click(
+      await within(ui.point).findByRole("button", {
+        name: "Calculated Visibility: error",
+      }),
+    );
+    const popover = await screen.findByRole("dialog");
+    expect(
+      within(popover).getByText("v_{\\theta}", { selector: ".ML__latex" }),
+    ).toBeInTheDocument();
+  });
+
   test("The badge's popover explains it and can hand visibility back", async () => {
     const { ui, getPointData } = await setup({
       useCalculatedVisibility: false,

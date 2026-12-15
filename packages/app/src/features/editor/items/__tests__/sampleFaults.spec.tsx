@@ -37,7 +37,7 @@ const sample = (call: () => unknown) =>
 const expectDescribedBy = async (input: HTMLElement, text: string) => {
   act(() => input.focus());
   await waitFor(() =>
-    expect(screen.getByRole("tooltip")).toHaveTextContent(text),
+    expect(input).toHaveAccessibleDescription(expect.stringContaining(text)),
   );
 };
 
@@ -129,7 +129,8 @@ test.each([
     name: "a color expression",
     setup: fields.colorExpression,
     message:
-      "At ($x, $y, z, u, v) = (1, 2, 3, 4, 5): Expected a number, got a vector with 2 components",
+      // mathlive's mock speaks LaTeX as it is.
+      "At (\\$x, \\$y, z, u, v) = (1, 2, 3, 4, 5): Expected a number, got a vector with 2 components",
   },
 ])(
   "$name shows where a sample of it has no value",

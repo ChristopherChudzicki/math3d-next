@@ -1,5 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { UnmetDependencyError } from "@math3d/mathscope";
+import { displayName } from "@math3d/parser";
 import { itemEntries } from "@/test_util/mathItems";
 import { makeMathScope, builtins } from "./mathScopeInstance";
 
@@ -53,7 +54,7 @@ describe("makeMathScope", () => {
       { id: "p", parseable: "_f(1,1)" },
     ]);
     expect(itemEntries(mathScope.errors)).toEqual(
-      new Map([["p", new UnmetDependencyError(["_f"])]]),
+      new Map([["p", new UnmetDependencyError(["_f"], displayName)]]),
     );
   });
 

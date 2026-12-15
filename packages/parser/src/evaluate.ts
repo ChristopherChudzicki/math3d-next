@@ -8,12 +8,13 @@ import math, {
 import type { UserFunctionSignature } from "@math3d/custom-mathjs";
 import type * as mjs from "mathjs";
 import type { AnonMathNode } from "@math3d/mathscope";
-import { EvaluationError } from "@math3d/mathscope";
+import { displayMessageOf, EvaluationError } from "@math3d/mathscope";
 import invariant from "tiny-invariant";
 import type { ParseValidate } from "./interfaces";
 import { UNNAMED_FUNCTION } from "./interfaces";
 import { fastCompile, isFastCompiled, numbersOf } from "./fastCompile";
 import { isModOne } from "./outerMod";
+import { displayName, latexLabel, latexSpan } from "./latexLabel";
 
 /**
  * An error from calling a user's function. Its message names the innermost
@@ -27,6 +28,9 @@ class FunctionEvaluationError extends EvaluationError {
       keepMessage
         ? error.message
         : `Error evaluating ${name}: ${error.message}.`,
+      keepMessage
+        ? displayMessageOf(error)
+        : `Error evaluating ${displayName(name)}: ${displayMessageOf(error)}.`,
     );
   }
 }
@@ -65,30 +69,54 @@ const arityError = (
   { name, params }: UserFunctionSignature,
   args: unknown[],
   spread: unknown[],
-): string | undefined => {
+): EvaluationError | undefined => {
   const n = params.length;
   if (spread.length === n) return undefined;
-  const needs = `${name}(${params.join(", ")}) needs ${count(n, "input")}`;
-  if (n >= 2 && args.length === 1) {
-    const dims = shape(args[0]);
-    if (dims.length === 1) {
-      return `${needs}, but got a vector with ${count(dims[0], "component")}`;
-    }
-    if (dims.length > 1) return `${needs}, but got a ${dims.join("×")} matrix`;
+  const dims = n >= 2 && args.length === 1 ? shape(args[0]) : [];
+  let got: string;
+  if (dims.length === 1) {
+    got = `a vector with ${count(dims[0], "component")}`;
+  } else if (dims.length > 1) {
+    got = `a ${dims.join("×")} matrix`;
+  } else {
+    got = `${args.length}`;
   }
-  const point = n >= 2 ? `, or one point [${params.join(", ")}]` : "";
-  return `${needs}${point}, but got ${args.length}`;
+  const offerPoint = n >= 2 && dims.length === 0;
+  const text = (call: string, point: string) =>
+    `${call} needs ${count(n, "input")}${offerPoint ? `, or one point ${point}` : ""}, but got ${got}`;
+  const labels = params.map(latexLabel).join(", ");
+  return new EvaluationError(
+    text(`${name}(${params.join(", ")})`, `[${params.join(", ")}]`),
+    text(latexSpan(`${latexLabel(name)}(${labels})`), latexSpan(`[${labels}]`)),
+  );
 };
 
-/** mathjs's error for a condition that is a vector, said for a math3d user. */
-const explainCondition = (error: Error): Error =>
-  /^Unsupported type of condition "(?:Array|DenseMatrix|SparseMatrix)"/.test(
-    error.message,
-  )
-    ? new Error(
-        "A condition must be a single number or true/false, not a vector. To compare a vector, use norm(…) or dot(…)",
-      )
-    : error;
+const NOT_A_FUNCTION = /^'([^']+)' is not a function/;
+
+/**
+ * mathjs's error said for a math3d user: a condition that is a vector, or a
+ * call to a name that isn't a function, whose `displayMessage` writes it.
+ */
+const explain = (error: Error): Error => {
+  if (
+    /^Unsupported type of condition "(?:Array|DenseMatrix|SparseMatrix)"/.test(
+      error.message,
+    )
+  ) {
+    return new Error(
+      "A condition must be a single number or true/false, not a vector. To compare a vector, use norm(…) or dot(…)",
+    );
+  }
+  const notAFunction = NOT_A_FUNCTION.exec(error.message);
+  if (notAFunction) {
+    const [quoted, name] = notAFunction;
+    return new EvaluationError(
+      error.message,
+      error.message.replace(quoted, `'${displayName(name)}' is not a function`),
+    );
+  }
+  return error;
+};
 
 /**
  * Wraps an item's function value. A function assignment is marked as a user
@@ -113,7 +141,7 @@ const wrapFunction = (
       if (own && args.length !== own.params.length) {
         spread = spreadPoint(f, args);
         const error = arityError(own, args, spread);
-        if (error) throw new Error(error);
+        if (error) throw error;
       }
       const rawEval = rawResult(...spread);
       return typeof rawEval === "number"
@@ -123,7 +151,7 @@ const wrapFunction = (
       if (!(e instanceof Error)) {
         throw new Error('Expected error to be an instance of "Error"');
       }
-      throw new FunctionEvaluationError(name, explainCondition(e));
+      throw new FunctionEvaluationError(name, explain(e));
     }
   };
   if (signature) setUserFunctionSignature(f, signature);
@@ -179,7 +207,7 @@ const getValidatedEvaluate = (
       }
       // eslint-disable-next-line no-console
       console.warn(err);
-      throw new EvaluationError(explainCondition(err).message);
+      throw new EvaluationError(explain(err));
     }
   };
   return evaluate;

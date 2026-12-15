@@ -1,6 +1,6 @@
 import { waitFor } from "@testing-library/react";
 import { MathItemType as MIT } from "@math3d/mathitem-configs";
-import { screen, renderTestApp, act, user } from "@/test_util";
+import { screen, renderTestApp, act, user, within } from "@/test_util";
 import { seedDb, makeItem } from "@math3d/mock-api";
 
 /**
@@ -95,4 +95,21 @@ test("Widget does not show a tooltip when focused if no error", async () => {
   act(() => theInput.blur());
   await shortSleep();
   expect(queryTooltip()).not.toBeInTheDocument();
+});
+
+test("A name in an error is typeset, and the description speaks it", async () => {
+  const item = makeItem(MIT.Variable, {
+    value: { lhs: "a", rhs: "v_{\\theta}", type: "assignment" },
+  });
+  const scene = await seedDb.withSceneFromItems([item]);
+  await renderTestApp(`/${scene.key}`);
+  const input = await screen.findByLabelText("Value (right-hand side)");
+  act(() => input.focus());
+
+  const tooltip = await findTooltip();
+  expect(
+    within(tooltip).getByText("v_{\\theta}", { selector: ".ML__latex" }),
+  ).toBeInTheDocument();
+  // mathlive's mock speaks LaTeX as it is.
+  expect(input).toHaveAccessibleDescription("Undefined symbol v_{\\theta}");
 });

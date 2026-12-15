@@ -23,38 +23,49 @@ interface EvaluatorAction {
   nodes: MathNode[];
 }
 
+/** How a name is written in an error's `displayMessage`. */
+type DisplayName = (name: string) => string;
+
+const asIs: DisplayName = (name) => name;
+
 export class UnmetDependencyError extends EvaluationError {
-  constructor(unmetDependencyNames: string[]) {
+  constructor(unmetDependencyNames: string[], displayName = asIs) {
     const sorted = [...unmetDependencyNames].sort();
-    const message = `Undefined symbol${sorted.length > 1 ? "s" : ""} ${sorted.join(", ")}`;
-    super(message);
+    const text = (show: DisplayName) =>
+      `Undefined symbol${sorted.length > 1 ? "s" : ""} ${sorted.map(show).join(", ")}`;
+    super(text(asIs), text(displayName));
   }
 }
 
 export class AssignmentError extends EvaluationError {}
 export class CyclicAssignmentError extends AssignmentError {
-  constructor(cycle: AssignmentNode[]) {
+  constructor(cycle: AssignmentNode[], displayName = asIs) {
     // A cycle through a duplicated name holds that name more than once.
-    const sorted = [...new Set(cycle.map((n) => `'${n.name}'`))].sort();
-    const message =
+    const sorted = [...new Set(cycle.map((n) => n.name))].sort();
+    const text = (show: DisplayName) =>
       cycle.length === 1
-        ? `Name ${cycle[0].name} cannot be defined in terms of itself.`
-        : `Cyclic dependencies: ${sorted.join(", ")}`;
-    super(message);
+        ? `Name ${show(cycle[0].name)} cannot be defined in terms of itself.`
+        : `Cyclic dependencies: ${sorted.map((n) => `'${show(n)}'`).join(", ")}`;
+    super(text(asIs), text(displayName));
   }
 }
 
 export class DuplicateAssignmentError extends AssignmentError {
-  constructor(node: AssignmentNode) {
-    const message = `Name ${node.name} has been assigned multiple times.`;
-    super(message);
+  constructor(node: AssignmentNode, displayName = asIs) {
+    const text = (show: DisplayName) =>
+      `Name ${show(node.name)} has been assigned multiple times.`;
+    super(text(asIs), text(displayName));
   }
 }
 
-const makeAssignmentError = (node: AssignmentNode, cycle: AssignmentNode[]) => {
+const makeAssignmentError = (
+  node: AssignmentNode,
+  cycle: AssignmentNode[],
+  displayName: DisplayName,
+) => {
   const isDuplicate = cycle.some((c) => c.name === node.name && c !== node);
-  if (isDuplicate) return new DuplicateAssignmentError(node);
-  return new CyclicAssignmentError(cycle);
+  if (isDuplicate) return new DuplicateAssignmentError(node, displayName);
+  return new CyclicAssignmentError(cycle, displayName);
 };
 
 const getUnmetDependencies = (
@@ -71,10 +82,14 @@ const getUnmetDependencies = (
 const updateAssignmentErrors = (
   errors: DiffingMap<string, Error>,
   cycles: AssignmentNode[][],
+  displayName: DisplayName,
 ): void => {
   const currentErrors = new Map(
     cycles.flatMap((cycle) =>
-      cycle.map((node) => [node.id, makeAssignmentError(node, cycle)]),
+      cycle.map((node) => [
+        node.id,
+        makeAssignmentError(node, cycle, displayName),
+      ]),
     ),
   );
   currentErrors.forEach((error, key) => {
@@ -95,6 +110,8 @@ const updateAssignmentErrors = (
 export default class Evaluator {
   private readonly builtins: Set<string>;
 
+  private readonly displayName: DisplayName;
+
   results: EvaluationResult = new Map();
 
   scope: EvaluationScope;
@@ -110,13 +127,17 @@ export default class Evaluator {
   /**
    * @param isOverridable Whether the assignment with this id yields to a
    * same-named one that isn't overridable, as builtins do.
+   * @param displayName How a name is written in the `displayMessage` of
+   * this class's errors.
    */
   constructor(
     builtins: Set<string> = new Set(),
     isOverridable: (id: string) => boolean = () => false,
+    displayName: DisplayName = asIs,
   ) {
     this.scope = new Map();
     this.builtins = builtins;
+    this.displayName = displayName;
     this.graphManager = new ExpressionGraphManager<MathNode>([], {
       isOverridable: (node) => isOverridable(node.id),
     });
@@ -206,7 +227,7 @@ export default class Evaluator {
     );
     const { order, cycles } = this.graphManager.getEvaluationOrder(affected);
 
-    updateAssignmentErrors(errors, cycles);
+    updateAssignmentErrors(errors, cycles, this.displayName);
 
     cycles.flat().forEach((node) => {
       const exprId = node.id;
@@ -225,7 +246,10 @@ export default class Evaluator {
       try {
         const unmet = getUnmetDependencies(node, this.scope, this.builtins);
         if (unmet.length > 0) {
-          throw node.unmetError?.(unmet) ?? new UnmetDependencyError(unmet);
+          throw (
+            node.unmetError?.(unmet) ??
+            new UnmetDependencyError(unmet, this.displayName)
+          );
         }
         // `evaluate` may write to the scope it is given, as mathjs does for a
         // function defined inside an expression; the layer keeps that local.

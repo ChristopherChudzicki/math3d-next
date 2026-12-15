@@ -77,6 +77,7 @@ mathscope detects three errors about names, whatever the parser:
 
 - mathscope checks for undefined names before it calls `evaluate`, so `evaluate` never runs with a dependency missing.
 - The `builtins` option lists names that `evaluate` supplies by itself, such as `sin`. They never count as undefined.
+- Each of these errors also has a `displayMessage`: the same text with each name written by the `displayName` option, for a user to read. `message` keeps the names as they are. math3d's parser stores `\hat{e}_{r}` as `e$hat_r`, and passes a `displayName` that writes it as LaTeX for the editor to typeset. `displayMessageOf(error)` gives an error's `displayMessage`, or its `message` if it has none.
 - Anything `parse` or `evaluate` throws is recorded as that expression's error.
 
 ## What it does not know

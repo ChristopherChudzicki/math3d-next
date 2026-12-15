@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import type { MathItem } from "@math3d/mathitem-configs";
+import { latexSpan } from "@math3d/parser";
 import type { Parseable, ParseableArray } from "@math3d/parser";
+import { displayMessageOf, MathScopeError } from "@math3d/mathscope";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathResults } from "@/store/scene/evaluation/mathScope";
 import type { SampleFault } from "@math3d/validators";
@@ -11,17 +13,22 @@ const formatArg = (arg: unknown) =>
 
 /**
  * The error to show for `fault` on the field of a function with these
- * `params`: "At t = 0.31: …".
+ * `params`: "At t = 0.31: …". Its `displayMessage` writes the parameters as
+ * LaTeX.
  */
 export const sampleFaultError = (
   fault: SampleFault,
   params: readonly string[],
 ): Error => {
-  const names = params.map((param) => param.replaceAll("\\", "")).join(", ");
+  const one = params.length === 1;
+  const names = (ps: readonly string[]) => (one ? ps[0] : `(${ps.join(", ")})`);
   const values = params.map((_, i) => formatArg(fault.args[i])).join(", ");
-  const at =
-    params.length === 1 ? `${names} = ${values}` : `(${names}) = (${values})`;
-  return new Error(`At ${at}: ${fault.error.message}`);
+  const at = one ? values : `(${values})`;
+  const plain = names(params.map((param) => param.replaceAll("\\", "")));
+  return new MathScopeError(
+    `At ${plain} = ${at}: ${fault.error.message}`,
+    `At ${latexSpan(names(params))} = ${at}: ${displayMessageOf(fault.error)}`,
+  );
 };
 
 /** The parameter names of a stored item function; none for any other value. */

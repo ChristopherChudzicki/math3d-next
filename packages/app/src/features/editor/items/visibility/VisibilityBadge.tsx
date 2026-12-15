@@ -6,7 +6,9 @@ import circleAlert from "@iconify-icons/lucide/circle-alert";
 import hand from "@iconify-icons/lucide/hand";
 import link2 from "@iconify-icons/lucide/link-2";
 import classNames from "classnames";
+import { displayMessageOf } from "@math3d/mathscope";
 import { Popover } from "@/ui/Popover";
+import { MathText } from "@/ui/MathLive";
 import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
 import { visibilityMode } from "@/store/scene/state/util";
 import { useMathErrors } from "@/store/scene/evaluation/mathScope";
@@ -70,7 +72,11 @@ const VisibilityBadge: React.FC<{ item: MathGraphic }> = ({ item }) => {
             className={styles.expression}
             value={item.properties.calculatedVisibility}
           />
-          {error ? <p className={styles.message}>{error.message}</p> : null}
+          {error ? (
+            <p className={styles.message}>
+              <MathText text={displayMessageOf(error)} />
+            </p>
+          ) : null}
           <div className={styles.follow}>
             <FollowSwitch item={item} />
           </div>
