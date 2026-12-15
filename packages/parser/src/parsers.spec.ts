@@ -1,7 +1,6 @@
 import { describe, test, expect, it } from "vitest";
 import invariant from "tiny-invariant";
 import math from "@math3d/custom-mathjs";
-import { displayMessageOf } from "@math3d/mathscope";
 import { Parseable, UNNAMED_FUNCTION } from "./interfaces";
 import { DetailedAssignmentError } from "./MathJsParser";
 import { latexParser as parser } from "./parsers";
@@ -386,9 +385,9 @@ describe("Parsing assignments and function assignments", () => {
     const BUILTIN = /is a built-in function/;
 
     it.each([
-      { expr: "v[1] = 5", remove: "v[1] =" },
-      { expr: "g(x) = x^2", remove: "g(x) =" },
-      { expr: "f(t = 0)", remove: "t =" },
+      { expr: "v[1] = 5", remove: "\\(v[1]\\) =" },
+      { expr: "g(x) = x^2", remove: "\\(g(x)\\) =" },
+      { expr: "f(t = 0)", remove: "\\(t\\) =" },
     ])(
       "rejects the definition in the value $expr, naming $remove",
       ({ expr, remove }) => {
@@ -502,7 +501,7 @@ describe("Parsing assignments and function assignments", () => {
     ])("rejects a definition of the built-in $name", ({ lhs, name }) => {
       const err = getParseError({ type: "assignment", lhs, rhs: "1" });
       expect(err.lhs?.message).toBe(
-        `${name} is a built-in function; choose another name.`,
+        `\\(\\operatorname{${name}}\\) is a built-in function; choose another name.`,
       );
     });
 
@@ -686,9 +685,9 @@ describe("Parsing arrays", () => {
     const error = node.unmetError?.(["a", "b"]);
     invariant(error instanceof AggregateError);
     expect(error.errors.map((e) => e?.message)).toEqual([
-      "Undefined symbols a, b",
+      "Undefined symbols \\(a\\), \\(b\\)",
       undefined,
-      "Undefined symbol b",
+      "Undefined symbol \\(b\\)",
     ]);
   });
 });
@@ -790,13 +789,13 @@ describe("returned node's MathNode.evaluate", () => {
     const nodeF = parse(definition("f(x) = 2^[1,2,3]"));
     const f = nodeF.evaluate() as (x: number) => unknown;
     expect(() => f(1)).toThrowError(
-      /Error evaluating f: Unexpected type of argument in function pow/,
+      /Error evaluating \\\(f\\\): Unexpected type of argument in function pow/,
     );
 
     const nodeG = parse(definition("g = f"));
     const g = nodeG.evaluate(new Map([["f", f]])) as (x: number) => unknown;
     expect(() => g(1)).toThrowError(
-      /Error evaluating f: Unexpected type of argument in function pow/,
+      /Error evaluating \\\(f\\\): Unexpected type of argument in function pow/,
     );
   });
 
@@ -806,7 +805,7 @@ describe("returned node's MathNode.evaluate", () => {
       new Map([["f", f]]),
     ) as (t: number) => unknown;
     expect(() => calls(1)).toThrow(
-      /^Error evaluating f: Unexpected type of argument in function pow/,
+      /^Error evaluating \\\(f\\\): Unexpected type of argument in function pow/,
     );
 
     const own = parse(itemFunction(["t"], "2^[1,2,t]")).evaluate() as (
@@ -922,17 +921,20 @@ describe("calling a user function with a point", () => {
   it.each([
     [
       "T([1,2])",
-      "Error evaluating T: T(x, y, z) needs 3 inputs, but got a vector with 2 components.",
+      "Error evaluating \\(T\\): \\(T(x, y, z)\\) needs 3 inputs, but got a vector with 2 components.",
     ],
     [
       "T([[1,2,3],[4,5,6]])",
-      "Error evaluating T: T(x, y, z) needs 3 inputs, but got a 2×3 matrix.",
+      "Error evaluating \\(T\\): \\(T(x, y, z)\\) needs 3 inputs, but got a 2×3 matrix.",
     ],
     [
       "T(1,2)",
-      "Error evaluating T: T(x, y, z) needs 3 inputs, or one point [x, y, z], but got 2.",
+      "Error evaluating \\(T\\): \\(T(x, y, z)\\) needs 3 inputs, or one point \\([x, y, z]\\), but got 2.",
     ],
-    ["g(1, 2, 3)", "Error evaluating g: g(P) needs 1 input, but got 3."],
+    [
+      "g(1, 2, 3)",
+      "Error evaluating \\(g\\): \\(g(P)\\) needs 1 input, but got 3.",
+    ],
   ])("%s says what the function needs", (expr, message) => {
     expect(() => evaluate(expr)).toThrow(message);
   });
@@ -950,7 +952,7 @@ describe("calling a user function with a point", () => {
   it.each([
     [
       "diff(T, [1, 2])",
-      "T(x, y, z) needs 3 inputs, but got a vector with 2 components",
+      "\\(T(x, y, z)\\) needs 3 inputs, but got a vector with 2 components",
     ],
     ["curl(F, [1, 2])", "curl(F, x, y, z) needs 3 coordinates"],
   ])("%s rejects a point of the wrong length", (expr, message) => {
@@ -1010,7 +1012,7 @@ describe("map with a user function", () => {
 
   it("rejects a function with fewer parameters than collections", () => {
     expect(() => evaluate("map(1:2, 3:4, d)")).toThrow(
-      "d(x) needs 1 input, but got 2",
+      "\\(d(x)\\) needs 1 input, but got 2",
     );
   });
 
@@ -1355,7 +1357,7 @@ describe("cases", () => {
   });
 });
 
-describe("an error's displayMessage writes names as LaTeX", () => {
+describe("names in messages", () => {
   const { parse } = parser;
   const thrown = (cb: () => unknown): Error => {
     try {
@@ -1366,88 +1368,62 @@ describe("an error's displayMessage writes names as LaTeX", () => {
     }
     throw new Error("Expected a throw.");
   };
-  const display = (err: Error | undefined) => {
-    invariant(err);
-    return displayMessageOf(err);
-  };
 
-  it.each([
-    [
-      "g_{1}(x) = x^2",
-      'Remove "\\(g_{1}(x)\\) =": this field can\'t define a name.',
-    ],
-    [
-      "v_{\\theta}[\\hat{e}] = 5",
+  it("a definition in a value writes its target with names as labels", () => {
+    expect(thrown(() => parse("v_{\\theta}[\\hat{e}] = 5")).message).toBe(
       'Remove "\\(v_{\\theta}[\\hat{e}]\\) =": this field can\'t define a name.',
-    ],
-  ])("a definition in a value: %s", (expr, message) => {
-    expect(display(thrown(() => parse(expr)))).toBe(message);
-  });
-
-  it("a built-in function's name as a parameter", () => {
-    const err = getParseError(definition("f(\\sin) = 1"));
-    expect(display(err.lhs)).toBe(
-      "\\(\\sin\\) is a built-in function; choose another name.",
     );
   });
 
-  it("an undefined name in an array item", () => {
-    const node = parse({ type: "array", items: ["v_{\\theta}", "1"] });
-    const err = node.unmetError?.(["v_theta"]);
+  it("a definition in an array writes its left side as it is stored", () => {
+    const err = thrown(() =>
+      parse({ type: "array", items: [definition("v_{\\theta}=1")] }),
+    );
     invariant(err instanceof AggregateError);
-    expect(display(err.errors[0])).toBe("Undefined symbol \\(v_{\\theta}\\)");
-  });
-
-  it("an error in a function names the function", () => {
-    const f = parse(definition("f_{1}(x) = 2^[1,2,3]")).evaluate();
-    invariant(typeof f === "function");
-    expect(display(thrown(() => f(1)))).toMatch(
-      /^Error evaluating \\\(f_\{1\}\\\): Unexpected type of argument/,
+    expect(err.errors[0].message).toBe(
+      'Remove "\\(v_{\\theta}\\) =": this field can\'t define a name.',
     );
   });
 
-  it("a call with the wrong number of inputs", () => {
-    const T = parse(definition("T(x,\\theta) = x")).evaluate();
-    invariant(typeof T === "function");
-    expect(display(thrown(() => T(1, 2, 3)))).toBe(
-      "Error evaluating \\(T\\): \\(T(x, \\theta)\\) needs 2 inputs, or one point \\([x, \\theta]\\), but got 3.",
+  it("a power of a function", () => {
+    expect(thrown(() => parse("\\sin^{v_{\\theta}}x")).message).toBe(
+      "Write sin^\\(v_{\\theta}\\) … as sin(…)^\\(v_{\\theta}\\).",
     );
   });
 
   it("a call to a name that isn't a function", () => {
     const scope = new Map([["v_theta", 1]]);
     const err = thrown(() => parse("v_{\\theta}(2)").evaluate(scope));
-    expect(err.message).toBe("'v_theta' is not a function; its value is:\n  1");
-    expect(display(err)).toBe(
+    expect(err.message).toBe(
       "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
-    );
-  });
-
-  it("an item function's error keeps its inner error's", () => {
-    const f = parse(itemFunction(["x"], "v_{\\theta}(x)")).evaluate(
-      new Map([["v_theta", 1]]),
-    );
-    invariant(typeof f === "function");
-    expect(display(thrown(() => f(2)))).toBe(
-      "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
-    );
-  });
-
-  it("a power of a function", () => {
-    const err = thrown(() => parse("\\sin^{v_{\\theta}}x"));
-    expect(err.message).toBe("Write sin^v_theta … as sin(…)^v_theta.");
-    expect(display(err)).toBe(
-      "Write sin^\\(v_{\\theta}\\) … as sin(…)^\\(v_{\\theta}\\).",
     );
   });
 
   it("a call to a name that isn't a function, inside a function", () => {
-    const f = parse(definition("f(x) = v_{\\theta}(x)")).evaluate(
+    const f = parse(definition("f_{1}(x) = v_{\\theta}(x)")).evaluate(
       new Map([["v_theta", 1]]),
     );
     invariant(typeof f === "function");
-    expect(display(thrown(() => f(2)))).toBe(
-      "Error evaluating \\(f\\): '\\(v_{\\theta}\\)' is not a function; its value is:\n  1.",
+    expect(thrown(() => f(2)).message).toBe(
+      "Error evaluating \\(f_{1}\\): '\\(v_{\\theta}\\)' is not a function; its value is:\n  1.",
+    );
+  });
+
+  it("a call to a parameter that isn't a function", () => {
+    const f = parse(definition("f(v_{\\theta}) = v_{\\theta}(2)")).evaluate();
+    invariant(typeof f === "function");
+    expect(thrown(() => f(1)).message).toBe(
+      "Error evaluating \\(f\\): Argument '\\(v_{\\theta}\\)' was not a function; received: 1.",
+    );
+  });
+
+  it("an item function's error is its inner error's", () => {
+    const f = parse(itemFunction(["x"], "v_{\\theta}(x)")).evaluate(
+      new Map([["v_theta", 1]]),
+    );
+    invariant(typeof f === "function");
+    expect(thrown(() => f(2)).message).toBe(
+      "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
     );
   });
 });

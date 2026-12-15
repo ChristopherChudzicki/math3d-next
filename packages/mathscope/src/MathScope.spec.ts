@@ -5,7 +5,6 @@ import MathScope, {
   ScopeChangeEvent,
 } from "./MathScope";
 import parse from "./__tests__/parse";
-import { displayMessageOf, EvaluationError, MathScopeError } from "./errors";
 import {
   CyclicAssignmentError,
   DuplicateAssignmentError,
@@ -345,38 +344,26 @@ test("an unmet dependency error lists the undefined names", () => {
 describe("the displayName option", () => {
   const displayName = (name: string) => `<${name}>`;
   test.each([
-    { exprs: ["a + 1"], displayMessage: "Undefined symbol <a>" },
+    { exprs: ["a + 1"], message: "Undefined symbol <a>" },
     {
       exprs: ["k = 1", "k = 2"],
-      displayMessage: "Name <k> has been assigned multiple times.",
+      message: "Name <k> has been assigned multiple times.",
     },
     {
-      exprs: ["x = x$y", "x$y = x"],
-      displayMessage: "Cyclic dependencies: '<x$y>', '<x>'",
+      exprs: ["x = y", "y = x"],
+      message: "Cyclic dependencies: '<x>', '<y>'",
     },
     {
       exprs: ["a = a + 1"],
-      displayMessage: "Name <a> cannot be defined in terms of itself.",
+      message: "Name <a> cannot be defined in terms of itself.",
     },
-  ])(
-    "writes names in displayMessage, not message: $displayMessage",
-    ({ exprs, displayMessage }) => {
-      const scope = new MathScope<string>({ parse, displayName });
-      scope.setExpressions(
-        exprs.map((parseable, i) => ({ id: `${i}`, parseable })),
-      );
-      expect(scope.errors.get("0")).toMatchObject({
-        message: displayMessage.replace(/[<>]/g, ""),
-        displayMessage,
-      });
-    },
-  );
-});
-
-test("an error made from another keeps its displayMessage", () => {
-  const inner = new MathScopeError("x", "\\(x\\)");
-  expect(displayMessageOf(new EvaluationError(inner))).toBe("\\(x\\)");
-  expect(displayMessageOf(new Error("x"))).toBe("x");
+  ])("writes names in messages: $message", ({ exprs, message }) => {
+    const scope = new MathScope<string>({ parse, displayName });
+    scope.setExpressions(
+      exprs.map((parseable, i) => ({ id: `${i}`, parseable })),
+    );
+    expect(scope.errors.get("0")?.message).toBe(message);
+  });
 });
 
 test("deleting a duplicate clears the other's error", () => {

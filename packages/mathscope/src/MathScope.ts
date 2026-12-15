@@ -70,8 +70,8 @@ export default class MathScope<P> {
      */
     isOverridable?: (id: string) => boolean;
     /**
-     * How a name is written in the `displayMessage` of the errors mathscope
-     * makes: undefined, duplicate and cyclic names. By default, as it is.
+     * How a name is written in the messages of the errors mathscope makes:
+     * undefined, duplicate and cyclic names. By default, as it is.
      */
     displayName?: (name: string) => string;
   }) {

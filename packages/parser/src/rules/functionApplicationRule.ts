@@ -1,6 +1,5 @@
 import type * as mjs from "mathjs";
 import math from "@math3d/custom-mathjs";
-import { MathScopeError } from "@math3d/mathscope";
 import { MathJsRule, ParserRuleType } from "../interfaces";
 import { functionArity } from "./functionNames";
 import { labelled, latexSpan } from "../latexLabel";
@@ -33,19 +32,17 @@ const isSimple = (node: mjs.MathNode): boolean =>
 
 const poweredFunction = (name: string, exponent: mjs.MathNode) => {
   const unwrapped = unwrapParens(exponent);
-  const simple = isSimple(unwrapped);
-  const k = simple ? unwrapped.toString() : "k";
+  let k = "k";
+  if (isSimple(unwrapped)) {
+    const hasName = unwrapped.filter(math.isSymbolNode).length > 0;
+    k = hasName ? latexSpan(labelled(unwrapped)) : unwrapped.toString();
+  }
   if (k === "-1" && functionArity(`arc${name}`)) {
     return new Error(
       `For the inverse, use arc${name}(…); for 1/${name}(…), write ${name}(…)^-1.`,
     );
   }
-  const text = (shown: string) =>
-    `Write ${name}^${shown} … as ${name}(…)^${shown}.`;
-  return new MathScopeError(
-    text(k),
-    text(simple ? latexSpan(labelled(unwrapped)) : k),
-  );
+  return new Error(`Write ${name}^${k} … as ${name}(…)^${k}.`);
 };
 
 const flatten = (node: mjs.MathNode): mjs.MathNode[] =>

@@ -5,7 +5,6 @@ import { getDependencies } from "@math3d/mathjs-utils";
 import {
   AnonMathNode,
   AssignmentError,
-  MathScopeError,
   UnmetDependencyError,
 } from "@math3d/mathscope";
 import { aggregate } from "@math3d/utils";
@@ -56,21 +55,17 @@ const bodyOf = (definition: Definition): mjs.MathNode =>
     : definition.value;
 
 /**
- * The error for a definition where a value belongs: `lhs` is the text to
- * remove, and `displayLhs` writes it for `displayMessage`.
+ * The error for a definition where a value belongs; `lhs` is the text to
+ * remove, as a message writes it.
  */
-const noDefinition = (lhs: string, displayLhs: string) => {
-  const text = (remove: string) =>
-    `Remove "${remove} =": this field can't define a name.`;
-  return new MathScopeError(text(lhs), text(displayLhs));
-};
+const noDefinition = (lhs: string) =>
+  new Error(`Remove "${lhs} =": this field can't define a name.`);
 const INVALID_LHS = "Invalid left-hand side.";
 
-const builtinNameError = (name: string) => {
-  const text = (shown: string) =>
-    `${shown} is a built-in function; choose another name.`;
-  return new AssignmentError(text(name), text(displayName(name)));
-};
+const builtinNameError = (name: string) =>
+  new AssignmentError(
+    `${displayName(name)} is a built-in function; choose another name.`,
+  );
 
 /** Its message replaces `INVALID_LHS` when a left side isn't ASCII. */
 class NonAsciiError extends Error {}
@@ -93,16 +88,11 @@ const assertAscii = (text: string) => {
 const assertNoAssignment = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
     if (math.isFunctionAssignmentNode(node)) {
-      const { name, params } = node;
-      throw noDefinition(
-        `${name}(${params.join(", ")})`,
-        displayCall(name, params),
-      );
+      throw noDefinition(displayCall(node.name, node.params));
     }
     if (math.isAssignmentNode(node)) {
       const { object, index } = node;
       throw noDefinition(
-        `${object}${index ?? ""}`,
         latexSpan(`${labelled(object)}${index ? labelled(index) : ""}`),
       );
     }
@@ -233,7 +223,7 @@ class MathJsParser implements IMathJsParser {
       );
       const [paramError] = Object.values(paramErrors);
       if (paramError) {
-        throw new ParameterErrors(paramError, paramErrors);
+        throw new ParameterErrors(paramError.message, paramErrors);
       }
       // A tree rule can reject a name mathjs accepts: `partial` alone.
       this.build(head);
@@ -338,8 +328,7 @@ class MathJsParser implements IMathJsParser {
     const parsed = aggregate(items, (item) => {
       // An item is any shape but a definition.
       if (typeof item !== "string" && item.type === "assignment") {
-        // Plain text: it is stored LaTeX, not a parsed name.
-        throw noDefinition(item.lhs, item.lhs);
+        throw noDefinition(latexSpan(item.lhs));
       }
       return this.$parse(item);
     });

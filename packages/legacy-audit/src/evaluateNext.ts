@@ -7,7 +7,7 @@ import type * as mjs from "mathjs";
 import math, { mathWithTransform } from "@math3d/custom-mathjs";
 import MathScope, { EvaluationError } from "@math3d/mathscope";
 import type { IdentifiedParseable, MathNode } from "@math3d/mathscope";
-import { latexParser } from "@math3d/parser";
+import { latexParser, plainText } from "@math3d/parser";
 import type { Parseable, ValidatedParseable } from "@math3d/parser";
 import { resetSampleFault } from "@math3d/validators";
 import {
@@ -216,7 +216,9 @@ const messages = (err: Error | undefined): string[] => {
   return [e.message];
 };
 
-const message = (err: Error) => messages(err).join("; ") || err.message;
+// Plain text: a report doesn't typeset the `\(…\)` around names.
+const message = (err: Error) =>
+  plainText(messages(err).join("; ") || err.message);
 
 // Validators don't call the user's function, so a ValidateError is the
 // validator's own.

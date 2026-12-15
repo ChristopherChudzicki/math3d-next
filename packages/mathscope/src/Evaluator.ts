@@ -23,17 +23,17 @@ interface EvaluatorAction {
   nodes: MathNode[];
 }
 
-/** How a name is written in an error's `displayMessage`. */
+/** How a name is written in an error message. */
 type DisplayName = (name: string) => string;
 
 const asIs: DisplayName = (name) => name;
 
 export class UnmetDependencyError extends EvaluationError {
   constructor(unmetDependencyNames: string[], displayName = asIs) {
-    const sorted = [...unmetDependencyNames].sort();
-    const text = (show: DisplayName) =>
-      `Undefined symbol${sorted.length > 1 ? "s" : ""} ${sorted.map(show).join(", ")}`;
-    super(text(asIs), text(displayName));
+    const sorted = [...unmetDependencyNames].sort().map(displayName);
+    super(
+      `Undefined symbol${sorted.length > 1 ? "s" : ""} ${sorted.join(", ")}`,
+    );
   }
 }
 
@@ -41,23 +41,18 @@ export class AssignmentError extends EvaluationError {}
 export class CyclicAssignmentError extends AssignmentError {
   constructor(cycle: AssignmentNode[], displayName = asIs) {
     // A cycle through a duplicated name holds that name more than once.
-    // Sorted quoted, as `message` lists them: `'x$y'` before `'x'`.
-    const sorted = [...new Set(cycle.map((n) => `'${n.name}'`))]
-      .sort()
-      .map((quoted) => quoted.slice(1, -1));
-    const text = (show: DisplayName) =>
+    const sorted = [...new Set(cycle.map((n) => n.name))].sort();
+    super(
       cycle.length === 1
-        ? `Name ${show(cycle[0].name)} cannot be defined in terms of itself.`
-        : `Cyclic dependencies: ${sorted.map((n) => `'${show(n)}'`).join(", ")}`;
-    super(text(asIs), text(displayName));
+        ? `Name ${displayName(cycle[0].name)} cannot be defined in terms of itself.`
+        : `Cyclic dependencies: ${sorted.map((n) => `'${displayName(n)}'`).join(", ")}`,
+    );
   }
 }
 
 export class DuplicateAssignmentError extends AssignmentError {
   constructor(node: AssignmentNode, displayName = asIs) {
-    const text = (show: DisplayName) =>
-      `Name ${show(node.name)} has been assigned multiple times.`;
-    super(text(asIs), text(displayName));
+    super(`Name ${displayName(node.name)} has been assigned multiple times.`);
   }
 }
 
@@ -130,8 +125,7 @@ export default class Evaluator {
   /**
    * @param isOverridable Whether the assignment with this id yields to a
    * same-named one that isn't overridable, as builtins do.
-   * @param displayName How a name is written in the `displayMessage` of
-   * this class's errors.
+   * @param displayName How a name is written in this class's error messages.
    */
   constructor(
     builtins: Set<string> = new Set(),

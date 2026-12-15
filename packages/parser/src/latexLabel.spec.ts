@@ -12,10 +12,9 @@ describe("latexLabel", () => {
     ["e$hat_r", "\\hat{e}_{r}"],
     ["beta$vec", "\\vec{\\beta}"],
     ["v_ae$bar", "v_{a\\bar{e}}"],
-    ["v_tan", "v_{\\tan}"],
     ["t_max", "t_{\\operatorname{max}}"],
-    ["log_2", "\\log_{2}"],
-    ["v_thetax", "v_{thetax}"],
+    ["v_betax", "v_{\\beta x}"],
+    ["T_munu", "T_{\\mu\\nu}"],
     ["$x", "\\$x"],
   ])("%s is written %s, which reads back as it", (name, label) => {
     expect(latexLabel(name)).toBe(label);

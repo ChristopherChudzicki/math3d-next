@@ -6,7 +6,6 @@ import circleAlert from "@iconify-icons/lucide/circle-alert";
 import hand from "@iconify-icons/lucide/hand";
 import link2 from "@iconify-icons/lucide/link-2";
 import classNames from "classnames";
-import { displayMessageOf } from "@math3d/mathscope";
 import { Popover } from "@/ui/Popover";
 import { MathText } from "@/ui/MathLive";
 import ReadonlyMathField from "@/features/editor/items/FieldWidget/ReadonlyMathField";
@@ -74,7 +73,7 @@ const VisibilityBadge: React.FC<{ item: MathGraphic }> = ({ item }) => {
           />
           {error ? (
             <p className={styles.message}>
-              <MathText text={displayMessageOf(error)} />
+              <MathText text={error.message} />
             </p>
           ) : null}
           <div className={styles.follow}>

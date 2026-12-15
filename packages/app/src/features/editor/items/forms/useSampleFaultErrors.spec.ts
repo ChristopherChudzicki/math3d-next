@@ -1,31 +1,13 @@
-import { MathScopeError } from "@math3d/mathscope";
 import { sampleFaultError } from "./useSampleFaultErrors";
 
 test.each([
-  {
-    args: [0.31234],
-    params: ["t"],
-    error: new Error("no value"),
-    message: "At t = 0.312: no value",
-    displayMessage: "At \\(t\\) = 0.312: no value",
-  },
+  { args: [0.31234], params: ["t"], message: "At \\(t\\) = 0.312: no value" },
   {
     args: [-1, 2],
     params: ["r", "\\theta"],
-    error: new MathScopeError(
-      "Undefined symbol v_theta",
-      "Undefined symbol \\(v_{\\theta}\\)",
-    ),
-    message: "At (r, theta) = (-1, 2): Undefined symbol v_theta",
-    displayMessage:
-      "At \\((r, \\theta)\\) = (-1, 2): Undefined symbol \\(v_{\\theta}\\)",
+    message: "At \\((r, \\theta)\\) = (-1, 2): no value",
   },
-])(
-  "names the sample as $message",
-  ({ args, params, error, message, displayMessage }) => {
-    expect(sampleFaultError({ args, error }, params)).toMatchObject({
-      message,
-      displayMessage,
-    });
-  },
-);
+])("names the sample as $message", ({ args, params, message }) => {
+  const fault = { args, error: new Error("no value") };
+  expect(sampleFaultError(fault, params)).toEqual(new Error(message));
+});

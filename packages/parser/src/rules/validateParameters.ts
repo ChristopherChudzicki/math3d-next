@@ -16,7 +16,7 @@ const isSymbolString = (s: string) => {
 class ParameterErrors extends AssignmentError {
   paramErrors: Record<number, Error>;
 
-  constructor(msg: string | Error, paramErrors: Record<number, Error> = {}) {
+  constructor(msg: string, paramErrors: Record<number, Error> = {}) {
     super(msg);
     this.paramErrors = paramErrors;
   }

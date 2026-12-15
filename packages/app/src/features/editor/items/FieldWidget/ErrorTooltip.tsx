@@ -1,6 +1,5 @@
 import React, { useId, useState } from "react";
 import { useToggle } from "@/util/hooks";
-import { displayMessageOf } from "@math3d/mathscope";
 import { Tooltip } from "@/ui/Tooltip";
 import { MathText } from "@/ui/MathLive";
 
@@ -41,7 +40,7 @@ const ErrorTooltip: React.FC<Props> = ({ error, className, children }) => {
       </span>
       <Tooltip.Root open={showTooltip}>
         <Tooltip.Popup id={tooltipId} anchor={anchor} side="bottom">
-          {error && <MathText text={displayMessageOf(error)} />}
+          {error && <MathText text={error.message} />}
         </Tooltip.Popup>
       </Tooltip.Root>
     </>

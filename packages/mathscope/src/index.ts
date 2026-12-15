@@ -11,7 +11,7 @@ import type {
   Parse,
 } from "./interfaces";
 import MathScope, { IdentifiedParseable, OnChangeListener } from "./MathScope";
-import { displayMessageOf, EvaluationError, MathScopeError } from "./errors";
+import { EvaluationError } from "./errors";
 
 export type {
   IdentifiedParseable,
@@ -23,9 +23,7 @@ export type {
 };
 
 export {
-  displayMessageOf,
   EvaluationError,
-  MathScopeError,
   AssignmentError,
   DuplicateAssignmentError,
   CyclicAssignmentError,

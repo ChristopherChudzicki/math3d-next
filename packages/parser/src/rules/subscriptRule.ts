@@ -204,4 +204,4 @@ const subscriptRule: TextParserRule = {
 };
 
 export default subscriptRule;
-export { SubscriptError, WORD_COMMANDS, subscriptEnd };
+export { SIGNS, SubscriptError, WORD_COMMANDS, subscriptEnd };

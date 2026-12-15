@@ -21,16 +21,16 @@ test("typesets each \\(…\\) span for sight, and speaks it for screen readers",
   });
 });
 
-test("LaTeX that MathLive rejects shows as it is", () => {
+test("a span MathLive rejects shows its LaTeX as text", () => {
   vi.mocked(convertLatexToMarkup).mockImplementationOnce(() => {
-    throw new Error("Invalid URL");
+    throw new Error("Invalid");
   });
   render(<MathText text={"Remove \\(x\\)"} />);
   expect(screen.getByText("Remove x")).toBeInTheDocument();
   expect(typeset("x")).toBeNull();
 });
 
-test("LaTeX with MathLive's HTML commands shows as it is", () => {
-  render(<MathText text={"Bad \\(\\cssId{root}{x}\\)"} />);
-  expect(screen.getByText("Bad \\cssId{root}{x}")).toBeInTheDocument();
+test("a span with a command no label uses shows its LaTeX as text", () => {
+  render(<MathText text={"Bad \\(\\htmlId{root}{x}\\)"} />);
+  expect(screen.getByText("Bad \\htmlId{root}{x}")).toBeInTheDocument();
 });
