@@ -3,8 +3,8 @@ rejects every ``'``; mathjs 3 read it as a transpose, which leaves a number as
 it is.
 
 - After a written number: ``1'`` becomes ``1``.
-- In an implicit surface's equation, after a bare ``x``, ``y`` or ``z``:
-  ``\\sin(z')`` becomes ``\\sin(z)``.
+- In an implicit surface's equation, after an ``x``, ``y`` or ``z`` not inside a
+  name or after a digit: ``\\sin(z')`` becomes ``\\sin(z)``.
 
 Any other ``'`` is kept, so it still errors. Dropping it from ``f'(t)`` would
 give ``f(t)``, a value where math3d-react gave an error.
@@ -14,14 +14,13 @@ import re
 
 from scenes.legacy_scene_utils.definitions import map_math
 
-# Not after a letter, digit, `_` or `.`, which would make it part of a name or
-# another number, except at a command's end (`\cdot3'`); nor before one, as in
-# the coordinate `12'52"`.
-_AFTER_NUMBER = re.compile(
-    r"((?:^|[^\w.\\]|\\[A-Za-z]+)(?:\d+\.?\d*|\.\d+))'(?![\w.'\"])"
-)
-# As above, and not before a call.
-_AFTER_COORDINATE = re.compile(r"((?:^|[^\w.\\])[xyz])'(?![\w.'\"]|\s*(?:\(|\\left))")
+# Operators a number can follow; a name command can't (`\alpha2'`).
+_OPERATOR = r"\\(?:cdot|times|div|pm|mp|leq?|geq?|neq?|lt|gt)"
+# Not after a letter, digit or `_`, which would make the number part of a name,
+# except an operator's; nor before one or `.`, as in the coordinate `12'52"`.
+_AFTER_NUMBER = re.compile(rf"((?:^|\W|{_OPERATOR})(?:\d+\.?\d*|\.\d+))'(?![\w.])")
+# Not after a letter, digit or `_`, nor before one or `.`, nor before a call.
+_AFTER_COORDINATE = re.compile(r"((?:^|\W)[xyz])'(?![\w.]|\\left)")
 
 
 def rewrite(latex: str, *, coordinates: bool = False) -> str:
