@@ -13,6 +13,7 @@ import { getValidatedEvaluate } from "./evaluate";
 import { displayCall, displayName, labelled, latexSpan } from "./latexLabel";
 import { lowerCases } from "./rules/casesRule";
 import { DecoratedNameError } from "./rules/decoratedNameRule";
+import { PrimeError } from "./rules/primeRule";
 import { SubscriptError } from "./rules/subscriptRule";
 import { ParameterErrors } from "./rules/validateParameters";
 import { RESERVED_FUNCTIONS } from "./reservedNames";
@@ -76,7 +77,8 @@ const nonAsciiChars = (text: string): string[] => [
 ];
 
 const assertAscii = (text: string) => {
-  const chars = nonAsciiChars(text);
+  // primeRule rejects ′ with a message of its own.
+  const chars = nonAsciiChars(text).filter((c) => c !== "′");
   if (chars.length > 0) {
     throw new NonAsciiError(
       `Math can't contain ${chars.map((c) => `"${c}"`).join(", ")}.`,
@@ -234,7 +236,8 @@ class MathJsParser implements IMathJsParser {
           : new AssignmentError(
               err instanceof NonAsciiError ||
               err instanceof DecoratedNameError ||
-              err instanceof SubscriptError
+              err instanceof SubscriptError ||
+              err instanceof PrimeError
                 ? err.message
                 : INVALID_LHS,
             );
@@ -300,7 +303,7 @@ class MathJsParser implements IMathJsParser {
     }
   };
 
-  /** The decorated-name or subscript error of each parameter that has one, by index. */
+  /** The decorated-name, subscript or prime error of each parameter that has one, by index. */
   private nameErrors = (params: string[]): Record<number, Error> => {
     const errors: Record<number, Error> = {};
     params.forEach((param, i) => {
@@ -309,7 +312,8 @@ class MathJsParser implements IMathJsParser {
       } catch (err) {
         if (
           err instanceof DecoratedNameError ||
-          err instanceof SubscriptError
+          err instanceof SubscriptError ||
+          err instanceof PrimeError
         ) {
           errors[i] = err;
         }
