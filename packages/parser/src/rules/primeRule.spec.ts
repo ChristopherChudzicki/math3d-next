@@ -24,6 +24,8 @@ describe("a prime errors", () => {
     // As stored by legacy scenes, and as pasted.
     "f'(t)",
     "f′(t)",
+    "f″(t)",
+    "f‴(t)",
     // MathLive's ' and ''.
     "f^{\\prime}(t)",
     "f^{\\doubleprime}(t)",

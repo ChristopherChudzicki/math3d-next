@@ -77,8 +77,8 @@ const nonAsciiChars = (text: string): string[] => [
 ];
 
 const assertAscii = (text: string) => {
-  // primeRule rejects ′ with a message of its own.
-  const chars = nonAsciiChars(text).filter((c) => c !== "′");
+  // primeRule rejects these with a message of its own.
+  const chars = nonAsciiChars(text).filter((c) => !"′″‴".includes(c));
   if (chars.length > 0) {
     throw new NonAsciiError(
       `Math can't contain ${chars.map((c) => `"${c}"`).join(", ")}.`,
