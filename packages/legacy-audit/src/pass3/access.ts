@@ -60,6 +60,11 @@ export const save = (store: Store, db: Db, keys: string[]) => {
   const fresh = keys.filter((key) => !(key in counts));
   if (!fresh.length) return;
   const legacy = read(db, "scenes_legacyscene", fresh);
+  if (!Object.keys(legacy).length) {
+    throw new Error(
+      `None of ${fresh.length} keys is in scenes_legacyscene of database ${db.database ?? "math3d"}; set "database" in config.json`,
+    );
+  }
   const scene = read(db, "scenes_scene", fresh);
   for (const key of fresh) {
     counts[key] = { legacy: legacy[key] ?? null, scene: scene[key] ?? null };

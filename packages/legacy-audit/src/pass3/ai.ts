@@ -30,7 +30,7 @@ export type AiOutput = {
   verdict: (typeof AI_VERDICTS)[number];
   intended: Tag[];
   differences: string[];
-  /** Where math3d-next looks worse, intended or not; absent before it was asked. */
+  /** Where math3d-next looks worse, intended or not; absent from older reviews. */
   worse?: string[];
 };
 
@@ -169,7 +169,12 @@ export const outputOf = (
   const { message } = result;
   if (message.stop_reason !== "end_turn") return message.stop_reason ?? "?";
   const text = message.content.find((b) => b.type === "text");
-  return text ? (JSON.parse(text.text) as AiOutput) : "no text";
+  if (!text) return "no text";
+  try {
+    return JSON.parse(text.text) as AiOutput;
+  } catch {
+    return "unparsable";
+  }
 };
 
 export const costOf = (usage: Anthropic.Usage) =>
@@ -245,6 +250,14 @@ export const review = async (
     log(`nothing to submit (${pending.size} pending)`);
     return;
   }
+  // PROMPT_HASH covers every tag's text, so editing one resubmits every pair.
+  const costs = [...reviewed.values()].map((r) => costOf(r.usage));
+  const mean = costs.reduce((a, b) => a + b, 0) / costs.length;
+  log(
+    costs.length
+      ? `submitting ${todo.length} pairs, ~$${(todo.length * mean).toFixed(2)} at the mean of ${costs.length} earlier reviews`
+      : `submitting ${todo.length} pairs; no earlier review to estimate the cost from`,
+  );
   const batch = await client.messages.batches.create({
     requests: todo.map((p) => requestFor(store, p.pair, p.items)),
   });

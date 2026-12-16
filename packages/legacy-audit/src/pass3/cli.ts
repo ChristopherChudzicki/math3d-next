@@ -17,6 +17,7 @@ import {
   buildPairs,
   ROUTE_ORDER,
   VERDICT_KINDS,
+  verdictId,
   VERDICTS,
   type Verdict,
 } from "./route.ts";
@@ -93,7 +94,7 @@ const byKey = async <T>(file: string) => {
   return map;
 };
 
-const positiveInt = (name: string, raw: string | undefined) => {
+const nonNegativeInt = (name: string, raw: string | undefined) => {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 0)
     throw new Error(`--${name} must be a non-negative integer`);
@@ -142,9 +143,9 @@ const sample = async () => {
         JSON.parse(fs.readFileSync(values["keys-from"], "utf8")),
       )
     : selectSample(scenes, {
-        top: positiveInt("top", values.top),
-        random: positiveInt("random", values.random),
-        seed: positiveInt("seed", values.seed),
+        top: nonNegativeInt("top", values.top),
+        random: nonNegativeInt("random", values.random),
+        seed: nonNegativeInt("seed", values.seed),
         examples,
         calibrationClusters: 3,
         examplesPerCluster: 3,
@@ -168,14 +169,14 @@ const capture = async () => {
     const wanted = new Set(values.keys.split(","));
     keys = keys.filter((k) => wanted.has(k));
   }
-  if (values.limit) keys = keys.slice(0, positiveInt("limit", values.limit));
+  if (values.limit) keys = keys.slice(0, nonNegativeInt("limit", values.limit));
   access.save(store, cfg, keys);
   try {
     const { commits, captured } = await captureAll(store, cfg, {
       keys,
       targets,
       missingOnly: values.missing,
-      concurrency: positiveInt("concurrency", values.concurrency) || 1,
+      concurrency: nonNegativeInt("concurrency", values.concurrency) || 1,
       onProgress: (done, total, c) => {
         if (c.status !== "ok" || done % 25 === 0 || done === total) {
           console.log(
@@ -238,6 +239,15 @@ const review = async () => {
     counts[p.target] ??= {};
     counts[p.target][p.route] = (counts[p.target][p.route] ?? 0) + 1;
   }
+  // A math3d-next capture's canvas names its backend, so a silent fallback
+  // from WebGPU to WebGL2 shows here.
+  const backends: Record<string, Record<string, number>> = {};
+  for (const p of present) {
+    const backend = p.next?.attrs?.["data-backend"];
+    if (!backend) continue;
+    backends[p.target] ??= {};
+    backends[p.target][backend] = (backends[p.target][backend] ?? 0) + 1;
+  }
   for (const [target, byRoute] of Object.entries(counts)) {
     console.log(
       target,
@@ -245,6 +255,13 @@ const review = async () => {
         .map((r) => `${r} ${byRoute[r]}`)
         .join(", "),
     );
+    if (backends[target]) {
+      console.log(
+        `  backends: ${Object.entries(backends[target])
+          .map(([b, n]) => `${b} ${n}`)
+          .join(", ")}`,
+      );
+    }
   }
   console.log(`wrote ${store.file("gallery.html")}`);
 };
@@ -314,11 +331,13 @@ const importVerdicts = async () => {
     Verdict,
     "by"
   >[];
-  const current = new Set((await pairs()).map((p) => p.id));
+  const current = new Set(
+    (await pairs()).map((p) => verdictId(p.entry.key, p.id)),
+  );
   let stale = 0;
   for (const v of given) {
     if (!isKind(v.verdict)) throw new Error(`Unknown verdict ${v.verdict}`);
-    if (!current.has(v.id)) {
+    if (!current.has(verdictId(v.key, v.id))) {
       stale += 1;
       continue;
     }
@@ -345,7 +364,7 @@ const aiReviewCommand = async () => {
     ? eligible.filter((p) => wanted.has(p.entry.key))
     : eligible.filter((p) => p.ai?.prompt !== PROMPT_HASH);
   if (values.limit)
-    submit = submit.slice(0, positiveInt("limit", values.limit));
+    submit = submit.slice(0, nonNegativeInt("limit", values.limit));
   const keys = new Set(submit.map((p) => p.entry.key));
   const items = new Map<string, Item[]>();
   for await (const legacy of lines(values.legacy)) {

@@ -25,6 +25,7 @@ describe("routeOf", () => {
     ["next_failed", capture(), failed],
     ["react_failed", failed, capture()],
     ["unstable", capture({ drift: DRIFT_TOLERANCE * 2 }), capture()],
+    ["unstable", capture(), capture({ drift: DRIFT_TOLERANCE * 2 })],
   ] as const)("routes %s", (route, react, next) => {
     expect(routeOf(react, next, above, [], THRESHOLD)).toBe(route);
   });

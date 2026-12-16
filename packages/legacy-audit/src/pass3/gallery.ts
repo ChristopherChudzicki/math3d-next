@@ -98,9 +98,10 @@ const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {};
 const save = (v) => { try { localStorage.setItem(STORE, JSON.stringify(v)); } catch {} };
 let given = load();
 const count = document.getElementById("count");
+const idOf = (a) => a.dataset.key + "|" + a.dataset.id;
 const paint = () => {
   document.querySelectorAll("article").forEach((a) => {
-    const v = given[a.dataset.id];
+    const v = given[idOf(a)];
     a.querySelectorAll("button").forEach((b) => b.classList.toggle("on", !!v && b.dataset.verdict === v.verdict));
     if (v && document.activeElement !== a.querySelector("input")) a.querySelector("input").value = v.note;
   });
@@ -110,12 +111,12 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-verdict]");
   if (!b) return;
   const a = b.closest("article");
-  given[a.dataset.id] = { id: a.dataset.id, key: a.dataset.key, target: a.dataset.target, verdict: b.dataset.verdict, note: a.querySelector("input").value, at: new Date().toISOString() };
+  given[idOf(a)] = { id: a.dataset.id, key: a.dataset.key, target: a.dataset.target, verdict: b.dataset.verdict, note: a.querySelector("input").value, at: new Date().toISOString() };
   save(given); paint();
 });
 document.addEventListener("input", (e) => {
   const a = e.target.closest("article");
-  if (a && given[a.dataset.id]) { given[a.dataset.id].note = e.target.value; save(given); }
+  if (a && given[idOf(a)]) { given[idOf(a)].note = e.target.value; save(given); }
 });
 document.getElementById("download").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(Object.values(given), null, 1)], { type: "application/json" });

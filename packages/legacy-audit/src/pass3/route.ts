@@ -49,6 +49,8 @@ export type Verdict = {
 };
 
 export const VERDICTS = "verdicts.jsonl";
+/** Identical failed pairs share a pair id across scenes; a verdict is for one scene. */
+export const verdictId = (key: string, pairId: string) => `${key}|${pairId}`;
 export const DIFFS = "diffs.jsonl";
 
 export type DiffRecord = DiffStats & {
@@ -163,7 +165,9 @@ export const buildPairs = async (
       })),
     );
   const diffs = await ensureDiffs(store, raw);
-  const verdicts = store.latest<Verdict>(VERDICTS, (v) => v.id);
+  const verdicts = store.latest<Verdict>(VERDICTS, (v) =>
+    verdictId(v.key, v.id),
+  );
   const reviews = store.latest<AiReview>(AI_REVIEWS, (r) => r.custom_id);
   return raw.map(({ entry, target, react, next }) => {
     const diff =
@@ -189,7 +193,7 @@ export const buildPairs = async (
             tags,
             thresholds[target] ?? DEFAULT_THRESHOLD,
           ),
-      verdict: verdicts.get(id),
+      verdict: verdicts.get(verdictId(entry.key, id)),
       ai: reviews.get(customId(entry.key, id)),
     };
   });

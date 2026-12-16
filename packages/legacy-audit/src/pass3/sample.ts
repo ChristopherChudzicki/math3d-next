@@ -100,7 +100,7 @@ export const heaviestDifferClusters = (scenes: SceneSummary[], n: number) => {
 /**
  * Groups: `top` (most viewed), `random` (uniform over all scenes, so it
  * estimates the raw failure rate), `feature:<f>` (the most-viewed scene with a
- * feature no other sampled scene has) and `calibration:<cluster>` (pass 2c's
+ * feature no other sampled scene has) and `calibration:<cluster>` (pass 2's
  * examples of its heaviest `differ` clusters). A scene can be in several.
  */
 export const selectSample = (

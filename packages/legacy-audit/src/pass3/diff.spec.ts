@@ -34,5 +34,6 @@ describe("diffPixels", () => {
     const { score, area } = diff(withLine(10), withLine(null));
     expect(score).toBeCloseTo(1 / TILE);
     expect(area).toBeCloseTo(1 / (SIZE / TILE));
+    expect(diff(withLine(null), withLine(10)).score).toBeCloseTo(1 / TILE);
   });
 });

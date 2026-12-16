@@ -17,6 +17,7 @@ export type Capture = {
   status: "ok" | "error" | "timeout";
   error?: string;
   image?: string;
+  /** The screenshot `drift` compares `image` with. */
   second?: string;
   /** diffImages score between the two screenshots. */
   drift?: number;
@@ -30,10 +31,12 @@ export const captureId = (c: { key: string; target: string; commit: string }) =>
 
 const ATTRS = `(() => {
   const read = (el, names) => Object.fromEntries(names.map((n) => [n, el ? el.getAttribute(n) : null]));
+  // Only math3d-react has #mathbox; reading it on math3d-next would blank the scene's error.
+  const mathbox = document.querySelector("#mathbox");
   return {
     ...read(document.querySelector('[data-testid="scene"]'), ["data-renderer", "data-scene-error"]),
     ...read(document.querySelector("canvas"), ["data-backend", "data-transparency", "data-shading"]),
-    ...read(document.querySelector("#mathbox"), ["data-scene-error"]),
+    ...(mathbox ? read(mathbox, ["data-scene-error"]) : {}),
   };
 })()`;
 
@@ -111,7 +114,7 @@ const captureOne = async (
 export type CaptureOptions = {
   keys: string[];
   targets: string[];
-  /** Skip a (key, target) already captured at the current commit. */
+  /** Skip a (key, target) captured successfully at the current commit. */
   missingOnly: boolean;
   concurrency: number;
   onProgress?: (done: number, total: number, capture: Capture) => void;
@@ -129,7 +132,10 @@ export const captureAll = async (
   const jobs = options.targets.flatMap((target) =>
     options.keys
       .map((key) => ({ key, target, commit: commits[target] }))
-      .filter((job) => !options.missingOnly || !existing.has(captureId(job))),
+      .filter(
+        (job) =>
+          !options.missingOnly || existing.get(captureId(job))?.status !== "ok",
+      ),
   );
   // Real-GPU headless: the default headless shell renders WebGL in SwiftShader
   // and has no WebGPU.
