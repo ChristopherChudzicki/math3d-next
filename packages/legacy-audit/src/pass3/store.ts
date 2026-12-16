@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { assertGitignored } from "../outputDir.ts";
 
 /**
  * The pass-3 output directory. Images are stored once by content hash;
@@ -13,6 +14,7 @@ export class Store {
   constructor(dir: string) {
     this.dir = path.resolve(dir);
     fs.mkdirSync(path.join(this.dir, "images"), { recursive: true });
+    assertGitignored(this.dir);
   }
 
   file(name: string) {

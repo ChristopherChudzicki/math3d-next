@@ -5,8 +5,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline";
-import type { Read } from "./page/api";
-import type { Role } from "./strings";
+import { assertGitignored } from "../outputDir.ts";
+import type { Read } from "./page/api.ts";
+import type { Role } from "./strings.ts";
 
 /** A line of strings.jsonl. */
 export type StringEntry = {
@@ -45,9 +46,15 @@ export type RoundTrip = {
   failure?: string;
 };
 
+let checked = false;
+
 export const dirFile = (name: string) => {
   const dir = process.env.PASS4_DIR;
   if (!dir) throw new Error("Set PASS4_DIR");
+  if (!checked) {
+    assertGitignored(dir);
+    checked = true;
+  }
   return path.join(dir, name);
 };
 
@@ -56,6 +63,5 @@ export const readJsonl = async <T>(file: string, each: (row: T) => void) => {
     input: fs.createReadStream(file),
     crlfDelay: Infinity,
   });
-  // eslint-disable-next-line no-restricted-syntax
   for await (const line of lines) if (line) each(JSON.parse(line));
 };
