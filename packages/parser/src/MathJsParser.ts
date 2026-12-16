@@ -10,6 +10,7 @@ import {
 import { aggregate } from "@math3d/utils";
 import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
+import { displayCall, displayName, labelled, latexSpan } from "./latexLabel";
 import { lowerCases } from "./rules/casesRule";
 import { DecoratedNameError } from "./rules/decoratedNameRule";
 import { SubscriptError } from "./rules/subscriptRule";
@@ -53,13 +54,18 @@ const bodyOf = (definition: Definition): mjs.MathNode =>
     ? definition.expr
     : definition.value;
 
-/** The error for a definition where a value belongs; `lhs` is the text to remove. */
+/**
+ * The error for a definition where a value belongs; `lhs` is the text to
+ * remove, as a message writes it.
+ */
 const noDefinition = (lhs: string) =>
   new Error(`Remove "${lhs} =": this field can't define a name.`);
 const INVALID_LHS = "Invalid left-hand side.";
 
 const builtinNameError = (name: string) =>
-  new AssignmentError(`${name} is a built-in function; choose another name.`);
+  new AssignmentError(
+    `${displayName(name)} is a built-in function; choose another name.`,
+  );
 
 /** Its message replaces `INVALID_LHS` when a left side isn't ASCII. */
 class NonAsciiError extends Error {}
@@ -82,10 +88,13 @@ const assertAscii = (text: string) => {
 const assertNoAssignment = (tree: mjs.MathNode): void => {
   tree.traverse((node) => {
     if (math.isFunctionAssignmentNode(node)) {
-      throw noDefinition(`${node.name}(${node.params.join(", ")})`);
+      throw noDefinition(displayCall(node.name, node.params));
     }
     if (math.isAssignmentNode(node)) {
-      throw noDefinition(`${node.object}${node.index ?? ""}`);
+      const { object, index } = node;
+      throw noDefinition(
+        latexSpan(`${labelled(object)}${index ? labelled(index) : ""}`),
+      );
     }
   });
 };
@@ -319,7 +328,7 @@ class MathJsParser implements IMathJsParser {
     const parsed = aggregate(items, (item) => {
       // An item is any shape but a definition.
       if (typeof item !== "string" && item.type === "assignment") {
-        throw noDefinition(item.lhs);
+        throw noDefinition(latexSpan(item.lhs));
       }
       return this.$parse(item);
     });
@@ -379,7 +388,9 @@ class MathJsParser implements IMathJsParser {
       new AggregateError(
         nodes.map((node) => {
           const mine = names.filter((name) => node.dependencies.has(name));
-          return mine.length > 0 ? new UnmetDependencyError(mine) : undefined;
+          return mine.length > 0
+            ? new UnmetDependencyError(mine, displayName)
+            : undefined;
         }),
       );
 

@@ -14,6 +14,7 @@ import type { ParseValidate } from "./interfaces";
 import { UNNAMED_FUNCTION } from "./interfaces";
 import { fastCompile, isFastCompiled, numbersOf } from "./fastCompile";
 import { isModOne } from "./outerMod";
+import { displayCall, displayName, latexLabel, latexSpan } from "./latexLabel";
 
 /**
  * An error from calling a user's function. Its message names the innermost
@@ -26,7 +27,7 @@ class FunctionEvaluationError extends EvaluationError {
     super(
       keepMessage
         ? error.message
-        : `Error evaluating ${name}: ${error.message}.`,
+        : `Error evaluating ${displayName(name)}: ${error.message}.`,
     );
   }
 }
@@ -68,7 +69,7 @@ const arityError = (
 ): string | undefined => {
   const n = params.length;
   if (spread.length === n) return undefined;
-  const needs = `${name}(${params.join(", ")}) needs ${count(n, "input")}`;
+  const needs = `${displayCall(name, params)} needs ${count(n, "input")}`;
   if (n >= 2 && args.length === 1) {
     const dims = shape(args[0]);
     if (dims.length === 1) {
@@ -76,19 +77,35 @@ const arityError = (
     }
     if (dims.length > 1) return `${needs}, but got a ${dims.join("×")} matrix`;
   }
-  const point = n >= 2 ? `, or one point [${params.join(", ")}]` : "";
+  const point =
+    n >= 2
+      ? `, or one point ${latexSpan(`[${params.map(latexLabel).join(", ")}]`)}`
+      : "";
   return `${needs}${point}, but got ${args.length}`;
 };
 
-/** mathjs's error for a condition that is a vector, said for a math3d user. */
-const explainCondition = (error: Error): Error =>
-  /^Unsupported type of condition "(?:Array|DenseMatrix|SparseMatrix)"/.test(
-    error.message,
-  )
-    ? new Error(
-        "A condition must be a single number or true/false, not a vector. To compare a vector, use norm(…) or dot(…)",
-      )
-    : error;
+/** A call to a name that isn't a function, or to a parameter that isn't. */
+const NOT_A_FUNCTION = /^(?:Argument )?'([^']+)' (?:is|was) not a function/;
+
+/**
+ * mathjs's error, explained or with its name as a label: a condition that is
+ * a vector, or a call to a name that isn't a function.
+ */
+const explain = (error: Error): Error => {
+  if (
+    /^Unsupported type of condition "(?:Array|DenseMatrix|SparseMatrix)"/.test(
+      error.message,
+    )
+  ) {
+    return new Error(
+      "A condition must be a single number or true/false, not a vector. To compare a vector, use norm(…) or dot(…)",
+    );
+  }
+  const name = NOT_A_FUNCTION.exec(error.message)?.[1];
+  return name === undefined
+    ? error
+    : new Error(error.message.replace(`'${name}'`, `'${displayName(name)}'`));
+};
 
 /**
  * Wraps an item's function value. A function assignment is marked as a user
@@ -123,7 +140,11 @@ const wrapFunction = (
       if (!(e instanceof Error)) {
         throw new Error('Expected error to be an instance of "Error"');
       }
-      throw new FunctionEvaluationError(name, explainCondition(e));
+      // An EvaluationError is the parser's own, already explained.
+      throw new FunctionEvaluationError(
+        name,
+        e instanceof EvaluationError ? e : explain(e),
+      );
     }
   };
   if (signature) setUserFunctionSignature(f, signature);
@@ -179,7 +200,7 @@ const getValidatedEvaluate = (
       }
       // eslint-disable-next-line no-console
       console.warn(err);
-      throw new EvaluationError(explainCondition(err).message);
+      throw new EvaluationError(explain(err).message);
     }
   };
   return evaluate;

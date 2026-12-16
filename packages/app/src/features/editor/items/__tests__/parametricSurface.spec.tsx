@@ -389,7 +389,7 @@ test.each([
     errMatcher: expect.objectContaining({
       errors: expect.objectContaining({
         0: expect.objectContaining({
-          message: "Undefined symbols a, b",
+          message: "Undefined symbols \\(a\\), \\(b\\)",
         }),
       }),
     }),

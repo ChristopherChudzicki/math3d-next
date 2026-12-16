@@ -60,6 +60,7 @@ export default class MathScope<P> {
     parse,
     builtins = new Set(),
     isOverridable,
+    displayName,
   }: {
     parse: Parse<P>;
     builtins?: Set<string>;
@@ -68,9 +69,14 @@ export default class MathScope<P> {
      * isn't overridable.
      */
     isOverridable?: (id: string) => boolean;
+    /**
+     * How a name is written in the messages of the errors mathscope makes:
+     * undefined, duplicate and cyclic names. By default, as it is.
+     */
+    displayName?: (name: string) => string;
   }) {
     this.parse = parse;
-    this.evaluator = new Evaluator(builtins, isOverridable);
+    this.evaluator = new Evaluator(builtins, isOverridable, displayName);
 
     this.results = this.evaluator.results;
 

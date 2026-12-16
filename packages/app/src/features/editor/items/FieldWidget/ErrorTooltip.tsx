@@ -1,6 +1,7 @@
 import React, { useId, useState } from "react";
 import { useToggle } from "@/util/hooks";
 import { Tooltip } from "@/ui/Tooltip";
+import { MathText } from "@/ui/MathLive";
 
 interface Props {
   error?: Error;
@@ -39,7 +40,7 @@ const ErrorTooltip: React.FC<Props> = ({ error, className, children }) => {
       </span>
       <Tooltip.Root open={showTooltip}>
         <Tooltip.Popup id={tooltipId} anchor={anchor} side="bottom">
-          {error?.message}
+          {error && <MathText text={error.message} />}
         </Tooltip.Popup>
       </Tooltip.Root>
     </>

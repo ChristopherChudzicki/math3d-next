@@ -341,6 +341,31 @@ test("an unmet dependency error lists the undefined names", () => {
   );
 });
 
+describe("the displayName option", () => {
+  const displayName = (name: string) => `<${name}>`;
+  test.each([
+    { exprs: ["a + 1"], message: "Undefined symbol <a>" },
+    {
+      exprs: ["k = 1", "k = 2"],
+      message: "Name <k> has been assigned multiple times.",
+    },
+    {
+      exprs: ["x = y", "y = x"],
+      message: "Cyclic dependencies: '<x>', '<y>'",
+    },
+    {
+      exprs: ["a = a + 1"],
+      message: "Name <a> cannot be defined in terms of itself.",
+    },
+  ])("writes names in messages: $message", ({ exprs, message }) => {
+    const scope = new MathScope<string>({ parse, displayName });
+    scope.setExpressions(
+      exprs.map((parseable, i) => ({ id: `${i}`, parseable })),
+    );
+    expect(scope.errors.get("0")?.message).toBe(message);
+  });
+});
+
 test("deleting a duplicate clears the other's error", () => {
   const scope = new MathScope<string>({ parse });
   scope.setExpressions([

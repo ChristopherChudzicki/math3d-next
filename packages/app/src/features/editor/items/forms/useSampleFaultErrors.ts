@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { MathItem } from "@math3d/mathitem-configs";
+import { latexLabel, latexParser, latexSpan } from "@math3d/parser";
 import type { Parseable, ParseableArray } from "@math3d/parser";
 import { useMathScope } from "@/store/scene/evaluation/useMathScope";
 import { useMathResults } from "@/store/scene/evaluation/mathScope";
@@ -10,17 +11,32 @@ const formatArg = (arg: unknown) =>
   typeof arg === "number" ? String(Number(arg.toPrecision(3))) : String(arg);
 
 /**
- * The error to show for `fault` on the field of a function with these
- * `params`: "At t = 0.31: …".
+ * The label of the name a stored parameter writes. While the parameter is half
+ * typed (`t_{}`), the function and its fault are the last ones that parsed, so
+ * the stored text stands in.
+ */
+const paramLabel = (param: string): string => {
+  try {
+    return latexLabel(latexParser.preprocess(param).trim());
+  } catch {
+    return param;
+  }
+};
+
+/**
+ * The error to show for `fault` on the field of a function with these stored
+ * `params`: `At \(t\) = 0.31: …`, each parameter as the label of its name.
  */
 export const sampleFaultError = (
   fault: SampleFault,
   params: readonly string[],
 ): Error => {
-  const names = params.map((param) => param.replaceAll("\\", "")).join(", ");
+  const labels = params.map(paramLabel);
   const values = params.map((_, i) => formatArg(fault.args[i])).join(", ");
   const at =
-    params.length === 1 ? `${names} = ${values}` : `(${names}) = (${values})`;
+    params.length === 1
+      ? `${latexSpan(labels[0])} = ${values}`
+      : `${latexSpan(`(${labels.join(", ")})`)} = (${values})`;
   return new Error(`At ${at}: ${fault.error.message}`);
 };
 

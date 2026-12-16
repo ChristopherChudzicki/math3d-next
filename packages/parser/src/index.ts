@@ -1,4 +1,11 @@
 export { wrapsAtOne } from "./evaluate";
+export {
+  displayName,
+  isLabel,
+  LATEX_SPAN,
+  latexLabel,
+  latexSpan,
+} from "./latexLabel";
 export * from "./parsers";
 export type {
   Parseable,
