@@ -4,6 +4,7 @@
  */
 import math from "@math3d/custom-mathjs";
 import { latexParser, type ValidatedParseable } from "@math3d/parser";
+import type { Edit, RoundTrip, StringEntry } from "./io";
 import type { Role } from "./strings";
 
 export type Parsed = { ok: true; tree: string } | { ok: false; error: string };
@@ -60,16 +61,22 @@ export const parse = (latex: string, role: Role): Parsed => {
   }
 };
 
-/** How the value an edit stores compares with the original, in every role the string has. */
+/**
+ * How the value an edit stores compares with the original, in every role the
+ * string has: the worst class, and the roles that give it.
+ */
 export const compare = (
   original: string,
   stored: string,
   roles: Role[],
-): { class: Class; parsed: Record<string, [Parsed, Parsed]> } => {
-  if (stored === original) return { class: "identical", parsed: {} };
-  let result: Class = "identical";
+): {
+  class: Class;
+  roles: Role[];
+  parsed: Record<string, [Parsed, Parsed]>;
+} => {
+  if (stored === original) return { class: "identical", roles, parsed: {} };
   const parsed: Record<string, [Parsed, Parsed]> = {};
-  roles.forEach((role) => {
+  const byRole = roles.map((role) => {
     const a = parse(original, role);
     const b = parse(stored, role);
     parsed[role] = [a, b];
@@ -78,9 +85,14 @@ export const compare = (
     else if (a.ok) c = "breaks_on_edit";
     else if (b.ok) c = "fixed_on_edit";
     else c = "both_fail";
-    result = worse(result, c);
+    return { role, c };
   });
-  return { class: result, parsed };
+  const result = byRole.reduce<Class>((w, r) => worse(w, r.c), "identical");
+  return {
+    class: result,
+    roles: byRole.filter((r) => r.c === result).map((r) => r.role),
+    parsed,
+  };
 };
 
 /**
@@ -94,12 +106,8 @@ export const hasPlainBracket = (latex: string): boolean =>
     latex.replace(/\\sqrt\[[^\]]*\]/g, ""),
   );
 
-/**
- * The part of `a` and `b` that differs, after their common prefix and
- * suffix, with each number written 0 so that like changes group together.
- */
-export const changeSignature = (a: string, b: string): string => {
-  if (a.replace(/\s/g, "") === b.replace(/\s/g, "")) return "whitespace";
+/** The parts of `a` and `b` that differ, after their common prefix and suffix. */
+const differingParts = (a: string, b: string): [string, string] => {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) {
     start += 1;
@@ -112,9 +120,17 @@ export const changeSignature = (a: string, b: string): string => {
   ) {
     end += 1;
   }
-  const part = (s: string) =>
-    s.slice(start, s.length - end).replace(/\d+/g, "0");
-  return `${part(a)} → ${part(b)}`;
+  return [a.slice(start, a.length - end), b.slice(start, b.length - end)];
+};
+
+/**
+ * The part of `a` and `b` that differs, with each number written 0 so that
+ * like changes group together.
+ */
+export const changeSignature = (a: string, b: string): string => {
+  if (a.replace(/\s/g, "") === b.replace(/\s/g, "")) return "whitespace";
+  const zeroed = differingParts(a, b).map((s) => s.replace(/\d+/g, "0"));
+  return `${zeroed[0]} → ${zeroed[1]}`;
 };
 
 const count = (s: string, c: string) => s.split(c).length - 1;
@@ -124,13 +140,18 @@ export const nonAscii = (latex: string): string[] => [
   ...new Set([...latex].filter((c) => c.codePointAt(0)! > 0x7f)),
 ];
 
-/** The non-ASCII characters of `a` that occur fewer times in `b`. */
+/**
+ * The non-ASCII characters of `a` that occur fewer times in `b`, unless `b`
+ * only deletes part of `a`.
+ */
 export const rewrittenChars = (a: string, b: string): string[] =>
-  nonAscii(a).filter((c) => count(b, c) < count(a, c));
+  differingParts(a, b)[1]
+    ? nonAscii(a).filter((c) => count(b, c) < count(a, c))
+    : [];
 
 /**
- * Backspace inside a `\\log`'s base deletes the whole `\\log_{…}`, in any
- * stored `\\log_b`. A MathLive bug tracked apart from pass 4, so its edits are
+ * Backspace inside a `\log`'s base deletes the whole `\log_{…}`, in any
+ * stored `\log_b`. A MathLive bug tracked apart from pass 4, so its edits are
  * left out.
  */
 export const dropsLogBase = (a: string, b: string) =>
@@ -153,7 +174,8 @@ export const CAUSES = {
    */
   paren_dropped: (a: string, b: string) => count(a, "(") > count(b, "("),
   /** A second subscript or exponent joins the first: `a_{1,b}_2` → `a_{1,b2}`. */
-  double_script: (a: string) => /([_^])\{[^{}]*\}\1/.test(a),
+  double_script: (a: string, b: string) =>
+    (a.match(/([_^])\{[^{}]*\}\1/g) ?? []).some((m) => !b.includes(m)),
   /** `z'` becomes `z^{\prime}`. */
   prime: (a: string, b: string) => a.includes("'") && b.includes("\\prime"),
 } as const;
@@ -165,4 +187,114 @@ export const causes = (a: string, b: string): Cause[] => {
     CAUSES[c](a, b),
   );
   return found.length ? found : ["other"];
+};
+
+/** A meaning change or an edit that breaks a string: a silent change. */
+export const CANDIDATE: Class[] = ["meaning_change", "breaks_on_edit"];
+
+/** How a string fares under a set of edits. */
+export type Outcome = {
+  class: Class;
+  /** The value stored by the first edit of that class. */
+  edited?: string;
+  /** The roles in which that edit gives the class. */
+  roles?: Role[];
+  parsed?: Record<string, [Parsed, Parsed]>;
+  signature?: string;
+  /** For a candidate: the causes of every candidate edit. */
+  causes?: Cause[];
+};
+
+export const outcome = (s: StringEntry, edits: Edit[]): Outcome => {
+  let result: Outcome = { class: "identical" };
+  const found = new Set<Cause>();
+  edits.forEach((e) => {
+    if (!e.settled || e.stored === null) {
+      if (worse(result.class, "unsettled") !== result.class) {
+        result = {
+          class: "unsettled",
+          ...(e.stored !== null && {
+            edited: e.stored,
+            signature: changeSignature(s.latex, e.stored),
+          }),
+        };
+      }
+      return;
+    }
+    if (dropsLogBase(s.latex, e.stored)) return;
+    const c = compare(s.latex, e.stored, s.roles);
+    if (CANDIDATE.includes(c.class)) {
+      causes(s.latex, e.stored).forEach((x) => found.add(x));
+    }
+    if (worse(result.class, c.class) !== result.class) {
+      result = {
+        class: c.class,
+        edited: e.stored,
+        roles: c.roles,
+        parsed: c.parsed,
+        signature: changeSignature(s.latex, e.stored),
+      };
+    }
+  });
+  return CANDIDATE.includes(result.class)
+    ? { ...result, causes: [...found] }
+    : result;
+};
+
+export const FLAGS = [
+  "plain_bracket",
+  "mathlive_error",
+  "load_differs",
+  "non_ascii_kept",
+] as const;
+
+export type Verdict = Outcome & {
+  latex: string;
+  flags: string[];
+  /** The outcome of the edits at the field's ends alone. */
+  ends: Outcome;
+  /** Every changed value the edits stored. */
+  stored: string[];
+  errors: string[];
+  scenes: number;
+  weight: number;
+  top: StringEntry["top"];
+  evaluated?: {
+    key: string;
+    times_accessed: number;
+    itemId: string;
+    path: string;
+    differs: string[];
+  }[];
+};
+
+/** A string's outcome under all its edits and under those at the ends. */
+export const classify = (s: StringEntry, rt: RoundTrip): Verdict => {
+  const flags: string[] = [];
+  if (hasPlainBracket(s.latex)) flags.push("plain_bracket");
+  const errors = rt.load?.errors ?? [];
+  if (errors.length) flags.push("mathlive_error");
+  if (rt.load && rt.load.value !== s.latex) flags.push("load_differs");
+  const edits = rt.edits ?? [];
+  const all: Outcome = rt.edits ? outcome(s, edits) : { class: "unsettled" };
+  const ends = rt.edits
+    ? outcome(
+        s,
+        edits.filter((e) => e.where !== "argument"),
+      )
+    : all;
+  const stored = edits.flatMap((e) =>
+    e.stored === null || e.stored === s.latex ? [] : [e.stored],
+  );
+  return {
+    ...all,
+    latex: s.latex,
+    flags,
+    ends,
+    stored: [...new Set(stored)],
+    errors,
+    scenes: s.scenes,
+    weight: s.weight,
+    top: s.top,
+  };
 };

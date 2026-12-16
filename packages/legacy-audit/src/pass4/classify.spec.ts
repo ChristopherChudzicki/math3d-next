@@ -13,34 +13,22 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { MathItemPatch } from "@math3d/mathitem-configs";
 import { evaluateScene } from "../evaluateNext";
 import {
+  CANDIDATE,
   CLASSES,
-  causes,
-  changeSignature,
-  type Cause,
-  compare,
+  classify,
   dropsLogBase,
-  hasPlainBracket,
+  FLAGS,
   nonAscii,
   rewrittenChars,
-  worse,
-  type Class,
-  type Parsed,
+  type Verdict,
 } from "./classify";
-import {
-  dirFile,
-  readJsonl,
-  type Edit,
-  type RoundTrip,
-  type StringEntry,
-} from "./io";
+import { dirFile, readJsonl, type RoundTrip, type StringEntry } from "./io";
 import { mathStrings } from "./strings";
 
 /** Scenes evaluated per candidate string, most-viewed first. */
 const EVAL_SCENES = 3;
 /** Examples kept per class and change signature. */
 const SIGNATURES = 40;
-/** A meaning change or an edit that breaks a string: a silent change. */
-const CANDIDATE: Class[] = ["meaning_change", "breaks_on_edit"];
 
 type Occurrence = {
   key: string;
@@ -48,101 +36,6 @@ type Occurrence = {
   items: MathItemPatch[];
   itemId: string;
   path: string;
-};
-
-/** How a string fares under a set of edits. */
-type Outcome = {
-  class: Class;
-  /** The value stored by the first edit of that class. */
-  edited?: string;
-  parsed?: Record<string, [Parsed, Parsed]>;
-  signature?: string;
-  /** For a candidate: the causes of every candidate edit. */
-  causes?: Cause[];
-};
-
-type Verdict = Outcome & {
-  latex: string;
-  flags: string[];
-  /** The outcome of the edits at the field's ends alone. */
-  ends: Outcome;
-  /** Every changed value the edits stored. */
-  stored: string[];
-  errors: string[];
-  scenes: number;
-  weight: number;
-  top: StringEntry["top"];
-  evaluated?: {
-    key: string;
-    times_accessed: number;
-    itemId: string;
-    path: string;
-    differs: string[];
-  }[];
-};
-
-const FLAGS = [
-  "plain_bracket",
-  "mathlive_error",
-  "load_differs",
-  "non_ascii_kept",
-] as const;
-
-const outcome = (s: StringEntry, edits: Edit[]): Outcome => {
-  let result: Outcome = { class: "identical" };
-  const found = new Set<Cause>();
-  edits.forEach((e) => {
-    if (!e.settled || e.stored === null) {
-      result = { ...result, class: worse(result.class, "unsettled") };
-      return;
-    }
-    if (dropsLogBase(s.latex, e.stored)) return;
-    const c = compare(s.latex, e.stored, s.roles);
-    if (CANDIDATE.includes(c.class)) {
-      causes(s.latex, e.stored).forEach((x) => found.add(x));
-    }
-    if (worse(result.class, c.class) !== result.class) {
-      result = {
-        class: c.class,
-        edited: e.stored,
-        parsed: c.parsed,
-        signature: changeSignature(s.latex, e.stored),
-      };
-    }
-  });
-  return CANDIDATE.includes(result.class)
-    ? { ...result, causes: [...found] }
-    : result;
-};
-
-const classify = (s: StringEntry, rt: RoundTrip): Verdict => {
-  const flags: string[] = [];
-  if (hasPlainBracket(s.latex)) flags.push("plain_bracket");
-  const errors = rt.load?.errors ?? [];
-  if (errors.length) flags.push("mathlive_error");
-  if (rt.load && rt.load.value !== s.latex) flags.push("load_differs");
-  const edits = rt.edits ?? [];
-  const all: Outcome = rt.edits ? outcome(s, edits) : { class: "unsettled" };
-  const ends = rt.edits
-    ? outcome(
-        s,
-        edits.filter((e) => e.where !== "argument"),
-      )
-    : all;
-  const stored = edits.flatMap((e) =>
-    e.stored === null || e.stored === s.latex ? [] : [e.stored],
-  );
-  return {
-    ...all,
-    latex: s.latex,
-    flags,
-    ends,
-    stored: [...new Set(stored)],
-    errors,
-    scenes: s.scenes,
-    weight: s.weight,
-    top: s.top,
-  };
 };
 
 const setPath = (
@@ -323,7 +216,8 @@ describe.skipIf(!process.env.PASS4_DIR)("pass 4: classify", () => {
         if (o.type !== "CAMERA" && v.flags.includes("plain_bracket")) {
           outsideCamera = true;
         }
-        if (!CANDIDATE.includes(v.class)) return;
+        // Evaluated only where the string has a role that gives its class.
+        if (!CANDIDATE.includes(v.class) || !v.roles?.includes(o.role)) return;
         const list = occurrences.get(o.latex) ?? [];
         if (list.some((x) => x.key === scene.key)) return;
         list.push({

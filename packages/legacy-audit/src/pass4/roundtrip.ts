@@ -30,6 +30,14 @@ const { values } = parseArgs({
     concurrency: { type: "string", default: "12" },
   },
 });
+const positiveInt = (name: string, raw: string) => {
+  if (!/^[1-9]\d*$/.test(raw)) {
+    throw new Error(`--${name} must be a positive integer`);
+  }
+  return Number(raw);
+};
+const limit = values.limit ? positiveInt("limit", values.limit) : Infinity;
+const concurrency = positiveInt("concurrency", values.concurrency!);
 const stringsFile = dirFile("strings.jsonl");
 const outFile = dirFile("roundtrip.jsonl");
 
@@ -101,7 +109,6 @@ const main = async () => {
     });
   }
   const todo: string[] = [];
-  const limit = values.limit ? Number(values.limit) : Infinity;
   await readJsonl<{ latex: string }>(stringsFile, (s) => {
     if (todo.length < limit && !done.has(s.latex)) todo.push(s.latex);
   });
@@ -164,8 +171,7 @@ const main = async () => {
     await page.close();
   };
 
-  const n = Number(values.concurrency);
-  await Promise.all(Array.from({ length: n }, worker));
+  await Promise.all(Array.from({ length: concurrency }, worker));
   fs.closeSync(out);
   await browser.close();
   await server.close();
