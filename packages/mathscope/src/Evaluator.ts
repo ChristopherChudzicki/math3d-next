@@ -125,7 +125,8 @@ export default class Evaluator {
   /**
    * @param isOverridable Whether the assignment with this id yields to a
    * same-named one that isn't overridable, as builtins do.
-   * @param displayName How a name is written in this class's error messages.
+   * @param displayName How a name is written in the messages of the errors
+   * this makes.
    */
   constructor(
     builtins: Set<string> = new Set(),

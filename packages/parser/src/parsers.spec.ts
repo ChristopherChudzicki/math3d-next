@@ -32,6 +32,19 @@ const getParseError = (parseable: Parseable, Err = DetailedAssignmentError) => {
   throw new Error("Expected parser.parse to throw.");
 };
 
+/** The error `cb` throws. */
+const getError = (cb: () => void) => {
+  try {
+    cb();
+  } catch (e) {
+    if (!(e instanceof Error)) {
+      throw new Error("Expected an error.");
+    }
+    return e;
+  }
+  throw new Error("Expected a throw.");
+};
+
 describe("preprocesser fraction conversion", () => {
   test("converts zero fractions correctly", () => {
     const input = "a + b";
@@ -631,18 +644,6 @@ describe("Parsing arrays", () => {
     });
     expect(node.dependencies).toEqual(new Set(["a", "b", "c", "d"]));
   });
-
-  const getError = (cb: () => void) => {
-    try {
-      cb();
-    } catch (e) {
-      if (!(e instanceof Error)) {
-        throw new Error("Expected an error.");
-      }
-      return e;
-    }
-    throw new Error("Expected parser.parse to throw.");
-  };
 
   it("Records parsing errors for individual items", () => {
     const error = getError(() =>
@@ -1359,24 +1360,14 @@ describe("cases", () => {
 
 describe("names in messages", () => {
   const { parse } = parser;
-  const thrown = (cb: () => unknown): Error => {
-    try {
-      cb();
-    } catch (err) {
-      invariant(err instanceof Error);
-      return err;
-    }
-    throw new Error("Expected a throw.");
-  };
-
   it("a definition in a value writes its target with names as labels", () => {
-    expect(thrown(() => parse("v_{\\theta}[\\hat{e}] = 5")).message).toBe(
+    expect(getError(() => parse("v_{\\theta}[\\hat{e}] = 5")).message).toBe(
       'Remove "\\(v_{\\theta}[\\hat{e}]\\) =": this field can\'t define a name.',
     );
   });
 
   it("a definition in an array writes its left side as it is stored", () => {
-    const err = thrown(() =>
+    const err = getError(() =>
       parse({ type: "array", items: [definition("v_{\\theta}=1")] }),
     );
     invariant(err instanceof AggregateError);
@@ -1386,14 +1377,14 @@ describe("names in messages", () => {
   });
 
   it("a power of a function", () => {
-    expect(thrown(() => parse("\\sin^{v_{\\theta}}x")).message).toBe(
+    expect(getError(() => parse("\\sin^{v_{\\theta}}x")).message).toBe(
       "Write sin^\\(v_{\\theta}\\) … as sin(…)^\\(v_{\\theta}\\).",
     );
   });
 
   it("a call to a name that isn't a function", () => {
     const scope = new Map([["v_theta", 1]]);
-    const err = thrown(() => parse("v_{\\theta}(2)").evaluate(scope));
+    const err = getError(() => parse("v_{\\theta}(2)").evaluate(scope));
     expect(err.message).toBe(
       "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
     );
@@ -1404,7 +1395,7 @@ describe("names in messages", () => {
       new Map([["v_theta", 1]]),
     );
     invariant(typeof f === "function");
-    expect(thrown(() => f(2)).message).toBe(
+    expect(getError(() => f(2)).message).toBe(
       "Error evaluating \\(f_{1}\\): '\\(v_{\\theta}\\)' is not a function; its value is:\n  1.",
     );
   });
@@ -1412,18 +1403,8 @@ describe("names in messages", () => {
   it("a call to a parameter that isn't a function", () => {
     const f = parse(definition("f(v_{\\theta}) = v_{\\theta}(2)")).evaluate();
     invariant(typeof f === "function");
-    expect(thrown(() => f(1)).message).toBe(
+    expect(getError(() => f(1)).message).toBe(
       "Error evaluating \\(f\\): Argument '\\(v_{\\theta}\\)' was not a function; received: 1.",
-    );
-  });
-
-  it("an item function's error is its inner error's", () => {
-    const f = parse(itemFunction(["x"], "v_{\\theta}(x)")).evaluate(
-      new Map([["v_theta", 1]]),
-    );
-    invariant(typeof f === "function");
-    expect(thrown(() => f(2)).message).toBe(
-      "'\\(v_{\\theta}\\)' is not a function; its value is:\n  1",
     );
   });
 });

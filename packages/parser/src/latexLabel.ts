@@ -57,16 +57,22 @@ const latexLabel = (name: string): string => {
   const sub = subscripts.reduceRight((inner, part) => {
     const tex =
       SIGN_OF.get(part) ??
-      (WORD_COMMANDS.includes(part) ? word(part) : letters(part));
+      (WORD_COMMANDS.includes(part)
+        ? `\\operatorname{${part}}`
+        : letters(part));
     return `_{${tex}${inner}}`;
   }, "");
-  // Letters in a base would read back as a product: `\mu\nu` is μ·ν.
+  // A base is one word, since separate letters read back as a product
+  // (`\mu\nu` is μ·ν); an accented base is one letter.
   const head = ACCENT.test(base) ? letters(base) : word(base);
   return `${"\\$".repeat(dollars.length)}${head}${sub}`;
 };
 
 /** `tex` marked as math in a message, for the app to typeset. */
 const latexSpan = (tex: string): string => `\\(${tex}\\)`;
+
+/** Each `latexSpan` in a message; its group is the LaTeX. */
+const LATEX_SPAN = /\\\((.*?)\\\)/gs;
 
 /** `name` as a message writes it. */
 const displayName = (name: string): string => latexSpan(latexLabel(name));
@@ -100,4 +106,12 @@ const isLabel = (latex: string): boolean =>
       GREEK.includes(command),
   );
 
-export { displayCall, displayName, isLabel, labelled, latexLabel, latexSpan };
+export {
+  displayCall,
+  displayName,
+  isLabel,
+  LATEX_SPAN,
+  labelled,
+  latexLabel,
+  latexSpan,
+};

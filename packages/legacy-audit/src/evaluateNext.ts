@@ -7,7 +7,7 @@ import type * as mjs from "mathjs";
 import math, { mathWithTransform } from "@math3d/custom-mathjs";
 import MathScope, { EvaluationError } from "@math3d/mathscope";
 import type { IdentifiedParseable, MathNode } from "@math3d/mathscope";
-import { latexParser } from "@math3d/parser";
+import { LATEX_SPAN, latexParser } from "@math3d/parser";
 import type { Parseable, ValidatedParseable } from "@math3d/parser";
 import { resetSampleFault } from "@math3d/validators";
 import {
@@ -216,11 +216,10 @@ const messages = (err: Error | undefined): string[] => {
   return [e.message];
 };
 
-const LATEX_SPAN = /\\\((.*?)\\\)/gs;
-
 /**
  * Each `\(…\)` span of `text` as the parser spells it, `v_{\theta}` →
- * `v_theta`: the report's templates read names that way.
+ * `v_theta`: the report's message templates (`template` in
+ * `webserver/scenes/legacy_audit/evaluation.py`) read names that way.
  */
 const spelled = (text: string): string =>
   text.replace(LATEX_SPAN, (_, tex: string) => {

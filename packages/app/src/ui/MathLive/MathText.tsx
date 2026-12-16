@@ -2,10 +2,8 @@ import "./mathlive";
 
 import { convertLatexToMarkup, convertLatexToSpeakableText } from "mathlive";
 import React from "react";
-import { isLabel } from "@math3d/parser";
+import { isLabel, LATEX_SPAN } from "@math3d/parser";
 import * as u from "@/util/styles/utils.module.css";
-
-const LATEX_SPAN = /\\\((.*?)\\\)/gs;
 
 /** MathLive's spoken form of `latex`, without the SSML breaks it adds. */
 const spoken = (latex: string): string =>
@@ -15,18 +13,12 @@ const spoken = (latex: string): string =>
     .trim();
 
 /**
- * MathLive's markup of `latex`; none if it isn't a label or MathLive rejects
- * it. A shared scene's stored LaTeX can reach a message, and some of
- * MathLive's commands write HTML attributes.
+ * MathLive's markup of `latex`; none if it isn't a label. A shared scene's
+ * stored LaTeX can reach a message, and some of MathLive's commands write
+ * HTML attributes.
  */
-const markup = (latex: string): string | undefined => {
-  if (!isLabel(latex)) return undefined;
-  try {
-    return convertLatexToMarkup(latex);
-  } catch {
-    return undefined;
-  }
-};
+const markup = (latex: string): string | undefined =>
+  isLabel(latex) ? convertLatexToMarkup(latex) : undefined;
 
 /**
  * `text`, such as an error's message, with each `\(…\)` span (see

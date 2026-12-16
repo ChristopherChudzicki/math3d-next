@@ -1,6 +1,6 @@
 import React from "react";
 import { isInaccessible, render, screen } from "@testing-library/react";
-import { convertLatexToMarkup, convertLatexToSpeakableText } from "mathlive";
+import { convertLatexToSpeakableText } from "mathlive";
 import MathText from "./MathText";
 
 const typeset = (latex: string) =>
@@ -19,15 +19,6 @@ test("typesets each \\(…\\) span for sight, and speaks it for screen readers",
     expect(shown && isInaccessible(shown)).toBe(true);
     expect(isInaccessible(screen.getByText(`spoken ${latex} end`))).toBe(false);
   });
-});
-
-test("a span MathLive rejects shows its LaTeX as text", () => {
-  vi.mocked(convertLatexToMarkup).mockImplementationOnce(() => {
-    throw new Error("Invalid");
-  });
-  render(<MathText text={"Remove \\(x\\)"} />);
-  expect(screen.getByText("Remove x")).toBeInTheDocument();
-  expect(typeset("x")).toBeNull();
 });
 
 test("a span with a command no label uses shows its LaTeX as text", () => {

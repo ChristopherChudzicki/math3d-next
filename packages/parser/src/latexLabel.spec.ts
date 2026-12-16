@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { latexLabel } from "./latexLabel";
+import { isLabel, latexLabel } from "./latexLabel";
 import { latexParser } from "./parsers";
 
 describe("latexLabel", () => {
   test.each([
-    ["abc", "abc"],
+    ["pix", "pix"],
     ["theta", "\\theta"],
     ["v_theta", "v_{\\theta}"],
     ["x_a_bc", "x_{a_{bc}}"],
@@ -18,6 +18,7 @@ describe("latexLabel", () => {
     ["$x", "\\$x"],
   ])("%s is written %s, which reads back as it", (name, label) => {
     expect(latexLabel(name)).toBe(label);
+    expect(isLabel(label)).toBe(true);
     expect(latexParser.parse(label).dependencies).toStrictEqual(
       new Set([name]),
     );
