@@ -14,6 +14,7 @@ from scenes.legacy_scene_utils import (
     operators,
     parens,
     pdiff,
+    primes,
     scripts,
     subscripts,
 )
@@ -766,6 +767,7 @@ class ItemMigrator:
         properties = brackets.fence_properties(properties)
         # After the paren fence, which braces `x^(2)`, so `x^{a}^(2)` joins too.
         properties = scripts.rewrite_properties(parens.fence_properties(properties))
+        properties = primes.rewrite_properties(properties, translated.type)
         return translated.model_copy(
             update={"properties": type(translated.properties)(**properties)}
         )
