@@ -103,9 +103,27 @@ Pass 3 screenshots a sample of scenes in math3d-react (`/<key>?frame`) and math3
   A differing pair with no tag is `unexpected` and is reviewed first.
 
 - **Taken over:** a key whose `Scene` row has `is_legacy` false is served from a committed seed file, not translated, so its pair goes in its own section and out of the review queue.
-- **Re-runs:** captures, diffs and verdicts are append-only JSONL in the output directory, and images are stored by content hash. A verdict holds until either image changes. `capture --targets` limits a run to some targets, and `--missing` skips what the current commits already captured.
+- **Re-runs:** captures, diffs and verdicts are append-only JSONL in the output directory, and images are stored by content hash. A verdict holds until either image changes. `capture --targets` limits a run to some targets, and `--missing` skips what the current commits captured successfully.
+- **Output directory:** it must be gitignored (the CLI refuses one git would track), since its files hold scene keys.
 
-Serve math3d-react with frame mode (launch config `math3d-react-frame`), a backend on `:8001` that trusts it (`legacy-audit-api`) and a math3d-next frontend that uses that backend. Write `$D/pass3/config.json` (the CLI prints an example when it's missing; `database` names the backend's database, `math3d` by default). `--real-root` takes `{"any_changed": [keys]}`: every key whose `replay_principal_pow.jsonl` record differs from its `eval_next.jsonl` record, ignoring `deps` and `features`. Then:
+Three servers, all from checkouts at the commits under test:
+
+- **math3d-react** with frame mode, from branch `legacy-audit/render-frame` of math3d-react, on `:3141`: `PORT=3141 NODE_OPTIONS=--openssl-legacy-provider REACT_APP_NEXT_API_RETRIEVE_URL=http://api.math3d.localhost:8001/v1/legacy_scenes/ REACT_APP_NEXT_API_CREATE_URL=<same> REACT_APP_DISABLE_LEGACY_SAVE=true npm start` in `client/`.
+- **A math3d-next backend** on `:8001` that trusts it: `IS_DEPLOYMENT=False DATABASE_URL=<database on the compose db, localhost:5431> APP_BASE_URL=http://math3d.localhost:3008 CSRF_COOKIE_DOMAIN=math3d.localhost CORS_ALLOWED_ORIGINS=http://localhost:3141 SECRET_KEY=<any> uv run python manage.py runserver 8001` in `webserver/`.
+- **A math3d-next frontend** on `:3008` that uses it: `APP_BASE_URL=http://math3d.localhost:3008 VITE_SITE_ORIGIN=http://math3d.localhost:3008 VITE_API_BASE_URL=http://api.math3d.localhost:8001 VITE_LEGACY_APP_BASE_URL=http://localhost:3141 yarn start`.
+
+Write `$D/pass3/config.json` (the CLI prints an example when it's missing; `database` names the backend's database, `math3d` by default). `--real-root` takes `{"any_changed": [keys]}`: every key in `replay_principal_pow.jsonl` (which holds only scenes the replay touches) whose fields differ from its `eval_next.jsonl` record, ignoring each field's `deps` and `features`:
+
+```bash
+D=$PWD/db-snapshots/legacy-audit
+python3 -c 'import json, sys
+fields = lambda r: {i: {n: {k: v for k, v in x.items() if k not in ("deps", "features")} for n, x in fs.items()} for i, fs in r["items"].items()}
+replay = {r["key"]: fields(r) for r in map(json.loads, open(sys.argv[2]))}
+print(json.dumps({"any_changed": [r["key"] for r in map(json.loads, open(sys.argv[1])) if r["key"] in replay and fields(r) != replay[r["key"]]]}))' \
+  $D/pass2/eval_next.jsonl $D/pass2/replay_principal_pow.jsonl > $D/real-pow/changed_keys.json
+```
+
+Then:
 
 ```bash
 D=$PWD/db-snapshots/legacy-audit

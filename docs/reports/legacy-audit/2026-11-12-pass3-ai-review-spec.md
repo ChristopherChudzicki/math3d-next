@@ -33,7 +33,8 @@ Every field is required, and `additionalProperties` is false.
 {
   "verdict": "fine | intended | regression | react_wrong | unsure",
   "intended": ["<a TAGS key>"],
-  "differences": ["<one sentence per difference not covered by `intended`>"]
+  "differences": ["<one sentence per difference not covered by `intended`>"],
+  "worse": ["<one sentence per place math3d-next is worse, intended or not>"]
 }
 ```
 
@@ -41,17 +42,17 @@ Every field is required, and `additionalProperties` is false.
 - `regression` only when math3d-next is worse: a graphic missing or wrong, a wrong colour mapping, a wrong camera.
 - A difference that is as good as math3d-react, or better, is `fine`. `react_wrong` means math3d-react draws it wrong.
 
-## `yarn pass3 ai-review [--keys k1,k2] [--limit n | --all]`
+## `yarn pass3 ai-review --dir <dir> --legacy <legacy.jsonl> [--keys k1,k2 | --limit n | --all]`
 
 One command, safe to rerun:
 
 1. **Collect** any batch in `ai_batches.jsonl` that has ended, appending to `ai_reviews.jsonl`: the pair id, the key, the output, `usage`, and a hash of the system prompt.
-   - A result that is `errored`, `expired` or `canceled`, or that stopped on `max_tokens` or `refusal`, gets no review.
-2. **Submit** the pairs with no review that aren't in an unfinished batch. `--keys` resubmits those keys anyway. It needs `--limit` or `--all`, so a bare run can't spend the whole budget.
+   - A result that is `errored`, `expired` or `canceled`, that stopped on `max_tokens` or `refusal`, or whose text isn't JSON, gets no review.
+2. **Submit** the pairs with no review under the current prompt that aren't in an unfinished batch, after printing their count and an estimated cost. `--keys` resubmits those keys anyway; without it the command needs `--limit` or `--all`, so a bare run can't spend the whole budget. The prompt hash covers every tag's text, so editing one tag makes `--all` resubmit every pair.
 3. **Wait** until the batch ends, polling every minute, then collect it.
 4. **Print** the cost from `usage` at batch prices ($2 / $10 per million input and output tokens).
 
-The SDK signs in with the `ant auth login` profile. The gallery shows the model's verdict and `differences` beside the human verdict, and sorts by them: `regression`, `unsure`, `react_wrong`, then the rest. A human verdict always wins.
+The SDK signs in with the `ant auth login` profile. The gallery shows the model's verdict and `differences` beside the human verdict, and sorts by them: `regression`, `unsure`, any other with a `worse` note, `react_wrong`, then the rest. A human verdict always wins.
 
 ## Pilot
 
@@ -72,7 +73,7 @@ Otherwise, revise the prompt and rerun the pilot with `--keys`.
 
 - A person checks every `regression`, `unsure` and `react_wrong`.
 - A person also checks every pair among the 50 most-viewed scenes, which carry 61% of all views, so a single miss there changes the answer.
-- A person checks a seeded 10% of the other `fine` and `intended` pairs; the gallery shows them in their own section.
+- A person checks a seeded 10% of the other `fine` and `intended` pairs. The gallery has no section for them yet.
 - Claude groups the confirmed differences in-session from `ai_reviews.jsonl`. Each regression group becomes a witan task listing its most-viewed keys.
 
 ## Report
