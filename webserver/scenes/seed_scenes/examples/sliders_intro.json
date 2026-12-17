@@ -276,5 +276,6 @@
   },
   "example": {
     "position": 10
-  }
+  },
+  "searchable": true
 }

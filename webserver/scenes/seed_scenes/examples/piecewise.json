@@ -248,5 +248,6 @@
   },
   "example": {
     "position": 65
-  }
+  },
+  "searchable": true
 }

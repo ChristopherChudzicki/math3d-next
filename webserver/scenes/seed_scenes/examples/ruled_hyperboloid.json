@@ -419,5 +419,6 @@
   },
   "example": {
     "position": 130
-  }
+  },
+  "searchable": true
 }
