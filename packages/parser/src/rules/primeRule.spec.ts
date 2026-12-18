@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest";
 import invariant from "tiny-invariant";
-import { isLabel, LATEX_SPAN } from "../latexLabel";
+import { isTypesettable, LATEX_SPAN } from "../latexLabel";
 import { DetailedAssignmentError } from "../MathJsParser";
 import { latexParser as parser } from "../parsers";
 import { ParameterErrors } from "./validateParameters";
@@ -67,6 +67,6 @@ describe("a prime errors", () => {
   test("the message's derivative is typeset", () => {
     const spans = [...MESSAGE.matchAll(LATEX_SPAN)].map(([, latex]) => latex);
     expect(spans).toHaveLength(1);
-    expect(spans.every(isLabel)).toBe(true);
+    expect(spans.every(isTypesettable)).toBe(true);
   });
 });

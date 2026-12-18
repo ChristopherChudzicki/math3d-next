@@ -99,8 +99,8 @@ interface IMathJsParser {
 const UNNAMED_FUNCTION = "$$f";
 
 /**
- * A text rule's rejection of what a user wrote. Its message shows as it is,
- * on a definition's left side or an item function's parameter too.
+ * An error whose message shows as written, on a definition's left side or an
+ * item function's parameter too.
  */
 class TextRuleError extends Error {}
 

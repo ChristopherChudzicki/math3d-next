@@ -69,7 +69,7 @@ Whoever wrote it, no name a definition makes (its name, its parameters, or an it
 ## What the parser owns
 
 - **Item functions have no name.** The parser builds each one under the fixed name `$$f` and returns a node with no `name`, so mathscope never puts it in scope and no other expression can read it.
-- **Names in messages.** A message writes a name as its LaTeX label in `\(…\)`, for the editor to typeset: `Undefined symbol \(\hat{e}_{r}\)`, not `e$hat_r`. `latexLabel` gives the label, LaTeX that reads back as the name; the app passes `displayName` to mathscope for the errors mathscope makes. The app typesets a span only if `isLabel` accepts it.
+- **Names in messages.** A message writes a name as its LaTeX label in `\(…\)`, for the editor to typeset: `Undefined symbol \(\hat{e}_{r}\)`, not `e$hat_r`. `latexLabel` gives the label, LaTeX that reads back as the name; the app passes `displayName` to mathscope for the errors mathscope makes. The app typesets a span only if `isTypesettable` accepts it.
 - **Errors by part.** When an `assignment` fails to parse, the error says which side is wrong (`DetailedAssignmentError`). When an item of an array fails, the error is an `AggregateError` with one entry per item.
 
 ## Who answers what
