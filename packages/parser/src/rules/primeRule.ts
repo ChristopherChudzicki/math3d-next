@@ -1,7 +1,8 @@
-import { ParserRuleType, TextParserRule } from "../interfaces";
+import { ParserRuleType, TextParserRule, TextRuleError } from "../interfaces";
+import { latexSpan } from "../latexLabel";
 
 /** Thrown for any prime. */
-class PrimeError extends Error {}
+class PrimeError extends TextRuleError {}
 
 /**
  * MathLive writes a typed `'` as `^{\prime}` and `''` as `^{\doubleprime}`;
@@ -16,7 +17,7 @@ const primeRule: TextParserRule = {
   transform: (text) => {
     if (PRIME.test(text)) {
       throw new PrimeError(
-        "Primes aren't supported. For a derivative, use diff: diff(f, t).",
+        `Primes aren't supported. For a derivative, type diff: ${latexSpan(String.raw`\frac{\differentialD f(t)}{\differentialD t}`)}.`,
       );
     }
     return text;
@@ -24,4 +25,4 @@ const primeRule: TextParserRule = {
 };
 
 export default primeRule;
-export { PrimeError };
+export { PRIME, PrimeError };

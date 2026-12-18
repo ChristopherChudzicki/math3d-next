@@ -1,12 +1,12 @@
 import { describe, test, expect } from "vitest";
 import invariant from "tiny-invariant";
+import { isLabel, LATEX_SPAN } from "../latexLabel";
 import { DetailedAssignmentError } from "../MathJsParser";
 import { latexParser as parser } from "../parsers";
 import { ParameterErrors } from "./validateParameters";
 import { PrimeError } from "./primeRule";
 
-const MESSAGE =
-  "Primes aren't supported. For a derivative, use diff: diff(f, t).";
+const MESSAGE = String.raw`Primes aren't supported. For a derivative, type diff: \(\frac{\differentialD f(t)}{\differentialD t}\).`;
 
 /** The error parsing `parseable` throws. */
 const parseError = (parseable: Parameters<typeof parser.parse>[0]) => {
@@ -28,6 +28,7 @@ describe("a prime errors", () => {
     "f‴(t)",
     // MathLive's ' and ''.
     "f^{\\prime}(t)",
+    "f^\\prime (t)",
     "f^{\\doubleprime}(t)",
   ])("%s", (latex) => {
     const err = parseError(latex);
@@ -61,5 +62,11 @@ describe("a prime errors", () => {
     invariant(err.lhs instanceof ParameterErrors);
     expect(Object.keys(err.lhs.paramErrors)).toEqual(["1"]);
     expect(err.lhs.paramErrors[1]).toHaveProperty("message", MESSAGE);
+  });
+
+  test("the message's derivative is typeset", () => {
+    const spans = [...MESSAGE.matchAll(LATEX_SPAN)].map(([, latex]) => latex);
+    expect(spans).toHaveLength(1);
+    expect(spans.every(isLabel)).toBe(true);
   });
 });
