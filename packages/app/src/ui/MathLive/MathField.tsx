@@ -110,8 +110,9 @@ const MathField = (props: MathfieldProps) => {
     return () => mf.removeEventListener("mount", reapply);
   }, [mf, options]);
 
-  // Not on every render: MathLive holds edits it has not reported ("^" adds
-  // "^{}" with no input event). After a report, in case `onChange` refused it.
+  // Runs when `value` changes, and after each reported edit in case `onChange`
+  // refused it. Syncing on every render undoes edits MathLive hasn't reported:
+  // it reports each a tick late, and "^" inserts "^{}" with no input event.
   useEffect(() => {
     if (!mf) return;
     const mfValue = mf.getValue();
