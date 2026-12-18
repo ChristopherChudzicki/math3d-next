@@ -151,11 +151,13 @@ def map_math(
     apply: Callable[[str, str, Collection[str]], str],
     *,
     lhs: bool = False,
+    item_function_params: bool = False,
 ) -> dict:
     """``properties``, a stored item's, with ``apply(key, latex, params)``
     applied to each math string; ``params`` are those of the definition the
-    text is in. Plain-text properties are left alone, and so are a
-    definition's ``lhs`` and an item function's ``params`` unless ``lhs=True``."""
+    text is in, or with ``item_function_params``, only of an item function.
+    Plain-text properties are left alone, and so are a definition's ``lhs``
+    and an item function's ``params`` unless ``lhs=True``."""
 
     def walk(key: str, value):
         if isinstance(value, str):
@@ -166,7 +168,8 @@ def map_math(
         if kind == "expr":
             return {**value, "expr": apply(key, value["expr"], ())}
         if kind in ("assignment", "function"):
-            params = definition_params(value)
+            skip = item_function_params and kind == "assignment"
+            params = [] if skip else definition_params(value)
             out = {**value, "rhs": apply(key, value["rhs"], params)}
             if lhs and kind == "assignment":
                 out["lhs"] = apply(key, value["lhs"], params)

@@ -3,55 +3,46 @@ import pytest
 from scenes.legacy_scene_utils.primes import rewrite
 from scenes.legacy_scene_utils.translate import ItemMigrator
 
+XYZ = ("x", "y", "z")
+
 
 @pytest.mark.parametrize(
-    ("latex", "coordinates", "expected"),
+    ("latex", "params", "expected"),
     [
-        ("1'", False, "1"),
-        ("\\frac{z}{3'}", False, "\\frac{z}{3}"),
-        ("\\cdot3'", False, "\\cdot3"),
-        ("1.5'", False, "1.5"),
+        ("1'", (), "1"),
+        ("\\frac{z}{3'}", (), "\\frac{z}{3}"),
+        ("\\cdot3'", (), "\\cdot3"),
+        ("1.5'", (), "1.5"),
         # After a cases row break.
-        ("1\\\\3'", False, "1\\\\3"),
+        ("1\\\\3'", (), "1\\\\3"),
         # A name's digit.
-        ("x_1'", False, "x_1'"),
-        ("\\alpha2'", False, "\\alpha2'"),
-        ("\\alpha2'\\left(t\\right)", False, "\\alpha2'\\left(t\\right)"),
-        # Minutes, not a prime.
-        ("49\\degree12'52.2\"N", False, "49\\degree12'52.2\"N"),
-        ("\\sin\\left(z'\\right)", True, "\\sin\\left(z\\right)"),
-        ("xz'", True, "xz'"),
-        ("z'\\left(t\\right)", True, "z'\\left(t\\right)"),
-        ("\\left(z\\right)'", True, "\\left(z\\right)'"),
+        ("x_1'", (), "x_1'"),
+        ("\\alpha2'", (), "\\alpha2'"),
+        # Dropping it would join the digits.
+        ("1'2", (), "1'2"),
+        ("\\sin\\left(z'\\right)", XYZ, "\\sin\\left(z\\right)"),
+        ("\\theta'", ("\\theta",), "\\theta"),
+        ("xz'", XYZ, "xz'"),
+        ("z'\\left(t\\right)", XYZ, "z'\\left(t\\right)"),
+        ("\\left(z\\right)'", XYZ, "\\left(z\\right)'"),
     ],
 )
-def test_rewrite(latex, coordinates, expected):
-    assert rewrite(latex, coordinates=coordinates) == expected
+def test_rewrite(latex, params, expected):
+    assert rewrite(latex, params) == expected
 
 
 @pytest.mark.parametrize(
-    ("item_type", "key", "legacy", "expected"),
+    ("item", "key", "expected"),
     [
         (
-            "IMPLICIT_SURFACE",
-            "lhs",
-            "_f(x,y,z)=\\sin\\left(z'\\right)",
-            "\\sin\\left(z\\right)",
-        ),
-        (
-            "IMPLICIT_SURFACE",
-            "rhs",
-            "_f(x,y,z)=\\sin\\left(z'\\right)",
-            "\\sin\\left(z\\right)",
-        ),
-        (
-            "EXPLICIT_SURFACE",
+            {"type": "EXPLICIT_SURFACE", "expr": "_f(x,y)=\\sin\\left(y'\\right)"},
             "expr",
-            "_f(x,y)=\\sin\\left(y'\\right)",
-            "\\sin\\left(y'\\right)",
+            "\\sin\\left(y\\right)",
         ),
+        # A definition's parameter could be a matrix.
+        ({"type": "VARIABLE", "name": "f(x)", "value": "x'"}, "value", "x'"),
     ],
 )
-def test_coordinates_only_in_an_implicit_surface(item_type, key, legacy, expected):
-    translated = ItemMigrator().translate_item({"type": item_type, key: legacy}, "id")
+def test_only_an_item_functions_params(item, key, expected):
+    translated = ItemMigrator().translate_item(item, "id")
     assert getattr(translated.properties, key).rhs == expected
