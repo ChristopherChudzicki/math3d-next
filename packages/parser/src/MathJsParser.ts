@@ -12,8 +12,7 @@ import invariant from "tiny-invariant";
 import { getValidatedEvaluate } from "./evaluate";
 import { displayCall, displayName, labelled, latexSpan } from "./latexLabel";
 import { lowerCases } from "./rules/casesRule";
-import { DecoratedNameError } from "./rules/decoratedNameRule";
-import { SubscriptError } from "./rules/subscriptRule";
+import { PRIME } from "./rules/primeRule";
 import { ParameterErrors } from "./rules/validateParameters";
 import { RESERVED_FUNCTIONS } from "./reservedNames";
 import {
@@ -25,6 +24,7 @@ import {
   ParserRule,
   ParserRuleType,
   TextParserRule,
+  TextRuleError,
   UNNAMED_FUNCTION,
 } from "./interfaces";
 
@@ -76,7 +76,8 @@ const nonAsciiChars = (text: string): string[] => [
 ];
 
 const assertAscii = (text: string) => {
-  const chars = nonAsciiChars(text);
+  // primeRule rejects these with a message of its own.
+  const chars = nonAsciiChars(text).filter((c) => !PRIME.test(c));
   if (chars.length > 0) {
     throw new NonAsciiError(
       `Math can't contain ${chars.map((c) => `"${c}"`).join(", ")}.`,
@@ -232,9 +233,7 @@ class MathJsParser implements IMathJsParser {
         err instanceof AssignmentError
           ? err
           : new AssignmentError(
-              err instanceof NonAsciiError ||
-              err instanceof DecoratedNameError ||
-              err instanceof SubscriptError
+              err instanceof NonAsciiError || err instanceof TextRuleError
                 ? err.message
                 : INVALID_LHS,
             );
@@ -300,17 +299,14 @@ class MathJsParser implements IMathJsParser {
     }
   };
 
-  /** The decorated-name or subscript error of each parameter that has one, by index. */
+  /** The `TextRuleError` of each parameter that has one, by index. */
   private nameErrors = (params: string[]): Record<number, Error> => {
     const errors: Record<number, Error> = {};
     params.forEach((param, i) => {
       try {
         this.preprocess(param);
       } catch (err) {
-        if (
-          err instanceof DecoratedNameError ||
-          err instanceof SubscriptError
-        ) {
+        if (err instanceof TextRuleError) {
           errors[i] = err;
         }
       }

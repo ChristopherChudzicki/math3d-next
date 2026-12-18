@@ -98,7 +98,13 @@ interface IMathJsParser {
  */
 const UNNAMED_FUNCTION = "$$f";
 
-export { ParserRuleType, UNNAMED_FUNCTION };
+/**
+ * An error whose message shows as written, on a definition's left side or an
+ * item function's parameter too.
+ */
+class TextRuleError extends Error {}
+
+export { ParserRuleType, TextRuleError, UNNAMED_FUNCTION };
 export type {
   Parseable,
   ParseableObjs,

@@ -21,7 +21,7 @@ test("typesets each \\(…\\) span for sight, and speaks it for screen readers",
   });
 });
 
-test("a span with a command no label uses shows its LaTeX as text", () => {
+test("a span with a command no message writes shows its LaTeX as text", () => {
   render(<MathText text={"Bad \\(\\htmlId{root}{x}\\)"} />);
   expect(screen.getByText("Bad \\htmlId{root}{x}")).toBeInTheDocument();
 });

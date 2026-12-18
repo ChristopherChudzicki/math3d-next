@@ -1,7 +1,7 @@
 export { wrapsAtOne } from "./evaluate";
 export {
   displayName,
-  isLabel,
+  isTypesettable,
   LATEX_SPAN,
   latexLabel,
   latexSpan,

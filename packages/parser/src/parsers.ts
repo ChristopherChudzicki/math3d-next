@@ -16,6 +16,7 @@ import {
   logicWordRule,
   casesRule,
   decoratedNameRule,
+  primeRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -72,6 +73,8 @@ const parserRules: ParserRule[] = [
   // Before any rule that rewrites the LaTeX a subscript holds, so it reads and
   // reports what the user typed.
   subscriptRule,
+  // After subscriptRule, whose message names a prime in a subscript.
+  primeRule,
   // Before the rules that rewrite the `\\`, braces, `\left` and `\text{…}` it reads.
   casesRule,
   // Before decorativeTextRule, which strips the `\operatorname` this rule reads.
