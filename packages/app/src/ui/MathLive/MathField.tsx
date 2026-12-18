@@ -1,7 +1,7 @@
 import "./mathlive";
 
 import type { MathfieldElement } from "mathlive";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { nonAsciiChars } from "@math3d/parser";
 import composeRefs from "@/util/composeRefs";
@@ -67,6 +67,7 @@ const MathField = (props: MathfieldProps) => {
   } = props;
   const [mf, setMf] = useState<MathfieldElement | null>(null);
   const appliedRef = useRef<Partial<MathfieldPropsOptions>>({});
+  const [reports, countReport] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
     if (!mf) return undefined;
@@ -109,6 +110,8 @@ const MathField = (props: MathfieldProps) => {
     return () => mf.removeEventListener("mount", reapply);
   }, [mf, options]);
 
+  // Not on every render: MathLive holds edits it has not reported ("^" adds
+  // "^{}" with no input event). After a report, in case `onChange` refused it.
   useEffect(() => {
     if (!mf) return;
     const mfValue = mf.getValue();
@@ -126,7 +129,7 @@ const MathField = (props: MathfieldProps) => {
         mf.executeCommand("moveToPreviousWord");
       }
     }
-  });
+  }, [mf, value, reports]);
 
   const handleInput: OnMathFieldChange = (e) => {
     const field = e.currentTarget;
@@ -147,6 +150,7 @@ const MathField = (props: MathfieldProps) => {
       field.setValue(commands);
       field.position = position; // the same symbols, so the same position
     }
+    countReport();
     onChange?.(e);
   };
 
