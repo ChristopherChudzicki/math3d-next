@@ -279,5 +279,5 @@
   "example": {
     "position": 40
   },
-  "searchable": true
+  "indexable": true
 }

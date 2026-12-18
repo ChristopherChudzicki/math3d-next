@@ -1194,8 +1194,8 @@ components:
     SceneMetaSchema:
       description: The read-only meta endpoint's shape, for the app's edge Worker.
       properties:
-        searchable:
-          title: Searchable
+        indexable:
+          title: Indexable
           type: boolean
         title:
           anyOf:
@@ -1203,7 +1203,7 @@ components:
           - type: 'null'
           title: Title
       required:
-      - searchable
+      - indexable
       title: SceneMetaSchema
       type: object
     ScenePatchSchema:

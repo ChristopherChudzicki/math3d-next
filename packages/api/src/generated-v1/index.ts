@@ -797,8 +797,8 @@ export interface components {
      * @description The read-only meta endpoint's shape, for the app's edge Worker.
      */
     SceneMetaSchema: {
-      /** Searchable */
-      searchable: boolean;
+      /** Indexable */
+      indexable: boolean;
       /** Title */
       title?: string | null;
     };
