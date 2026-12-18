@@ -2,9 +2,10 @@
 
 This checks that legacy math3d-react scenes migrate and display correctly in math3d-next before the math3d.org frontend cutover. It is temporary tooling: delete the code (listed below) a few months after the cutover. Keep this folder as the record of the method and results.
 
-- Pass 1, rehydrated-vs-migrated comparison: [spec](2026-10-23-pass1-spec.md); reports [2026-10-23](2026-10-23-pass1.md), [2026-12-05](2026-12-05-pass1.md)
-- Pass 2, expression evaluation in both apps: [spec](2026-10-29-pass2-spec.md); reports [2026-11-01](2026-11-01-pass2.md), [2026-11-05](2026-11-05-pass2.md), [2026-12-05](2026-12-05-pass2.md)
-- Pass 3 (screenshots on a sample) is tracked in witan project `wp-verify-legacy-scene-migration-before-math3d-org--63f4d1`.
+- Pass 1, rehydrated-vs-migrated comparison: [spec](2026-10-23-pass1-spec.md); reports [2026-10-23](2026-10-23-pass1.md), [2026-12-05](2026-12-05-pass1.md), [2026-12-08](2026-12-08-pass1.md), [2026-12-15](2026-12-15-pass1.md)
+- Pass 2, expression evaluation in both apps: [spec](2026-10-29-pass2-spec.md); reports [2026-11-01](2026-11-01-pass2.md), [2026-11-05](2026-11-05-pass2.md), [2026-12-05](2026-12-05-pass2.md), [2026-12-08](2026-12-08-pass2.md), [2026-12-15](2026-12-15-pass2.md)
+- Pass 3, screenshots of a sample in both apps: [below](#running-pass-3), [AI review spec](2026-11-12-pass3-ai-review-spec.md); report [2026-12-15](2026-12-15-pass3.md); tracked in witan project `wp-verify-legacy-scene-migration-before-math3d-org--63f4d1`.
+- Pass 4, editing legacy LaTeX in the app's MathLive field: [spec](2026-12-08-pass4-spec.md); reports [2026-12-08](2026-12-08-pass4.md), [2026-12-15](2026-12-15-pass4.md)
 
 ## Data
 
@@ -36,7 +37,7 @@ IS_DEPLOYMENT=False DATABASE_URL=postgresql://docker:docker@localhost:5431/math3
 IS_DEPLOYMENT=False uv run python manage.py audit_legacy_migration --legacy $D/legacy.jsonl --rehydrated $D/rehydrated.jsonl --defaults $D/react_defaults.json --out-dir $D/pass1 --meta "Snapshot=prod, pulled <date>" --meta "math3d-next=$(git rev-parse --short HEAD)" --meta "math3d-react=<commit>"
 ```
 
-Scenes created locally after the snapshot was pulled get higher ids and would join the export; `--limit 101142` keeps the 2026-10-22 snapshot's scenes, since the export is ordered by id.
+Scenes created locally get ids of their own and would join the export. A pull rewrites every row it copies, so the local ones are those with the oldest `xmin` (`select id, key from scenes_legacyscene order by xmin::text::bigint`); skip their ids with `--exclude-ids START-END`.
 
 From a worktree, run the worktree's code on the host as shown, not through `docker compose run`, which runs the main checkout's code.
 
@@ -85,6 +86,60 @@ Accept a library convention (react's `round`, complex.js 2.0.4's addition) or an
   - In math3d-next before #1631: `nthRoot(-4, 2)` and a 0th root threw, now NaN; `x^0.5 * x^0.5 < 0` at `x = -2.5` was false, now true; a plain value such as `a = max(sqrt(-1), 0)` showed an error, now "undefined", and as a Calculated Visibility condition it hides the item, where the error showed it.
   - Fingerprints: a Variable's function point that threw (`{error: true}`) is now NaN. An item's function is fingerprinted after `toSafeFunction`, so a thrown point was NaN already; a vector-valued one goes from `[NaN, NaN, NaN]` to `[t, NaN, 0]`. Pass 2 compares a Rainbow color's body without its `mod(…, 1)`, so those fields don't change.
   - A drawn graph changes where every sample threw (an error before; now no error, and a color is black, not the flat color), where a nearly real complex number meets these functions or a comparison, and where NaN meets something that doesn't pass it on: `mod(log(x), 1) < 0.5 ? 1 : 2` at `x < 0` was a gap, now 2. Not measured.
+- **Pass 2 accepts a value where math3d-react threw, point by point** (owner decision 2026-12-08). A `differ` pair in which every differing fingerprint point is an error in math3d-react (`react_error_only`) is accepted, as `next_only_ok` accepts a whole field.
+- **A function of a number is an error when called with a vector, for `cos`, `exp`, `log`, `sqrt` and the like** (owner decision 2026-12-08). mathjs 11.0.0 stopped applying them to a vector element by element; math3d-react's mathjs 3 did. Pass 2 retries a function with a vector for every argument when every scalar point errors, so a Variable such as `g(t) = \cos(t)` differs there even when the scene only calls it with numbers. Pass 2 accepts a Variable pair that differs only where math3d-next throws in those retries (`next_error_in_vector_retry`).
+
+## Running pass 3
+
+Pass 3 screenshots a sample of scenes in math3d-react (`/<key>?frame`) and math3d-next (`/app/frame/<key>?renderer=…`), diffs each math3d-next target against math3d-react, and routes the pairs for review. The diff only orders the queue; a reviewer decides. Code: `packages/legacy-audit/src/pass3/`.
+
+- **Targets:** `react` (the baseline), `next:threejs` (by default; with order-independent transparency and glossy shading on, as math3d-next will ship) and `next:mathbox` (opt-in).
+- **Sample** (`sample.json`): the 200 most-viewed scenes, 300 drawn at random (seeded), the most-viewed scene for any item type, type pair, pass-1 flag or tag no other sampled scene has, and pass 2's examples of its 3 heaviest `differ` clusters. The seeded draw is over every scene, so a snapshot that gains scenes draws a different 300; `--keys-from <earlier sample.json>` keeps an earlier run's keys and groups instead, so two runs compare the same scenes.
+- **Tags** (`tags.ts`), read from each scene's items:
+
+  - the three.js renderer's intended differences (the `approximate` rows of `features/viewport/three/coverage.ts`, plus order-independent transparency and glossy shading);
+  - math3d-react bugs that math3d-next doesn't copy, for every target.
+
+  A differing pair with no tag is `unexpected` and is reviewed first.
+
+- **Taken over:** a key whose `Scene` row has `is_legacy` false is served from a committed seed file, not translated, so its pair goes in its own section and out of the review queue.
+- **Re-runs:** captures, diffs and verdicts are append-only JSONL in the output directory, and images are stored by content hash. A verdict holds until either image changes. `capture --targets` limits a run to some targets, and `--missing` skips what the current commits captured successfully.
+- **Output directory:** it must be gitignored (the CLI refuses one git would track), since its files hold scene keys.
+
+Three servers, all from checkouts at the commits under test:
+
+- **math3d-react** with frame mode, from branch `legacy-audit/render-frame` of math3d-react, on `:3141`: `PORT=3141 NODE_OPTIONS=--openssl-legacy-provider REACT_APP_NEXT_API_RETRIEVE_URL=http://api.math3d.localhost:8001/v1/legacy_scenes/ REACT_APP_NEXT_API_CREATE_URL=<same> REACT_APP_DISABLE_LEGACY_SAVE=true npm start` in `client/`.
+- **A math3d-next backend** on `:8001` that trusts it: `IS_DEPLOYMENT=False DATABASE_URL=<database on the compose db, localhost:5431> APP_BASE_URL=http://math3d.localhost:3008 CSRF_COOKIE_DOMAIN=math3d.localhost CORS_ALLOWED_ORIGINS=http://localhost:3141 SECRET_KEY=<any> uv run python manage.py runserver 8001` in `webserver/`.
+- **A math3d-next frontend** on `:3008` that uses it: `APP_BASE_URL=http://math3d.localhost:3008 VITE_SITE_ORIGIN=http://math3d.localhost:3008 VITE_API_BASE_URL=http://api.math3d.localhost:8001 VITE_LEGACY_APP_BASE_URL=http://localhost:3141 yarn start`.
+
+Write `$D/pass3/config.json` (the CLI prints an example when it's missing; `database` names the backend's database, `math3d` by default). `--real-root` takes `{"any_changed": [keys]}`: every key in `replay_principal_pow.jsonl` (which holds only scenes the replay touches) whose fields differ from its `eval_next.jsonl` record, ignoring each field's `deps` and `features`:
+
+```bash
+D=$PWD/db-snapshots/legacy-audit
+python3 -c 'import json, sys
+fields = lambda r: {i: {n: {k: v for k, v in x.items() if k not in ("deps", "features")} for n, x in fs.items()} for i, fs in r["items"].items()}
+replay = {r["key"]: fields(r) for r in map(json.loads, open(sys.argv[2]))}
+print(json.dumps({"any_changed": [r["key"] for r in map(json.loads, open(sys.argv[1])) if r["key"] in replay and fields(r) != replay[r["key"]]]}))' \
+  $D/pass2/eval_next.jsonl $D/pass2/replay_principal_pow.jsonl > $D/real-pow/changed_keys.json
+```
+
+Then:
+
+```bash
+D=$PWD/db-snapshots/legacy-audit
+cd packages/legacy-audit
+yarn pass3 sample --dir $D/pass3 --legacy $D/legacy.jsonl --pass1 $D/pass1 --pass2 $D/pass2 \
+  --real-root $D/real-pow/changed_keys.json   # scenes real roots change, for the `real_root` tag
+yarn pass3 capture --dir $D/pass3 --missing
+yarn pass3 review --dir $D/pass3      # writes $D/pass3/gallery.html; open it in a browser
+yarn pass3 import-verdicts --dir $D/pass3 --file ~/Downloads/verdicts.json
+yarn pass3 calibrate --dir $D/pass3   # score quantiles of untagged, pass-2-equal pairs
+yarn pass3 verdict --dir $D/pass3 --target next:threejs --key <key> --verdict regression --note "…"
+```
+
+The gallery keeps verdicts given on the page in the browser until you download them; `verdict` records one from the command line. Verdicts are `regression`, `intended` (an intended difference), `fine` (no visible problem) and `react_wrong` (math3d-next is right).
+
+`capture` records each key's `times_accessed` before its first capture (`access_counts.json`) and restores them when it finishes; `restore-counts` does it by hand after an interrupted run. Capture uses Playwright's full Chromium, which renders on the GPU, because the default headless shell has no WebGPU. Set a target's diff threshold under `thresholds` in `config.json` from `calibrate`'s quantiles.
 
 ## Manual checks
 

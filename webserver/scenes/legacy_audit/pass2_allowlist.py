@@ -233,15 +233,38 @@ ALLOWLIST: list[Entry] = (
         Entry(
             "differ",
             "",
-            "math3d-next rejects a count above its cap, so the translator clamps a "
-            "literal one to the cap (scenes/legacy_scene_utils/translate.py "
-            "`capped_samples`) and the item draws at the cap; owner decision "
-            "2026-11-21 (tk-a-sample-count-of-infinity-for-example-1-0-throw-99ff1b)",
+            "math3d-next draws a count above its cap at the cap, with an error on "
+            "the field (next:mathitem-configs/src/shared.ts); the translator clamps "
+            "a literal count, which leaves no error (scenes/legacy_scene_utils/"
+            "translate.py `capped_samples`); owner decisions 2026-11-21 "
+            "(tk-a-sample-count-of-infinity-for-example-1-0-throw-99ff1b) and "
+            "2026-12-06 (PR 1622)",
             item_type,
             next_field,
             values=_capped_samples(MAX_SAMPLES[item_type]),
         )
         for item_type, next_field in _SAMPLE_FIELDS
+    ]
+    + [
+        Entry(
+            "differ",
+            "react_error_only",
+            "math3d-next has a value or NaN at each point where math3d-react threw, "
+            "as `next_only_ok` accepts for a whole field; owner decision 2026-12-08, "
+            "following the decisions of 2026-12-06 that a bad sample is not an error "
+            "(PR 1627) and that a real-only function of a complex number is NaN "
+            "(PR 1631)",
+        ),
+        Entry(
+            "differ",
+            "next_error_in_vector_retry",
+            "Only the audit's vector retries differ, which pass a vector to every "
+            "argument: mathjs 11.0.0 stopped applying trigonometric functions, "
+            "`exp`, `log`, `sqrt` and `cbrt` to a vector element by element "
+            "(mathjs HISTORY.md), and a function the app calls with numbers is "
+            "unaffected; owner decision 2026-12-08",
+            "VARIABLE",
+        ),
     ]
 )
 

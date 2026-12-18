@@ -257,7 +257,7 @@ def compare(a: Any, b: Any, tol: Tolerance) -> Verdict:
 
 def _leaves(a: Any, b: Any, out: list, errors: list) -> None:
     """Corresponding numbers of two same-shaped fingerprints, and the
-    values found opposite an error."""
+    values found opposite an error, each as (the side that errs, value)."""
     if _is_fn(a) and _is_fn(b) and a["at"] and b["at"] and len(a["at"]) == len(b["at"]):
         pairs = list(zip(a["at"], b["at"]))
         if a.get("vec") and b.get("vec"):
@@ -265,7 +265,7 @@ def _leaves(a: Any, b: Any, out: list, errors: list) -> None:
                 pairs += list(zip(a["vec"][length], b["vec"][length]))
         for x, y in pairs:
             if _is_error(x) != _is_error(y):
-                errors.append(y if _is_error(x) else x)
+                errors.append(("react", y) if _is_error(x) else ("next", x))
             else:
                 _leaves(x, y, out, errors)
     elif isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
@@ -273,6 +273,10 @@ def _leaves(a: Any, b: Any, out: list, errors: list) -> None:
             _leaves(x, y, out, errors)
     else:
         out.append((a, b))
+
+
+def _without_vec(value: Any) -> Any:
+    return {**value, "vec": None} if _is_fn(value) else value
 
 
 def signature(a: Any, b: Any, v: Verdict, tol: Tolerance) -> str:
@@ -297,17 +301,31 @@ def signature(a: Any, b: Any, v: Verdict, tol: Tolerance) -> str:
                 elif (o := _as_complex(other)) is not None and o[1] == 0:
                     kind = "complex_vs_real"
         kinds.append(kind)
+    # math3d-next has a value or NaN wherever math3d-react threw, and agrees
+    # everywhere else.
+    if errors and not kinds and all(side == "react" for side, _ in errors):
+        return "react_error_only"
+    # The pair differs only where math3d-next throws in the vector retries,
+    # which pass every argument a vector (packages/legacy-audit fingerprint.ts).
+    if errors and not kinds and all(side == "next" for side, _ in errors):
+        scalar_leaves: list[tuple[Any, Any]] = []
+        scalar_errors: list[Any] = []
+        _leaves(_without_vec(a), _without_vec(b), scalar_leaves, scalar_errors)
+        if not scalar_errors:
+            return "next_error_in_vector_retry"
     if "complex_vs_real" in kinds:
         return "complex_vs_real"
     if (
         "complex_vs_nan" in kinds
         and all(k == "complex_vs_nan" for k in kinds)
-        and all(_nonfinite(e) for e in errors)
+        and all(_nonfinite(e) for _, e in errors)
     ):
         return "complex_vs_nan"
     if errors:
         return (
-            "nan_vs_error" if all(_nonfinite(e) for e in errors) else "value_vs_error"
+            "nan_vs_error"
+            if all(_nonfinite(e) for _, e in errors)
+            else "value_vs_error"
         )
     if any(
         (_nonfinite(x) and _as_complex(y) is not None)
