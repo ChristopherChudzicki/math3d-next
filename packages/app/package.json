@@ -80,7 +80,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^9.2.5",
     "eslint": "^8.57.1",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "jsdom": "^31.0.1",
     "marked": "^18.2.1",
     "msw": "^3.0.8",
