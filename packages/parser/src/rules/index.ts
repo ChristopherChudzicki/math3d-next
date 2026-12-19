@@ -10,6 +10,7 @@ import functionCommandSpacingRule from "./functionCommandSpacingRule";
 import relationRule, { logicWordRule } from "./relationRule";
 import casesRule from "./casesRule";
 import decoratedNameRule, { ACCENTS } from "./decoratedNameRule";
+import primeRule from "./primeRule";
 import { FUNCTION_ARITY } from "./functionNames";
 import { isNameCommand } from "./util";
 
@@ -29,6 +30,7 @@ export {
   logicWordRule,
   casesRule,
   decoratedNameRule,
+  primeRule,
   FUNCTION_ARITY,
   isNameCommand,
 };

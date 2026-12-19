@@ -1,4 +1,4 @@
-import { ParserRuleType, TextParserRule } from "../interfaces";
+import { ParserRuleType, TextParserRule, TextRuleError } from "../interfaces";
 import { FUNCTION_ARITY } from "./functionNames";
 import {
   DECORATIVE_COMMANDS,
@@ -7,7 +7,7 @@ import {
 } from "./util";
 
 /** LaTeX in a subscript that this rule rejects, with a message for the user. */
-class SubscriptError extends Error {}
+class SubscriptError extends TextRuleError {}
 
 const LEAVE = "Delete it, then press → to leave the subscript.";
 

@@ -96,12 +96,19 @@ const labelled = (node: mjs.MathNode): string =>
 
 const COMMAND = /\\([a-zA-Z]+|.)/gs;
 
-/** Whether `latex` uses only commands `latexLabel` writes. */
-const isLabel = (latex: string): boolean =>
+/** Commands a message writes outside a label: a derivative, as `diff` types it. */
+const MESSAGE_COMMANDS = ["frac", "differentialD"];
+
+/**
+ * Whether the app may typeset `latex`: it uses only commands `latexLabel` or a
+ * message writes, none of which writes HTML attributes.
+ */
+const isTypesettable = (latex: string): boolean =>
   [...latex.matchAll(COMMAND)].every(
     ([, command]) =>
       command === "$" ||
       command === "operatorname" ||
+      MESSAGE_COMMANDS.includes(command) ||
       ACCENTS.includes(command) ||
       GREEK.includes(command),
   );
@@ -109,7 +116,7 @@ const isLabel = (latex: string): boolean =>
 export {
   displayCall,
   displayName,
-  isLabel,
+  isTypesettable,
   LATEX_SPAN,
   labelled,
   latexLabel,

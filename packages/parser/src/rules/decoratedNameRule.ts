@@ -1,4 +1,4 @@
-import { ParserRuleType, TextParserRule } from "../interfaces";
+import { ParserRuleType, TextParserRule, TextRuleError } from "../interfaces";
 import {
   GREEK_LETTERS,
   findNestedExpression,
@@ -7,7 +7,7 @@ import {
 import { subscriptEnd } from "./subscriptRule";
 
 /** LaTeX this rule rejects, with a message for the user. */
-class DecoratedNameError extends Error {}
+class DecoratedNameError extends TextRuleError {}
 
 /** A backslash that starts a command, not the second of a `\\` pair. */
 const COMMAND = String.raw`(?<=(?:^|[^\\])(?:\\\\)*)\\`;

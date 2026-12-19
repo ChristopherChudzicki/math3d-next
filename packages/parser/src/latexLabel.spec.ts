@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isLabel, latexLabel } from "./latexLabel";
+import { isTypesettable, latexLabel } from "./latexLabel";
 import { latexParser } from "./parsers";
 
 describe("latexLabel", () => {
@@ -18,7 +18,7 @@ describe("latexLabel", () => {
     ["$x", "\\$x"],
   ])("%s is written %s, which reads back as it", (name, label) => {
     expect(latexLabel(name)).toBe(label);
-    expect(isLabel(label)).toBe(true);
+    expect(isTypesettable(label)).toBe(true);
     expect(latexParser.parse(label).dependencies).toStrictEqual(
       new Set([name]),
     );
