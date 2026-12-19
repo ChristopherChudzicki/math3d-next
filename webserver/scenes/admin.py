@@ -9,6 +9,8 @@ admin.site.register(models.RenderMonth)
 
 @admin.register(models.Scene)
 class SceneAdmin(admin.ModelAdmin):
+    list_display = ["key", "title", "indexable"]
+    list_filter = ["indexable"]
     search_fields = ["key", "title"]
 
 
