@@ -32,6 +32,7 @@ export const Overflowing: StoryFn<typeof MathField> = (args) => (
         borderRadius: "8px",
         width: "min-content",
       }}
+      options={{ readOnly: true }}
       value={String.raw`1 + \frac{1}{4} + \frac{1}{9} + \frac{1}{16} + \cdots = \frac{\pi^2}{6}`}
     />
   </div>

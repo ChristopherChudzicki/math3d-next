@@ -175,6 +175,59 @@ test.describe("Non-ASCII input is written as commands", () => {
   });
 });
 
+test.describe("A field is written to only when its value changes or it reports an edit", () => {
+  // MathLive fires no input event for the empty "^{}", so the field holds an
+  // edit the scene has not seen while the slider re-renders the surface,
+  // whose left-hand side uses the slider's default name `T`.
+  test("An exponent typed while a slider animates stays where it was typed", async ({
+    page,
+    prepareScene,
+  }) => {
+    const scene = new SceneBuilder();
+    const folder = scene.folder();
+    folder.variableSlider({ isAnimating: "true" });
+    folder.implicitSurface({
+      description: "SomeSurface",
+      lhs: { type: "function", params: ["x", "y", "z"], rhs: "T+x" },
+    });
+    const key = await prepareScene(scene.json());
+    await page.goto(`/${key}`);
+    const app = new AppPage(page);
+    const item = await app.getUniqueItemSettings({
+      description: "SomeSurface",
+    });
+    const mf = item.field("Left-hand side");
+    await mf.click();
+    await mf.press("Home");
+    await mf.press("ArrowRight");
+    await mf.press("^");
+    const slider = page.getByRole("slider", { name: "Value" });
+    const before = await slider.inputValue();
+    await expect(slider).not.toHaveValue(before);
+    await mf.press("2");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("T^2+x");
+  });
+
+  test("A comma typed into a parameter name is removed from its field", async ({
+    page,
+    prepareScene,
+  }) => {
+    const scene = new SceneBuilder();
+    scene.folder().implicitSurface({ description: "SomeSurface" });
+    const key = await prepareScene(scene.json());
+    await page.goto(`/${key}`);
+    const app = new AppPage(page);
+    const item = await app.getUniqueItemSettings({
+      description: "SomeSurface",
+    });
+    const mf = item.field("Name for 1st parameter");
+    await mf.click();
+    await mf.press("End");
+    await mf.press(",");
+    await expect.poll(() => mf.evaluate(getLatex)).toBe("x");
+  });
+});
+
 test("Typing an inline shortcut inserts its LaTeX", async ({
   page,
   prepareScene,

@@ -34,12 +34,7 @@ const pieceActions = [
   },
 ] as const;
 
-/**
- * Where the caret is in a `cases` while `mf` has focus. The state lives here,
- * not in the field's component: MathLive dispatches `input` a tick after it
- * changes the field, and MathField writes its `value` prop back whenever it
- * renders, so rendering it in between would undo the change.
- */
+/** Where the caret is in a `cases` while `mf` has focus. */
 const useCasesPosition = (mf: MathfieldElement) => {
   const [position, setPosition] = useState<CasesPosition | null>(null);
   useEffect(() => {
