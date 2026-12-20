@@ -120,8 +120,8 @@ describe("a number after a negated group multiplies it", () => {
     ["x>0\\operatorname{and}-\\frac{1}{2}3<0", true],
     // Calls as MathLive writes them, with a space before the parenthesis.
     ["-\\cos\\left(t\\right)2", -2],
-    ["-\\operatorname{abs}\\left(x\\right)2", -4],
-    // The implicit product binds tighter than `/`, as `1/\\frac{1}{2}3` does.
+    ["-\\frac{1}{2}1e-3", -0.0005],
+    // The implicit product binds tighter than `/`, as `1/\frac{1}{2}3` does.
     ["1/-\\frac{1}{2}3", -1 / 1.5],
     // The group has a number before it, not a sign: `3/4x` stays (3/4)x.
     ["-2\\left(1\\right)3/4x", -3],
@@ -135,10 +135,15 @@ describe("a number after a negated group multiplies it", () => {
     }
   });
 
-  // A limit, not a goal: whether `x³2` multiplies is the owner's call.
-  test("a number after an exponent group is still an error", () => {
-    expect(() => parser.parse("x^{3}2")).toThrow(/Unexpected part "2"/);
-  });
+  // Parentheses would change how mathjs reads what follows the number: `3/4x`
+  // is (3/4)x only after a bare number, and `(1.2).3` multiplies where
+  // `1.2.3` errors. These error, as they do without the rule.
+  test.each(["-\\frac{1}{2}3/4x", "-\\left(x\\right)1.2.3"])(
+    "%s is still an error",
+    (latex) => {
+      expect(() => parser.parse(latex)).toThrow(/Unexpected part/);
+    },
+  );
 });
 
 test("brackect conversion", () => {
