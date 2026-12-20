@@ -40,6 +40,9 @@ class Expectation:
     # of: the translator keeps their definitions' values even where the text
     # reads them elsewhere, and renames a reserved one within the function.
     params: tuple[str, ...] = ()
+    # Whether that function is an item function, whose parameters are always
+    # numbers: the translator drops a `'` after one, not after a definition's.
+    item_function: bool = False
 
 
 # Legacy properties math3d-react treats as text and never evaluates:
@@ -287,8 +290,11 @@ class _Out:
         severity: Severity,
         source: str,
         params: tuple[str, ...] = (),
+        item_function: bool = False,
     ) -> None:
-        self.items.append(Expectation(path, value, severity, source, params))
+        self.items.append(
+            Expectation(path, value, severity, source, params, item_function)
+        )
 
     def func_assignment(
         self, path: str, text: Any, source: str, severity: Severity = "render"
@@ -305,8 +311,17 @@ class _Out:
         _, params, rhs = parsed
         self.add(f"{path}.type", "function", severity, "constant")
         for i, param in enumerate(params):
-            self.add(f"{path}.params.{i}", param, severity, source, tuple(params))
-        self.add(f"{path}.rhs", rhs, severity, source, tuple(params))
+            self.add(
+                f"{path}.params.{i}",
+                param,
+                severity,
+                source,
+                tuple(params),
+                item_function=True,
+            )
+        self.add(
+            f"{path}.rhs", rhs, severity, source, tuple(params), item_function=True
+        )
 
     def expr_domain(self, item: dict, props: tuple[str, ...]) -> None:
         # next evaluates `domain` as an array of plain [min, max] expressions
@@ -751,8 +766,8 @@ def _range_function(
     else:
         param, rhs = default_param, text
     out.add(f"{path}.type", "function", "render", "constant")
-    out.add(f"{path}.params.0", param, "render", source, (param,))
-    out.add(f"{path}.rhs", rhs, "render", source, (param,))
+    out.add(f"{path}.params.0", param, "render", source, (param,), item_function=True)
+    out.add(f"{path}.rhs", rhs, "render", source, (param,), item_function=True)
     return param, rhs
 
 
@@ -800,13 +815,22 @@ def _color_expr(out: _Out, item: dict, explicit: bool) -> None:
 
     out.add("colorExpr.type", "function", "render", "constant")
     for i, param in enumerate(params):
-        out.add(f"colorExpr.params.{i}", param, "render", "colorExpr", tuple(params))
+        out.add(
+            f"colorExpr.params.{i}",
+            param,
+            "render",
+            "colorExpr",
+            tuple(params),
+            item_function=True,
+        )
     rhs = _NORMALIZED_COORDINATE.sub(rescaled, body)
     # react's Rainbow is a hue, so its values wrap at 1
     # (react:constants/colors.js:19-34, setHSL); next's Rainbow does not.
     if item.get("color") == "rainbow" and not is_blank(rhs) and not _mod_one(rhs):
         rhs = rf"\operatorname{{mod}}\left({rhs}, 1\right)"
-    out.add("colorExpr.rhs", rhs, "render", "colorExpr", tuple(params))
+    out.add(
+        "colorExpr.rhs", rhs, "render", "colorExpr", tuple(params), item_function=True
+    )
 
 
 def _mod_one(text: str) -> bool:

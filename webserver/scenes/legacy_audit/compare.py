@@ -262,7 +262,7 @@ def _compare_item(
             # name with those a name gets; other text never gets them.
             if table.is_math(exp.source):
                 target, rewrites = rewritten(
-                    exp.value, exp.params, renames, constant_names
+                    exp.value, exp.params, renames, constant_names, exp.item_function
                 )
             elif "name" in exp.source.split(","):
                 target, rewrites = name_rewritten(exp.value, renames)

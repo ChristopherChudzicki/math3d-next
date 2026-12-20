@@ -22,6 +22,7 @@ from scenes.legacy_scene_utils import (
     operators,
     parens,
     pdiff,
+    primes,
     reserved_names,
     scripts,
     subscripts,
@@ -156,21 +157,24 @@ def rewritten(
     params: tuple[str, ...] = (),
     renames: reserved_names.Renames = _NO_RENAMES,
     constant_names: Collection[str] = (),
+    item_function: bool = False,
 ) -> tuple[Any, list[str]]:
     """``value`` with the translator's rewrites applied in its order, and the
     names of those that changed it. They are the translator's own code, so
     pass 2 checks them, by evaluating both sides. ``params`` are the
     parameters of the function ``value`` is the body of; ``renames`` are the
     scene's renames of reserved function names; ``constant_names`` are the
-    mathjs constants the scene rewrites (``constants.rewritten_in``)."""
+    mathjs constants the scene rewrites (``constants.rewritten_in``);
+    ``item_function`` says whether ``params`` are an item function's."""
     params = tuple(accented_names.mark_text(non_ascii.convert(p)) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion and
     # `ê` mark, then rewrite_mathquill and its subscript rewrite,
     # rewrite_mathjs3 (with the exponent and log10 rewrites), rewrite_pdiff,
     # rewrite_operators, then translate_item's definition removal, bracket
-    # fence, paren fence and script rewrite, then _translate_items' decorated
-    # names, renames and constants. The ASCII conversion and decorated names
-    # here are per value, so they skip the translator's scene-wide checks.
+    # fence, paren fence, script rewrite and prime rewrite, then
+    # _translate_items' decorated names, renames and constants. The ASCII
+    # conversion and decorated names here are per value, so they skip the
+    # translator's scene-wide checks.
     return _applied(
         value,
         [
@@ -187,6 +191,10 @@ def rewritten(
             ("bracket_fence", lambda v: (brackets.fence(v), [])),
             ("paren_fence", lambda v: (parens.fence(v), [])),
             _SCRIPTS,
+            (
+                "prime_rewrite",
+                lambda v: (primes.rewrite(v, params if item_function else ()), []),
+            ),
             _DECORATE,
             _renamed(renames, params),
             _constants(constant_names, params),

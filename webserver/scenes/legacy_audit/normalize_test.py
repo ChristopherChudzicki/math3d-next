@@ -80,6 +80,14 @@ def test_rewritten_rewrites_the_constants_given_but_not_a_parameter():
     )
 
 
+def test_rewritten_drops_a_prime_after_an_item_functions_parameter_only():
+    assert rewritten("x'+1'", ("x",)) == ("x'+1", ["prime_rewrite"])
+    assert rewritten("x'+1'", ("x",), item_function=True) == (
+        "x+1",
+        ["prime_rewrite"],
+    )
+
+
 def test_name_rewritten_applies_the_script_rewrite():
     assert name_rewritten("x_{a}_b") == ("x_{a_{b}}", ["script_rewrite"])
 
