@@ -6,12 +6,13 @@ difference silently: a reader sees how many comparisons needed it.
 
 import math
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from typing import Any
 
 from scenes.legacy_scene_utils import (
     accented_names,
     brackets,
+    constants,
     definitions,
     exponents,
     log10,
@@ -141,23 +142,34 @@ def name_rewritten(
     )
 
 
+def _constants(names: Collection[str], params: Iterable[str]) -> _Rewrite:
+    """The translator's rewrite of the mathjs constants ``names`` in a
+    definition that takes ``params``. Pass 1 takes ``names`` from the
+    migrated scene's definitions, as the translator does; pass 2 checks the
+    values."""
+    within = set(names) - set().union(*map(reserved_names.names_in, params))
+    return ("constant_rewrite", lambda v: (constants.rewrite(v, within), []))
+
+
 def rewritten(
     value: Any,
     params: tuple[str, ...] = (),
     renames: reserved_names.Renames = _NO_RENAMES,
+    constant_names: Collection[str] = (),
 ) -> tuple[Any, list[str]]:
     """``value`` with the translator's rewrites applied in its order, and the
     names of those that changed it. They are the translator's own code, so
     pass 2 checks them, by evaluating both sides. ``params`` are the
     parameters of the function ``value`` is the body of; ``renames`` are the
-    scene's renames of reserved function names."""
+    scene's renames of reserved function names; ``constant_names`` are the
+    mathjs constants the scene doesn't define (``constants.undefined``)."""
     params = tuple(accented_names.mark_text(non_ascii.convert(p)) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion and
     # `ê` mark, then rewrite_mathquill and its subscript rewrite,
     # rewrite_mathjs3 (with the exponent and log10 rewrites), rewrite_pdiff,
     # rewrite_operators, then translate_item's definition removal, bracket
     # fence, paren fence and script rewrite, then _translate_items' decorated
-    # names and renames. The ASCII conversion and decorated names
+    # names, renames and constants. The ASCII conversion and decorated names
     # here are per value, so they skip the translator's scene-wide checks.
     return _applied(
         value,
@@ -177,6 +189,7 @@ def rewritten(
             _SCRIPTS,
             _DECORATE,
             _renamed(renames, params),
+            _constants(constant_names, params),
         ],
     )
 

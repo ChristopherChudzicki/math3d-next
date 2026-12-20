@@ -69,6 +69,17 @@ def test_rewritten_applies_the_exponent_and_log10_rewrites_after_mathjs3():
     )
 
 
+def test_rewritten_rewrites_the_constants_given_but_not_a_parameter():
+    assert rewritten("PI+E", (), constant_names={"PI", "E"}) == (
+        "\\pi+e",
+        ["constant_rewrite"],
+    )
+    assert rewritten("PI+E", ("E",), constant_names={"PI", "E"}) == (
+        "\\pi+E",
+        ["constant_rewrite"],
+    )
+
+
 def test_name_rewritten_applies_the_script_rewrite():
     assert name_rewritten("x_{a}_b") == ("x_{a_{b}}", ["script_rewrite"])
 

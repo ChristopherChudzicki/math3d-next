@@ -12,7 +12,7 @@ import pytest
 
 from scenes.legacy_audit import expected
 from scenes.legacy_audit.compare import compare_scene
-from scenes.legacy_scene_utils import reserved_names
+from scenes.legacy_scene_utils import constants, reserved_names
 from scenes.legacy_scene_utils.translate import ItemMigrator
 from scenes.management.commands.export_legacy_audit import export_line
 from scenes.models import LegacyScene
@@ -25,7 +25,7 @@ INITIAL = FIXTURE["initialState"]
 
 DEHYDRATED = {
     "metadata": {"title": "t", "creationDate": '"2020-01-01T00:00:00Z"'},
-    "sortableTree": {"root": ["f"], "f": ["s", "p", "v", "slider", "w", "q", "c"]},
+    "sortableTree": {"root": ["f"], "f": ["s", "p", "v", "slider", "w", "q", "c", "k"]},
     "folders": {"f": {"description": "Mine"}},
     "mathGraphics": {
         "s": {
@@ -46,6 +46,8 @@ DEHYDRATED = {
         "q": {"type": "POINT", "coords": "\\left[\\sec,0,0\\right]"},
         # A parameter named after a built-in, renamed within its function.
         "c": {"type": "PARAMETRIC_CURVE", "expr": "_f(\\max)=\\left[\\max,0,0\\right]"},
+        # math3d-react's mathjs constant, which the translator writes as \pi.
+        "k": {"type": "POINT", "coords": "\\left[PI,0,0\\right]"},
         "axis-x": {"type": "AXIS", "max": "10"},
     },
     "mathSymbols": {
@@ -155,3 +157,9 @@ def test_a_skipped_rename_is_flagged(monkeypatch):
     assert not renamed & _mismatches()
     monkeypatch.setattr(reserved_names, "rename_items", lambda items, plan: items)
     assert renamed <= _mismatches()
+
+
+def test_a_skipped_constant_rewrite_is_flagged(monkeypatch):
+    assert ("k", "coords") not in _mismatches()
+    monkeypatch.setattr(constants, "rewrite_scene", lambda items: items)
+    assert ("k", "coords") in _mismatches()

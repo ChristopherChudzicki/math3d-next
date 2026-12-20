@@ -129,20 +129,35 @@ def _definitions(value) -> Iterator[dict]:
             yield from _definitions(item)
 
 
-def renames(items: list[dict]) -> Renames:
-    """What ``items``, a translated scene's, rename."""
-    definitions = [
+def _scene_definitions(items: list[dict]) -> list[dict]:
+    """The definitions and item functions in ``items``, a translated scene's."""
+    return [
         d
         for item in items
         for key, value in item["properties"].items()
         if key not in NOT_MATH
         for d in _definitions(value)
     ]
-    heads = {
-        id(d): _name(re.split(r"\\left\(|\(", d["lhs"], maxsplit=1)[0])
-        for d in definitions
-        if d["type"] == "assignment"
+
+
+def _head(definition: dict) -> str | None:
+    """The name an assignment defines: ``f`` for ``f(x)=…``."""
+    return _name(re.split(r"\\left\(|\(", definition["lhs"], maxsplit=1)[0])
+
+
+def defined_names(items: list[dict]) -> set[str]:
+    """The names ``items``, a translated scene's, define."""
+    return {
+        name
+        for d in _scene_definitions(items)
+        if d["type"] == "assignment" and (name := _head(d)) is not None
     }
+
+
+def renames(items: list[dict]) -> Renames:
+    """What ``items``, a translated scene's, rename."""
+    definitions = _scene_definitions(items)
+    heads = {id(d): _head(d) for d in definitions if d["type"] == "assignment"}
     in_use = {
         heads[id(d)] for d in definitions if heads.get(id(d)) in names_in(d["rhs"])
     }
