@@ -13,6 +13,7 @@ from scenes.legacy_scene_utils import (
     accented_names,
     brackets,
     definitions,
+    exponents,
     mathjs3,
     mathquill,
     non_ascii,
@@ -152,11 +153,11 @@ def rewritten(
     params = tuple(accented_names.mark_text(non_ascii.convert(p)) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion and
     # `ê` mark, then rewrite_mathquill and its subscript rewrite,
-    # rewrite_mathjs3, rewrite_pdiff, rewrite_operators, then translate_item's
-    # definition removal, bracket fence, paren fence and script rewrite, then
-    # _translate_items' decorated names and renames. The ASCII conversion and
-    # decorated names here are per value, so they skip the translator's
-    # scene-wide checks.
+    # rewrite_mathjs3 (with the exponent rewrite), rewrite_pdiff,
+    # rewrite_operators, then translate_item's definition removal, bracket
+    # fence, paren fence and script rewrite, then _translate_items' decorated
+    # names and renames. The ASCII conversion and decorated names
+    # here are per value, so they skip the translator's scene-wide checks.
     return _applied(
         value,
         [
@@ -165,6 +166,7 @@ def rewritten(
             _MATHQUILL,
             _SUBSCRIPTS,
             ("mathjs3_rewrite", lambda v: (mathjs3.rewrite(v), [])),
+            ("exponent_rewrite", lambda v: (exponents.rewrite(v), [])),
             ("pdiff_rewrite", pdiff.rewrite),
             ("operator_rewrite", operators.rewrite),
             ("definition_rewrite", lambda v: definitions.rewrite(v, params)),
