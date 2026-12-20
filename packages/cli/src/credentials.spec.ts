@@ -26,7 +26,7 @@ test("only the owner can read the file, even one that was readable by all", () =
 });
 
 test("each server has its own login", () => {
-  const production = makeConfig("https://api.example.test");
+  const production = makeConfig();
   const local = { ...production, apiUrl: "http://localhost:8000" };
   const productionTokens = makeTokens();
   saveTokens(production, productionTokens);
@@ -36,4 +36,16 @@ test("each server has its own login", () => {
 
   expect(loadTokens(local)).toBeUndefined();
   expect(loadTokens(production)).toEqual(productionTokens);
+});
+
+test("a file cut short counts as no login, and the next login replaces it", () => {
+  const config = makeConfig();
+  saveTokens(config, makeTokens());
+  fs.writeFileSync(config.credentialsFile, '{"https://api');
+
+  expect(loadTokens(config)).toBeUndefined();
+
+  const tokens = makeTokens();
+  saveTokens(config, tokens);
+  expect(loadTokens(config)).toEqual(tokens);
 });

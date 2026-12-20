@@ -4,6 +4,7 @@
  * browser, and poll for the tokens.
  */
 import type { Tokens } from "./credentials.ts";
+import { ReportedError } from "./errors.ts";
 
 /** Registered by webserver/authentication/migrations/0010_cli_oauth_client.py. */
 const CLIENT_ID = "math3d-cli";
@@ -40,14 +41,17 @@ type TokenResponse = {
   expires_in: number;
 };
 
-/** The server refused, with an OAuth error code such as `access_denied`. */
-export class OAuthError extends Error {
+/**
+ * The server refused: `code` is its OAuth error, such as `access_denied`, or
+ * `http_503` for an answer that carried none.
+ */
+export class OAuthError extends ReportedError {
   override name = "OAuthError";
 
   code: string;
 
   constructor(code: string) {
-    super(`The server answered "${code}".`);
+    super(`The sign-in server answered "${code}".`);
     this.code = code;
   }
 }
@@ -88,8 +92,9 @@ export async function startDeviceFlow(
 }
 
 /**
- * Polls until the code is approved. Throws an OAuthError when it is denied
- * (`access_denied`) or its time runs out (`expired_token`).
+ * Polls until the code is approved, through answers of "not yet" and server
+ * errors. Throws an OAuthError when it is denied (`access_denied`) or its time
+ * runs out (`expired_token`).
  */
 export async function pollForTokens(
   apiUrl: string,
@@ -115,7 +120,10 @@ export async function pollForTokens(
       if (error.code === "slow_down") {
         // RFC 8628 section 3.5: wait 5 seconds longer from here on.
         interval += 5000;
-      } else if (error.code !== "authorization_pending") {
+      } else if (
+        error.code !== "authorization_pending" &&
+        !error.code.startsWith("http_5")
+      ) {
         throw error;
       }
     }

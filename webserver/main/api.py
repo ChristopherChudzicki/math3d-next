@@ -3,8 +3,6 @@ from django.http import HttpRequest
 from ninja import NinjaAPI
 from ninja.errors import AuthenticationError
 
-from main.ninja_auth import InvalidApiToken
-
 api = NinjaAPI(
     title="Math3d API",
     version="1.0.0",
@@ -45,15 +43,6 @@ def on_authentication_error(request: HttpRequest, exc: AuthenticationError):
     # v0 parity: session/cookie auth cannot send a compliant WWW-Authenticate
     # challenge, so we return 403 (not Ninja's default 401), matching DRF.
     return api.create_response(request, {"detail": "Forbidden."}, status=403)
-
-
-@api.exception_handler(InvalidApiToken)
-def on_invalid_api_token(request: HttpRequest, exc: InvalidApiToken):
-    response = api.create_response(
-        request, {"detail": "Invalid or expired token."}, status=401
-    )
-    response["WWW-Authenticate"] = 'Bearer error="invalid_token"'
-    return response
 
 
 @api.exception_handler(RequestDataTooBig)

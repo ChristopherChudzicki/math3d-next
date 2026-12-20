@@ -1,14 +1,13 @@
-#!/usr/bin/env node
 /**
  * Posts scenes to a math3d account (ADR-0013). Usage: README.md.
  *
- *   yarn workspace @math3d/cli math3d <command>
+ *   node packages/cli/src/cli.ts <command>
  */
 import * as fs from "node:fs";
 import { defineCommand, runMain } from "citty";
 import { readConfig } from "./config.ts";
 import { clearTokens, loadTokens, saveTokens } from "./credentials.ts";
-import { CliError } from "./errors.ts";
+import { ReportedError } from "./errors.ts";
 import {
   OAuthError,
   pollForTokens,
@@ -16,15 +15,20 @@ import {
   startDeviceFlow,
   systemClock,
 } from "./oauth.ts";
-import { createScene, updateScene } from "./scenes.ts";
+import {
+  createScene,
+  updateScene,
+  type SceneCreate,
+  type ScenePatch,
+} from "./scenes.ts";
 import { getAccessToken } from "./session.ts";
 
 const fetch: typeof globalThis.fetch = (...args) =>
   globalThis.fetch(...args).catch((error: Error) => {
-    // Node's fetch puts the network error in `cause`; a refused connection
-    // there has a code and no message.
+    // Node's fetch puts the network error in `cause`, and a refused
+    // connection there can have a code and no message.
     const cause = (error.cause ?? error) as NodeJS.ErrnoException;
-    throw new CliError(
+    throw new ReportedError(
       `Could not reach ${readConfig().apiUrl}: ${cause.message || cause.code}`,
     );
   });
@@ -38,7 +42,7 @@ function readJson(file: string): unknown {
   try {
     return JSON.parse(fs.readFileSync(file === "-" ? 0 : file, "utf8"));
   } catch (error) {
-    throw new CliError(
+    throw new ReportedError(
       `Could not read JSON from ${file}: ${(error as Error).message}`,
     );
   }
@@ -51,11 +55,19 @@ const reporting =
     try {
       await run(context);
     } catch (error) {
-      if (!(error instanceof CliError)) throw error;
+      if (!(error instanceof ReportedError)) throw error;
       say(error.message);
       process.exitCode = 1;
     }
   };
+
+/** How `login` words the ways a code ends without being approved. */
+const NOT_APPROVED: Record<string, string> = {
+  access_denied: "The request was denied in the browser.",
+  expired_token: "The code was not approved in time. Run `math3d login` again.",
+  // The server has forgotten the code, as it does when the code expires.
+  invalid_grant: "The code was not approved in time. Run `math3d login` again.",
+};
 
 const sceneFile = {
   type: "positional",
@@ -68,7 +80,7 @@ const login = defineCommand({
   meta: {
     name: "login",
     description:
-      "Sign this computer in: prints a link to approve in a browser where you are signed in to math3d",
+      "Sign in: prints a link to approve in a browser where you are signed in to math3d",
   },
   run: reporting(async () => {
     const config = readConfig();
@@ -85,12 +97,10 @@ const login = defineCommand({
       );
       saveTokens(config, tokens);
     } catch (error) {
-      if (!(error instanceof OAuthError)) throw error;
-      throw new CliError(
-        error.code === "access_denied"
-          ? "The request was denied in the browser."
-          : "The code was not approved in time. Run `math3d login` again.",
-      );
+      if (error instanceof OAuthError && error.code in NOT_APPROVED) {
+        throw new ReportedError(NOT_APPROVED[error.code]);
+      }
+      throw error;
     }
     say("Signed in.");
   }),
@@ -99,13 +109,14 @@ const login = defineCommand({
 const logout = defineCommand({
   meta: {
     name: "logout",
-    description: "Sign this computer out and revoke its tokens",
+    description: "Sign out and revoke the stored tokens",
   },
   run: reporting(async () => {
     const config = readConfig();
     const tokens = loadTokens(config);
     if (tokens) {
-      // Revoking a refresh token also revokes the access tokens it issued.
+      // Revoking the refresh token also revokes every access token from this
+      // sign-in. If it fails the tokens stay, so that logout can be retried.
       await revokeToken(config.apiUrl, tokens.refreshToken, fetch);
       clearTokens(config);
     }
@@ -122,9 +133,9 @@ const post = defineCommand({
   args: { file: sceneFile },
   run: reporting(async ({ args }) => {
     const config = readConfig();
-    const body = readJson(args.file) as Parameters<typeof createScene>[3];
-    const token = await getAccessToken(config, fetch, systemClock);
-    const scene = await createScene(config, token, fetch, body);
+    const body = readJson(args.file) as SceneCreate;
+    const accessToken = await getAccessToken(config, fetch, systemClock);
+    const scene = await createScene({ ...config, accessToken, fetch }, body);
     result({ key: scene.key, url: `${config.appUrl}/${scene.key}` });
   }),
 });
@@ -145,19 +156,23 @@ const update = defineCommand({
   },
   run: reporting(async ({ args }) => {
     const config = readConfig();
-    const body = readJson(args.file) as Parameters<typeof updateScene>[4];
-    const token = await getAccessToken(config, fetch, systemClock);
-    const scene = await updateScene(config, token, fetch, args.key, body);
+    const body = readJson(args.file) as ScenePatch;
+    const accessToken = await getAccessToken(config, fetch, systemClock);
+    const scene = await updateScene(
+      { ...config, accessToken, fetch },
+      args.key,
+      body,
+    );
     result({ key: scene.key, url: `${config.appUrl}/${scene.key}` });
   }),
 });
 
-runMain(
-  defineCommand({
-    meta: {
-      name: "math3d",
-      description: "Post scenes to your math3d account",
-    },
-    subCommands: { login, logout, post, update },
-  }),
-);
+export const main = defineCommand({
+  meta: {
+    name: "math3d",
+    description: "Post scenes to your math3d account",
+  },
+  subCommands: { login, logout, post, update },
+});
+
+if (import.meta.main) runMain(main);

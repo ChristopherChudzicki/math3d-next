@@ -352,7 +352,7 @@ HEADLESS_FRONTEND_URLS = {
     "socialaccount_login_error": f"{APP_BASE_URL}/app/sign-in-error",
 }
 
-# OAuth server (ADR-0013). main/urls.py mounts only the device flow.
+# OAuth server (ADR-0013). authentication/oauth_server.py mounts its views.
 #
 # An approval page reached signed out redirects here, to the SPA's sign-in.
 LOGIN_URL = f"{APP_BASE_URL}/?signin"
@@ -372,6 +372,10 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
+        # Past this many rows a write evicts a third of them, pending device
+        # codes included, and anyone can add two rows by asking for a code.
+        # Django's default is 300.
+        "OPTIONS": {"MAX_ENTRIES": 10_000},
     }
 }
 

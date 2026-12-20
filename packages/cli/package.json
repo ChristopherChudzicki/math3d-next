@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "math3d": "node src/cli.ts",
     "test": "vitest --run",
     "typecheck": "tsc --noEmit",
     "test-watch": "vitest",

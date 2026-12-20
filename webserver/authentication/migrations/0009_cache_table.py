@@ -1,6 +1,5 @@
 """
-Creates the table behind settings.CACHES. allauth keeps a device flow's codes
-in the cache, so the cache has to be one every worker process shares.
+Creates the `django_cache` table behind settings.CACHES.
 """
 
 from django.core.management import call_command

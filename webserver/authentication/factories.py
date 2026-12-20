@@ -33,12 +33,12 @@ class CustomUserFactory(BaseFactory[models.CustomUser]):
 
 
 def issue_access_token(
-    user: models.CustomUser,
+    user: models.CustomUser | None,
     *,
     scopes: str = SCENES_WRITE_SCOPE,
     lifetime: datetime.timedelta = datetime.timedelta(hours=1),
 ) -> str:
-    """An access token for the CLI's client, as the token endpoint stores one."""
+    """An access token for the CLI's client, stored as the token endpoint would."""
     value = secrets.token_urlsafe()
     token = Token(
         type=Token.Type.ACCESS_TOKEN,

@@ -29,6 +29,16 @@ def _post_form(client: Client, url: str, data: dict):
     )
 
 
+def _browser(user) -> Client:
+    browser = Client(enforce_csrf_checks=True)
+    browser.force_login(user)
+    return browser
+
+
+def _cli_user():
+    return CustomUserFactory.create(is_staff=True)
+
+
 def _cli() -> Client:
     """The CLI's side of the flow: no cookies, so no CSRF token to send."""
     return Client(enforce_csrf_checks=True)
@@ -80,10 +90,9 @@ def _create_scene(access_token: str):
 
 @pytest.mark.django_db
 def test_device_flow_issues_tokens_that_act_as_the_approver():
-    me = CustomUserFactory.create()
+    me = _cli_user()
     device = _start_device_flow()
-    browser = Client(enforce_csrf_checks=True)
-    browser.force_login(me)
+    browser = _browser(me)
 
     assert _poll(device["device_code"]).json()["error"] == "authorization_pending"
     assert _answer(browser, device["user_code"], "confirm").status_code == 200
@@ -102,33 +111,42 @@ def test_device_flow_issues_tokens_that_act_as_the_approver():
         },
     ).json()
     assert _create_scene(refreshed["access_token"]).json()["author"] == me.id
+    # The CLI stores the new refresh token, taking the old one to be retired.
+    assert refreshed["refresh_token"] != tokens["refresh_token"]
 
 
 @pytest.mark.django_db
 def test_denying_the_code_issues_no_token():
     device = _start_device_flow()
-    browser = Client(enforce_csrf_checks=True)
-    browser.force_login(CustomUserFactory.create())
-    _answer(browser, device["user_code"], "deny")
+    _answer(_browser(_cli_user()), device["user_code"], "deny")
     assert _poll(device["device_code"]).json()["error"] == "access_denied"
 
 
 @pytest.mark.django_db
 def test_approval_without_a_csrf_token_is_refused():
     device = _start_device_flow()
-    browser = Client(enforce_csrf_checks=True)
-    browser.force_login(CustomUserFactory.create())
     response = _post_form(
-        browser, f"{APPROVAL_URL}?code={device['user_code']}", {"action": "confirm"}
+        _browser(_cli_user()),
+        f"{APPROVAL_URL}?code={device['user_code']}",
+        {"action": "confirm"},
     )
     assert response.status_code == 403
     assert _poll(device["device_code"]).json()["error"] == "authorization_pending"
 
 
 @pytest.mark.django_db
-def test_approval_page_sends_a_signed_out_visitor_to_sign_in(settings):
+def test_approval_page_refuses_a_user_who_is_not_staff():
     device = _start_device_flow()
-    response = Client().get(APPROVAL_URL, {"code": device["user_code"]})
+    browser = _browser(CustomUserFactory.create())
+    url = f"{APPROVAL_URL}?code={device['user_code']}"
+
+    assert browser.get(url).status_code == 403
+    assert _post_form(browser, url, {"action": "confirm"}).status_code == 403
+    assert _poll(device["device_code"]).json()["error"] == "authorization_pending"
+
+
+def test_approval_page_sends_a_signed_out_visitor_to_sign_in(settings):
+    response = Client().get(APPROVAL_URL)
     assert response.status_code == 302
     assert response["Location"].startswith(settings.LOGIN_URL)
 
@@ -136,11 +154,8 @@ def test_approval_page_sends_a_signed_out_visitor_to_sign_in(settings):
 @pytest.mark.django_db
 def test_revoking_the_refresh_token_ends_the_login():
     """What the CLI's logout does: its access tokens stop working too."""
-    me = CustomUserFactory.create()
     device = _start_device_flow()
-    browser = Client(enforce_csrf_checks=True)
-    browser.force_login(me)
-    _answer(browser, device["user_code"], "confirm")
+    _answer(_browser(_cli_user()), device["user_code"], "confirm")
     tokens = _poll(device["device_code"]).json()
 
     revoked = _post_form(
@@ -152,14 +167,14 @@ def test_revoking_the_refresh_token_ends_the_login():
     assert _create_scene(tokens["access_token"]).status_code == 401
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "/identity/o/authorize",
-        "/identity/o/api/clients",
-        "/identity/o/api/userinfo",
-        "/.well-known/openid-configuration",
-    ],
-)
-def test_only_the_device_flow_is_mounted(path):
-    assert Client().get(path).status_code == 404
+@pytest.mark.django_db
+@pytest.mark.parametrize("url", [DEVICE_CODE_URL, TOKEN_URL])
+def test_the_resource_parameter_is_refused(url):
+    """allauth answers this one, which is malformed, with a 500."""
+    response = _post_form(_cli(), url, {"client_id": CLI_CLIENT_ID, "resource": "x"})
+    assert response.status_code == 400
+
+
+def test_the_authorization_code_flow_is_not_mounted():
+    """As `allauth.idp.urls` would mount it, with the rest of its endpoints."""
+    assert Client().get("/identity/o/authorize").status_code == 404

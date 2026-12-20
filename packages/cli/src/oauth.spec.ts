@@ -40,12 +40,12 @@ test("startDeviceFlow asks for the scenes scope in a form-encoded body", async (
 
   expect(await startDeviceFlow(API, fetch)).toEqual(device);
 
-  const [url, init] = fetch.mock.calls[0];
-  expect(url).toBe(`${API}/identity/o/api/device/code`);
-  expect(new Headers(init?.headers).get("Content-Type")).toBe(
+  const [request] = fetch.requests;
+  expect(request.url).toBe(`${API}/identity/o/api/device/code`);
+  expect(request.headers.get("Content-Type")).toBe(
     "application/x-www-form-urlencoded",
   );
-  expect(formOf(fetch)).toEqual({
+  expect(await formOf(request)).toEqual({
     client_id: "math3d-cli",
     scope: "scenes:write",
   });
@@ -59,17 +59,18 @@ describe("pollForTokens", () => {
       refused("authorization_pending"),
       granted(),
     );
-    const device = makeDevice({ interval: 5 });
+    const device = makeDevice();
+    const interval = device.interval * 1000;
 
     const tokens = await pollForTokens(API, device, fetch, clock);
 
-    expect(clock.slept).toEqual([5000, 5000, 5000]);
+    expect(clock.slept).toEqual([interval, interval, interval]);
     expect(tokens).toEqual({
       accessToken: "access",
       refreshToken: "refresh",
       expiresAt: clock.now() + 3600_000,
     });
-    expect(formOf(fetch)).toEqual({
+    expect(await formOf(fetch.requests[0])).toEqual({
       grant_type: "urn:ietf:params:oauth:grant-type:device_code",
       client_id: "math3d-cli",
       device_code: device.device_code,
@@ -83,10 +84,20 @@ describe("pollForTokens", () => {
       refused("authorization_pending"),
       granted(),
     );
+    const device = makeDevice();
+    const interval = device.interval * 1000;
 
-    await pollForTokens(API, makeDevice({ interval: 5 }), fetch, clock);
+    await pollForTokens(API, device, fetch, clock);
 
-    expect(clock.slept).toEqual([5000, 10_000, 10_000]);
+    expect(clock.slept).toEqual([interval, interval + 5000, interval + 5000]);
+  });
+
+  test("keeps polling through a server error", async () => {
+    const fetch = fakeFetch(jsonResponse({}, 503), granted());
+
+    const tokens = await pollForTokens(API, makeDevice(), fetch, fakeClock());
+
+    expect(tokens.accessToken).toBe("access");
   });
 
   test("stops at once when the code is denied", async () => {
@@ -123,7 +134,7 @@ test("refreshTokens trades the refresh token for a new pair", async () => {
     refreshToken: "refresh",
     expiresAt: clock.now() + 3600_000,
   });
-  expect(formOf(fetch)).toEqual({
+  expect(await formOf(fetch.requests[0])).toEqual({
     grant_type: "refresh_token",
     client_id: "math3d-cli",
     refresh_token: "old-refresh",

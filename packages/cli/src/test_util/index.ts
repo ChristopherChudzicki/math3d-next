@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
 import type { Config } from "../config.ts";
 import type { Tokens } from "../credentials.ts";
 import type { Clock } from "../oauth.ts";
@@ -12,21 +12,21 @@ export const jsonResponse = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
-/** A fetch that answers with `responses` in turn and records its requests. */
+/** A fetch that answers with `responses` in turn; `requests` lists its calls. */
 export function fakeFetch(...responses: Response[]) {
   const queue = [...responses];
-  return vi.fn<typeof globalThis.fetch>(async () => {
+  const requests: Request[] = [];
+  const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+    requests.push(new Request(input, init));
     const next = queue.shift();
     if (!next) throw new Error("fakeFetch has no response left");
     return next;
   });
+  return Object.assign(fetch, { requests });
 }
 
-/** The form fields of the nth request a `fakeFetch` received. */
-export function formOf(fetch: ReturnType<typeof fakeFetch>, nth = 0) {
-  const init = fetch.mock.calls[nth][1];
-  return Object.fromEntries(new URLSearchParams(init?.body as string));
-}
+export const formOf = async (request: Request) =>
+  Object.fromEntries(new URLSearchParams(await request.text()));
 
 /** A clock that only moves when slept on; `slept` lists the sleeps. */
 export function fakeClock(): Clock & { slept: number[] } {
@@ -42,13 +42,23 @@ export function fakeClock(): Clock & { slept: number[] } {
   };
 }
 
-/** A config whose credentials file is in a new temporary directory. */
-export function makeConfig(apiUrl = "https://api.example.test"): Config {
+/** A new directory, removed when the test ends. */
+export function makeTemporaryDirectory(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "math3d-cli-"));
+  onTestFinished(() => fs.rmSync(dir, { recursive: true }));
+  return dir;
+}
+
+/** A config whose credentials file is in a new temporary directory. */
+export function makeConfig(): Config {
   return {
-    apiUrl,
+    apiUrl: "https://api.example.test",
     appUrl: "https://app.example.test",
-    credentialsFile: path.join(dir, "math3d", "credentials.json"),
+    credentialsFile: path.join(
+      makeTemporaryDirectory(),
+      "math3d",
+      "credentials.json",
+    ),
   };
 }
 

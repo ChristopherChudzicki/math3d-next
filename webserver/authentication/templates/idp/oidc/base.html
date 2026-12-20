@@ -1,6 +1,7 @@
 {% comment %}
 Replaces allauth's layout for its OAuth server pages (the device approval
-flow), which carries a menu of account pages this app doesn't mount.
+flow), which has a menu of account pages this app doesn't mount. Found first
+because `authentication` precedes allauth in INSTALLED_APPS.
 {% endcomment %}
 <!doctype html>
 <html lang="en">

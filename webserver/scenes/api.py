@@ -65,8 +65,8 @@ def example_scenes(request):
 
 @scenes_router.post("/", response={201: SceneSchema}, auth=None, by_alias=True)
 def create_scene(request, payload: SceneCreateSchema):
-    # Called here, not listed in `auth`: this endpoint also serves requests
-    # with no credentials, which an auth list would refuse.
+    # Sets request.user from a bearer token, or raises on a bad one. Not in
+    # `auth`, which would refuse the requests with no credentials served here.
     scenes_token_auth(request)
     author = request.user if request.user.is_authenticated else None
     scene = Scene(
@@ -149,7 +149,7 @@ def get_scene(request, key: str):
 @scenes_router.patch(
     "/{key}/",
     response=SceneSchema,
-    # The token first: session_auth refuses any request without a CSRF token.
+    # Token first: session_auth raises 403 without a CSRF token, ending the list.
     auth=[scenes_token_auth, session_auth],
     by_alias=True,
 )

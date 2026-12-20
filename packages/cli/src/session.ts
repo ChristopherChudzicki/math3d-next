@@ -1,6 +1,6 @@
 import type { Config } from "./config.ts";
 import { clearTokens, loadTokens, saveTokens } from "./credentials.ts";
-import { CliError } from "./errors.ts";
+import { ReportedError, signInAgain } from "./errors.ts";
 import { OAuthError, refreshTokens, type Clock } from "./oauth.ts";
 
 /** Refresh an access token this close to its expiry, not only after it. */
@@ -14,7 +14,7 @@ export async function getAccessToken(
 ): Promise<string> {
   const tokens = loadTokens(config);
   if (!tokens) {
-    throw new CliError("Not signed in. Run `math3d login` first.");
+    throw new ReportedError("Not signed in. Run `math3d login` first.");
   }
   if (tokens.expiresAt - clock.now() > EXPIRY_MARGIN_MS) {
     return tokens.accessToken;
@@ -29,8 +29,16 @@ export async function getAccessToken(
     saveTokens(config, refreshed);
     return refreshed.accessToken;
   } catch (error) {
-    if (!(error instanceof OAuthError)) throw error;
+    // Any other failure, a server error say, leaves the login as it is.
+    if (!(error instanceof OAuthError && error.code === "invalid_grant")) {
+      throw error;
+    }
+    // Another run refreshing first also retires the token this one sent.
+    const current = loadTokens(config);
+    if (current && current.refreshToken !== tokens.refreshToken) {
+      return current.accessToken;
+    }
     clearTokens(config);
-    throw new CliError("Your sign-in has expired. Run `math3d login` again.");
+    throw signInAgain();
   }
 }

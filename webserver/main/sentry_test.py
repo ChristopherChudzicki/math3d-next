@@ -57,6 +57,22 @@ def test_a_crash_during_sign_in_reaches_sentry_without_frame_locals(sentry_event
 
 
 @pytest.mark.django_db
+def test_a_crash_in_the_oauth_server_reaches_sentry_without_frame_locals(
+    sentry_events,
+):
+    """Its frames hold the CLI's refresh token or device code."""
+    with (
+        mock.patch("allauth.idp.oidc.views.TokenView.post", side_effect=RuntimeError),
+        pytest.raises(RuntimeError),
+    ):
+        Client().post("/identity/o/api/token")
+
+    (event,) = sentry_events
+    assert _frames(event)
+    assert not any("vars" in frame for frame in _frames(event))
+
+
+@pytest.mark.django_db
 def test_other_crashes_keep_their_frame_locals(sentry_events):
     with (
         mock.patch("scenes.api.get_object_or_404", side_effect=RuntimeError),

@@ -1,58 +1,50 @@
 import createClient from "openapi-fetch";
 import type { components, paths } from "@math3d/api/v1";
-import type { Config } from "./config.ts";
-import { CliError } from "./errors.ts";
+import { ReportedError, signInAgain } from "./errors.ts";
 
 type Schemas = components["schemas"];
 type Scene = Schemas["SceneSchema"];
+export type SceneCreate = Schemas["SceneCreateSchema"];
+export type ScenePatch = Schemas["ScenePatchSchema"];
 
-const client = (
-  config: Config,
-  accessToken: string,
-  fetch: typeof globalThis.fetch,
-) =>
+/** What every call here takes: where the API is, and how to reach it as whom. */
+export type Api = {
+  apiUrl: string;
+  accessToken: string;
+  fetch: typeof globalThis.fetch;
+};
+
+const client = ({ apiUrl, accessToken, fetch }: Api) =>
   createClient<paths>({
-    baseUrl: config.apiUrl,
+    baseUrl: apiUrl,
     fetch,
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 
-function refusal(response: Response, error: unknown): CliError {
-  if (response.status === 401) {
-    return new CliError("Your sign-in has expired. Run `math3d login` again.");
-  }
-  return new CliError(
+function refusal(response: Response, error: unknown): ReportedError {
+  if (response.status === 401) return signInAgain();
+  return new ReportedError(
     `The server refused (${response.status}): ${JSON.stringify(error)}`,
   );
 }
 
-export async function createScene(
-  config: Config,
-  accessToken: string,
-  fetch: typeof globalThis.fetch,
-  body: Schemas["SceneCreateSchema"],
-): Promise<Scene> {
-  const { data, error, response } = await client(
-    config,
-    accessToken,
-    fetch,
-  ).POST("/v1/scenes/", { body });
+export async function createScene(api: Api, body: SceneCreate): Promise<Scene> {
+  const { data, error, response } = await client(api).POST("/v1/scenes/", {
+    body,
+  });
   if (!data) throw refusal(response, error);
   return data;
 }
 
 export async function updateScene(
-  config: Config,
-  accessToken: string,
-  fetch: typeof globalThis.fetch,
+  api: Api,
   key: string,
-  body: Schemas["ScenePatchSchema"],
+  body: ScenePatch,
 ): Promise<Scene> {
-  const { data, error, response } = await client(
-    config,
-    accessToken,
-    fetch,
-  ).PATCH("/v1/scenes/{key}/", { params: { path: { key } }, body });
+  const { data, error, response } = await client(api).PATCH(
+    "/v1/scenes/{key}/",
+    { params: { path: { key } }, body },
+  );
   if (!data) throw refusal(response, error);
   return data;
 }
