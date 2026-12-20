@@ -4,8 +4,6 @@ from scenes.legacy_scene_utils.log10 import rewrite
 from scenes.legacy_scene_utils.translate import ItemMigrator
 
 
-# The quotient can differ from mathjs's log10 in the last bit: ln(1000)/ln(10)
-# is 2.9999999999999996, not 3. The owner accepted that (2026-12-19).
 @pytest.mark.parametrize(
     ("latex", "expected"),
     [

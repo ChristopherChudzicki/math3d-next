@@ -20,15 +20,16 @@ def _render(nodes: list[Node]) -> str:
     out: list[Node] = []
     i = 0
     while i < len(nodes):
-        # mathjs read `log10 (x)` as a call too.
-        j = i + 3
-        while j < len(nodes) and nodes[j] in _SPACES:
-            j += 1
-        arg = nodes[j] if j < len(nodes) else None
-        if nodes[i : i + 3] == _LOG10 and isinstance(arg, Group) and arg.open in _OPENS:
-            out.append(f"\\frac{{\\ln{arg.text}}}{{{_LN10}}}")
-            i = j + 1
-            continue
+        if nodes[i : i + 3] == _LOG10:
+            # mathjs read `log10 (x)` as a call too.
+            j = i + 3
+            while j < len(nodes) and nodes[j] in _SPACES:
+                j += 1
+            arg = nodes[j] if j < len(nodes) else None
+            if isinstance(arg, Group) and arg.open in _OPENS:
+                out.append(f"\\frac{{\\ln{arg.text}}}{{{_LN10}}}")
+                i = j + 1
+                continue
         out.append(nodes[i])
         i += 1
     return text(out)
