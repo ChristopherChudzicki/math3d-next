@@ -9,11 +9,11 @@ first character raised too, so braced, the field shows what math3d-react drew.
 
 import re
 
-# mathjs's number without exponent notation: digits with an optional decimal
-# part, or a decimal part alone. A `.` before `*`, `/` or `^` is an
-# element-wise operator, not a decimal point (`isDecimalMark` in mathjs 3's
-# parse.js).
-_EXPONENT = re.compile(r"(?<=\^)(?:\d+(?:\.(?![*/^])\d*)?|\.\d+)")
+# mathjs's number after `^`. A `.` before `*`, `/` or `^` is an element-wise
+# operator; mathjs rejected `e+` or `e-` without digits. `^.5` is scripts.py's.
+_EXPONENT = re.compile(
+    r"(?<=\^)\d++(?:\.(?![*/^])\d*+)?+(?:[eE][-+]?\d++)?+(?![eE][-+])"
+)
 
 
 def rewrite(latex: str) -> str:

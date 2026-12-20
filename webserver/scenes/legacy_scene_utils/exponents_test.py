@@ -9,7 +9,9 @@ from scenes.legacy_scene_utils.translate import ItemMigrator
     [
         ("x^32-x^2", "x^{32}-x^2"),
         ("\\log(n/10+1)^1.6+1", "\\log(n/10+1)^{1.6}+1"),
-        ("x^.5", "x^{.5}"),
+        ("x^12e-3", "x^{12e-3}"),
+        # mathjs rejected `e+` without digits.
+        ("x^12e+x", "x^12e+x"),
         # mathjs read a trailing `.` as part of the number.
         ("y^2.x^2", "y^{2.}x^2"),
         ("x^{32}", "x^{32}"),
