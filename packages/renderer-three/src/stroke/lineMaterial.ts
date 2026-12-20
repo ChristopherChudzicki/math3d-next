@@ -43,8 +43,9 @@ const clipToNear = (point: Node<"vec3">, toward: Node<"vec3">) => {
   const pointGap = cameraNear.sub(from);
   const towardGap = to.sub(cameraNear);
   const span = to.sub(from);
-  // Interpolate from the end nearer the plane: from an end ~1e10 past it, the
-  // factor rounds to 1 in float32 and the cut lands on the other end.
+  // Interpolate from the end nearer the plane: once the other end's gap is
+  // ~1e7× this one's, the factor from the other end rounds to 1 in float32
+  // and the cut lands on this end.
   const onPlane = select(
     pointGap.lessThan(towardGap),
     mix(point, toward, pointGap.div(span)),

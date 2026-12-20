@@ -181,6 +181,8 @@ test("a point is a disc of MathBox's size, whatever an axis's scale", async ({
 // Each line runs off the screen, so a far end at 1000 and one at 1e16 leave
 // the same part on screen. The orthographic near plane is 10000 view units
 // behind the camera: a far end at 1e13 is still too near it to show the bug.
+// The last case fixes which end the cut interpolates from: interpolating
+// always from the kept end blanks it.
 const nearPlaneCases = [
   {
     projection: "perspective",
