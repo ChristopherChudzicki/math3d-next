@@ -174,6 +174,8 @@ INSTALLED_APPS = [
     "allauth.headless",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.google",
+    # This app as an OAuth server: issues the tokens the CLI sends (ADR-0013).
+    "allauth.idp.oidc",
     "corsheaders",
     ## Custom apps
     "main",
@@ -350,9 +352,28 @@ HEADLESS_FRONTEND_URLS = {
     "socialaccount_login_error": f"{APP_BASE_URL}/app/sign-in-error",
 }
 
+# OAuth server (ADR-0013). main/urls.py mounts only the device flow.
+#
+# An approval page reached signed out redirects here, to the SPA's sign-in.
+LOGIN_URL = f"{APP_BASE_URL}/?signin"
+# allauth's default never expires a refresh token. Each refresh issues a new
+# one, so a CLI stays signed in while it is used at least this often.
+IDP_OIDC_REFRESH_TOKEN_EXPIRES_IN = 30 * 24 * 60 * 60
+
 ##################################################
 # End auth settings
 ##################################################
+
+# allauth keeps a device flow's codes in the default cache, between the CLI's
+# request, the browser's approval and the CLI's poll. Django's default cache
+# is per process, so with more than one gunicorn worker a poll could miss the
+# approval. authentication/migrations creates the table.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+    }
+}
 
 # Database
 # https://docs.djangoproject.com/en/4.1/ref/settings/#databases

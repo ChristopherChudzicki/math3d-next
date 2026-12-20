@@ -31,3 +31,4 @@ ADRs are numbered and committed alongside the code. Statuses:
 | [0010](0010-three-js-default-renderer.md)         | three.js as the default renderer                  | Accepted         |
 | [0011](0011-www-canonical-host.md)                | `www.math3d.org` stays the canonical host         | Proposed         |
 | [0012](0012-tanstack-router.md)                   | TanStack Router instead of React Router           | Accepted         |
+| [0013](0013-oauth-tokens-for-a-cli.md)            | OAuth tokens for a command-line client            | Proposed         |

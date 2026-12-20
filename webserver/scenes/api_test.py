@@ -12,7 +12,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.test import Client
 
-from authentication.factories import CustomUserFactory
+from authentication.factories import CustomUserFactory, issue_access_token
 from scenes.factories import ExampleSceneFactory, SceneFactory
 from scenes.legacy_scene_utils.migrate_scene import (
     UntranslatableScene,
@@ -732,6 +732,92 @@ def test_delete_author_gets_204():
     client.force_login(me)
     assert client.delete(_detail(scene.key)).status_code == 204
     assert not Scene.objects.filter(key=scene.key).exists()
+
+
+def _bearer(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _unknown_token(user) -> str:
+    return "not-a-token"
+
+
+def _expired_token(user) -> str:
+    return issue_access_token(user, lifetime=datetime.timedelta(seconds=-1))
+
+
+def _token_without_the_scenes_scope(user) -> str:
+    return issue_access_token(user, scopes="openid")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "bad_token", [_unknown_token, _expired_token, _token_without_the_scenes_scope]
+)
+def test_post_with_a_bad_token_gets_401_and_creates_nothing(bad_token):
+    # Not an anonymous scene: a CLI whose login lapsed must hear about it.
+    data = default_scene()
+    response = Client().post(
+        SCENES_URL,
+        data={"items": data["items"], "itemOrder": data["itemOrder"]},
+        content_type="application/json",
+        headers=_bearer(bad_token(CustomUserFactory.create())),
+    )
+    assert response.status_code == 401
+    assert response["WWW-Authenticate"].startswith("Bearer")
+    assert not Scene.objects.exists()
+
+
+@pytest.mark.django_db
+def test_patch_with_the_authors_token_updates():
+    me = CustomUserFactory.create()
+    scene = SceneFactory.create(author=me)
+    response = Client(enforce_csrf_checks=True).patch(
+        _detail(scene.key),
+        data={"title": "Renamed"},
+        content_type="application/json",
+        headers=_bearer(issue_access_token(me)),
+    )
+    assert response.status_code == 200
+    scene.refresh_from_db()
+    assert scene.title == "Renamed"
+
+
+@pytest.mark.django_db
+def test_patch_with_another_users_token_gets_403():
+    scene = SceneFactory.create(author=CustomUserFactory.create())
+    response = Client().patch(
+        _detail(scene.key),
+        data={"title": "x"},
+        content_type="application/json",
+        headers=_bearer(issue_access_token(CustomUserFactory.create())),
+    )
+    assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_patch_with_a_bad_token_gets_401():
+    me = CustomUserFactory.create()
+    scene = SceneFactory.create(author=me)
+    response = Client().patch(
+        _detail(scene.key),
+        data={"title": "x"},
+        content_type="application/json",
+        headers=_bearer(_expired_token(me)),
+    )
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_delete_with_the_authors_token_gets_403():
+    # Tokens create and update only; deleting takes a signed-in browser.
+    me = CustomUserFactory.create()
+    scene = SceneFactory.create(author=me)
+    response = Client().delete(
+        _detail(scene.key), headers=_bearer(issue_access_token(me))
+    )
+    assert response.status_code == 403
+    assert Scene.objects.filter(key=scene.key).exists()
 
 
 @pytest.mark.django_db(transaction=True)

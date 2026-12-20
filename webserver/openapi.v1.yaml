@@ -1581,6 +1581,9 @@ components:
       title: VectorProperties
       type: object
   securitySchemes:
+    ApiTokenAuth:
+      scheme: bearer
+      type: http
     SessionAuth:
       in: cookie
       name: sessionid
@@ -1816,6 +1819,7 @@ paths:
                 $ref: '#/components/schemas/SceneSchema'
           description: OK
       security:
+      - ApiTokenAuth: []
       - SessionAuth: []
       summary: Update Scene
       tags:

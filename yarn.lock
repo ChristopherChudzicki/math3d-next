@@ -1719,6 +1719,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@math3d/cli@workspace:packages/cli":
+  version: 0.0.0-use.local
+  resolution: "@math3d/cli@workspace:packages/cli"
+  dependencies:
+    "@math3d/api": "workspace:^"
+    "@math3d/eslint-config": "workspace:^"
+    "@math3d/tsconfig": "workspace:^"
+    "@types/node": "npm:^26.6.11"
+    citty: "npm:^0.2.2"
+    eslint: "npm:^8.57.1"
+    openapi-fetch: "npm:^0.17.0"
+    vitest: "npm:^5.1.2"
+  languageName: unknown
+  linkType: soft
+
 "@math3d/custom-mathjs@workspace:^, @math3d/custom-mathjs@workspace:packages/custom-mathjs":
   version: 0.0.0-use.local
   resolution: "@math3d/custom-mathjs@workspace:packages/custom-mathjs"
@@ -5123,6 +5138,13 @@ __metadata:
   version: 3.0.0
   resolution: "chownr@npm:3.0.0"
   checksum: 10/b63cb1f73d171d140a2ed8154ee6566c8ab775d3196b0e03a2a94b5f6a0ce7777ee5685ca56849403c8d17bd457a6540672f9a60696a6137c7a409097495b82c
+  languageName: node
+  linkType: hard
+
+"citty@npm:^0.2.2":
+  version: 0.2.2
+  resolution: "citty@npm:0.2.2"
+  checksum: 10/5e17b66ddb65274170e1ab83baec49ef70a07074b4323e29595063d06dfb7710527f3f403b2647acef06eb66871c8ba81d361d24c7166540f78815572da15221
   languageName: node
   linkType: hard
 
