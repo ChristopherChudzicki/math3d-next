@@ -117,16 +117,21 @@ describe("a number after a negated group multiplies it", () => {
     ["-\\frac{1}{2}9.81", -4.905],
     ["x--\\frac{1}{2}3", 3.5],
     ["[1, -\\frac{1}{2}3]", [1, -1.5]],
-    // The implicit product binds tighter than `/`, as without the minus.
+    ["x>0\\operatorname{and}-\\frac{1}{2}3<0", true],
+    // Calls as MathLive writes them, with a space before the parenthesis.
+    ["-\\cos\\left(t\\right)2", -2],
+    ["-\\operatorname{abs}\\left(x\\right)2", -4],
+    // The implicit product binds tighter than `/`, as `1/\\frac{1}{2}3` does.
     ["1/-\\frac{1}{2}3", -1 / 1.5],
-    ["1/\\frac{1}{2}3", 1 / 1.5],
+    // The group has a number before it, not a sign: `3/4x` stays (3/4)x.
+    ["-2\\left(1\\right)3/4x", -3],
   ])("%s", (latex, expected) => {
-    const scope = new Map(Object.entries({ x: 2 }));
+    const scope = new Map(Object.entries({ x: 2, t: 0 }));
     const value = parser.parse(latex).evaluate(scope);
-    if (Array.isArray(expected)) {
-      expect(value).toStrictEqual(expected);
-    } else {
+    if (typeof expected === "number") {
       expect(value).toBeCloseTo(expected);
+    } else {
+      expect(value).toStrictEqual(expected);
     }
   });
 

@@ -99,7 +99,7 @@ const parserRules: ParserRule[] = [
   spaceRule,
   validateParameters,
   zeroPrefixRule,
-  // Last, so it reads the groups and signs as mathjs will.
+  // The last text rule, so it sees the groups and signs mathjs will.
   negatedGroupRule,
   // MathJS rules
   pdiffRule,

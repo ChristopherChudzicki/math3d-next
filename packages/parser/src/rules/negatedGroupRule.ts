@@ -8,6 +8,9 @@ const NUMBER_AFTER_GROUP =
 // A sign after one of these is binary: `x - (1)2`.
 const OPERAND_END = /[\w$.)\]!'%]/;
 
+// Words mathjs reads as operators, never as names.
+const OPERATOR_WORD = /(?:^|[^\w$])(?:and|or|xor|not|mod|to|in)$/;
+
 const skipSpaces = (text: string, from: number) => {
   let i = from;
   while (i >= 0 && text[i] === " ") i -= 1;
@@ -23,7 +26,8 @@ const isNegatedGroup = (text: string, close: number): boolean => {
     if (text[i] === "(") depth -= 1;
     if (depth === 0) break;
   }
-  const nameEnd = i - 1;
+  // mathjs reads `cos (t)` as a call, as it does `cos(t)`.
+  const nameEnd = skipSpaces(text, i - 1);
   i = nameEnd;
   while (i >= 0 && /[\w$]/.test(text[i])) i -= 1;
   // `2(1)` and `2x(1)`: a number before the group.
@@ -31,15 +35,18 @@ const isNegatedGroup = (text: string, close: number): boolean => {
   i = skipSpaces(text, i);
   if (text[i] !== "-" && text[i] !== "+") return false;
   i = skipSpaces(text, i - 1);
-  return i < 0 || !OPERAND_END.test(text[i]);
+  return (
+    i < 0 ||
+    !OPERAND_END.test(text[i]) ||
+    OPERATOR_WORD.test(text.slice(0, i + 1))
+  );
 };
 
 /**
- * mathjs reads a number right after a group as a factor, `(1)2`, but not
- * after a negated one, `-(1)2`: it refuses a number after an operator, so as
- * not to read `-2 3` as a product. A number in parentheses is a factor there
- * too. Writing `*` instead would bind looser than the implicit product, so
- * `1/-\frac{1}{2}3` would no longer divide by the product.
+ * mathjs takes a number right after a group as a factor, `(1)2`, but not
+ * after an operator node such as `-(1)`, so `-(1)2` errors. A number in
+ * parentheses is a factor there too. Writing `*` instead would bind looser
+ * than the implicit product: `1/-\frac{1}{2}3` would no longer divide by it.
  */
 const negatedGroupRule: TextParserRule = {
   type: ParserRuleType.Text,
