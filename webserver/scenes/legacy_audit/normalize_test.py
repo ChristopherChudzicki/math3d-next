@@ -86,6 +86,11 @@ def test_rewritten_drops_a_prime_after_an_item_functions_parameter_only():
         "x'+1",
         ["prime_rewrite"],
     )
+    # After a parameter as the translator stores it.
+    assert rewritten("t_12'", ("t_12",)) == (
+        "t_{12}",
+        ["mathquill_rewrite", "prime_rewrite"],
+    )
 
 
 def test_name_rewritten_applies_the_script_rewrite():

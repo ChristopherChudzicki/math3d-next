@@ -168,6 +168,10 @@ def rewritten(
     ``definition`` says whether ``params`` are a definition's rather than an
     item function's."""
     params = tuple(accented_names.mark_text(non_ascii.convert(p)) for p in params)
+    # The prime rewrite reads an item function's stored parameters, which
+    # the MathQuill and subscript rewrites respell as they do the value
+    # (`t_12` is stored as `t_{12}`).
+    stored = tuple(_applied(p, [_MATHQUILL, _SUBSCRIPTS])[0] for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion and
     # `ê` mark, then rewrite_mathquill and its subscript rewrite,
     # rewrite_mathjs3 (with the exponent and log10 rewrites), rewrite_pdiff,
@@ -194,7 +198,7 @@ def rewritten(
             _SCRIPTS,
             (
                 "prime_rewrite",
-                lambda v: (primes.rewrite(v, () if definition else params), []),
+                lambda v: (primes.rewrite(v, () if definition else stored), []),
             ),
             _DECORATE,
             _renamed(renames, params),
