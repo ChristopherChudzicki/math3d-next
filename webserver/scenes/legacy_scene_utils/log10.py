@@ -11,20 +11,23 @@ from scenes.legacy_scene_utils.latex_tokens import Group, Node, fold, text
 
 _LOG10 = ["\\log", "1", "0"]
 _LN10 = "\\ln\\left(10\\right)"
+_SPACES = frozenset({" ", "\\ "})
+# Plain parentheses too: this runs before translate_item's paren fence.
+_OPENS = frozenset({"\\left(", "("})
 
 
 def _render(nodes: list[Node]) -> str:
     out: list[Node] = []
     i = 0
     while i < len(nodes):
-        arg = nodes[i + 3] if i + 3 < len(nodes) else None
-        if (
-            nodes[i : i + 3] == _LOG10
-            and isinstance(arg, Group)
-            and arg.open == "\\left("
-        ):
+        # mathjs read `log10 (x)` as a call too.
+        j = i + 3
+        while j < len(nodes) and nodes[j] in _SPACES:
+            j += 1
+        arg = nodes[j] if j < len(nodes) else None
+        if nodes[i : i + 3] == _LOG10 and isinstance(arg, Group) and arg.open in _OPENS:
             out.append(f"\\frac{{\\ln{arg.text}}}{{{_LN10}}}")
-            i += 4
+            i = j + 1
             continue
         out.append(nodes[i])
         i += 1

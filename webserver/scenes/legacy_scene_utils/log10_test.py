@@ -17,6 +17,13 @@ from scenes.legacy_scene_utils.translate import ItemMigrator
             "\\log10\\left(\\left(x+1\\right)^2\\right)",
             "\\frac{\\ln\\left(\\left(x+1\\right)^2\\right)}{\\ln\\left(10\\right)}",
         ),
+        (
+            "\\log10(x)+\\log10\\ \\left(y\\right)",
+            (
+                "\\frac{\\ln(x)}{\\ln\\left(10\\right)}"
+                "+\\frac{\\ln\\left(y\\right)}{\\ln\\left(10\\right)}"
+            ),
+        ),
         ("\\log10x", "\\log10x"),
     ],
 )
