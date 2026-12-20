@@ -1159,11 +1159,13 @@ components:
             items:
               type: string
             type: array
+          minProperties: 1
           title: Itemorder
           type: object
         items:
           items:
             $ref: '#/components/schemas/MathItem'
+          minItems: 1
           title: Items
           type: array
         title:
@@ -1213,11 +1215,13 @@ components:
             items:
               type: string
             type: array
+          minProperties: 1
           title: Itemorder
           type: object
         items:
           items:
             $ref: '#/components/schemas/MathItem'
+          minItems: 1
           title: Items
           type: array
         title:

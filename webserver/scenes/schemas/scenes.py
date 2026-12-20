@@ -8,6 +8,9 @@ from scenes.schemas.math_items import MathItem
 
 # Titles are single-line; blank means untitled.
 SceneTitle = Annotated[str, Field(pattern=r"^[^\r\n]*$")]
+# Scene.items and item_order aren't blank=True, so full_clean() rejects [] and {}.
+SceneItems = Annotated[list[MathItem], Field(min_length=1)]
+SceneItemOrder = Annotated[dict[str, list[str]], Field(min_length=1)]
 
 
 class _AuthoredSceneSchema(Schema):
@@ -61,8 +64,8 @@ class SceneCreateSchema(Schema):
     # populate_by_name + aliases so the endpoint accepts camelCase request bodies.
     model_config = ConfigDict(populate_by_name=True)
 
-    items: list[MathItem]
-    item_order: dict[str, list[str]] = Field(alias="itemOrder")
+    items: SceneItems
+    item_order: SceneItemOrder = Field(alias="itemOrder")
     title: SceneTitle | None = None
     archived: bool = False
 
@@ -79,8 +82,8 @@ class ScenePatchSchema(Schema):
     # rationale remains.)
     model_config = ConfigDict(populate_by_name=True)
 
-    items: list[MathItem] = Field(default_factory=list)
-    item_order: dict[str, list[str]] = Field(default_factory=dict, alias="itemOrder")
+    items: SceneItems = Field(default_factory=list)
+    item_order: SceneItemOrder = Field(default_factory=dict, alias="itemOrder")
     title: SceneTitle | None = None
     archived: bool | None = None
 

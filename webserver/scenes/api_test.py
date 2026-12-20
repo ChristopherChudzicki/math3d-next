@@ -346,6 +346,21 @@ def test_post_rejects_non_ascii_math_with_422():
 
 
 @pytest.mark.django_db
+def test_post_rejects_empty_items_and_item_order_with_422():
+    response = Client().post(
+        SCENES_URL,
+        data={"items": [], "itemOrder": {}},
+        content_type="application/json",
+    )
+    assert response.status_code == 422
+    assert [e["loc"][-1] for e in response.json()["detail"]] == [
+        "items",
+        "itemOrder",
+    ]
+    assert not Scene.objects.exists()
+
+
+@pytest.mark.django_db
 def test_post_without_title_creates_untitled_scene():
     data = default_scene()
     body = {"items": data["items"], "itemOrder": data["itemOrder"]}
@@ -641,6 +656,27 @@ def test_patch_rejects_multiline_title_with_422():
     original_title = scene.title
     scene.refresh_from_db()
     assert scene.title == original_title
+
+
+@pytest.mark.django_db
+def test_patch_rejects_empty_items_and_item_order_with_422():
+    me = CustomUserFactory.create()
+    scene = SceneFactory.create(author=me)
+    client = Client()
+    client.force_login(me)
+    response = client.patch(
+        _detail(scene.key),
+        data={"items": [], "itemOrder": {}},
+        content_type="application/json",
+    )
+    assert response.status_code == 422
+    assert [e["loc"][-1] for e in response.json()["detail"]] == [
+        "items",
+        "itemOrder",
+    ]
+    original = (scene.items, scene.item_order)
+    scene.refresh_from_db()
+    assert (scene.items, scene.item_order) == original
 
 
 @pytest.mark.django_db
