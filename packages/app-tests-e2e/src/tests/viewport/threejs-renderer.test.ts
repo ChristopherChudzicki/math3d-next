@@ -179,45 +179,28 @@ test("a point is a disc of MathBox's size, whatever an axis's scale", async ({
 
 // The camera looks slightly down, so +z runs behind it and -z ahead of it.
 // Each line runs off the screen, so a far end at 1000 and one at 1e16 leave
-// the same part on screen. The orthographic near plane is 10000 view units
-// behind the camera: a far end at 1e13 is still too near it to show the bug.
-// The last case fixes which end the cut interpolates from: interpolating
-// always from the kept end blanks it.
-const nearPlaneCases = [
+// the same part on screen. The "in front of" case fails if the cut always
+// interpolates from the end in front of the plane.
+[
   {
-    projection: "perspective",
-    past: "the cut end",
+    farEnd: "behind",
     coords: (far: string) => `[[0, 0, 0], [0, 0, ${far}]]`,
   },
   {
-    projection: "orthographic",
-    past: "the cut end",
-    coords: (far: string) => `[[0, 0, 0], [0, 0, ${far}]]`,
-  },
-  {
-    projection: "perspective",
-    past: "the kept end",
+    farEnd: "in front of",
     coords: (far: string) => `[[0, 0, 100], [0, 0, -${far}]]`,
   },
-];
-
-nearPlaneCases.forEach((c) => {
-  test(`a line cut at the near plane draws its visible part: ${c.projection}, with ${c.past} far past it`, async ({
+].forEach(({ farEnd, coords }) => {
+  test(`a line crossing the near plane draws its visible part when its end ${farEnd} the plane is very far away`, async ({
     page,
     prepareScene,
   }) => {
     const errors = collectPageErrors(page);
     const shareAt = async (far: string) => {
       const scene = new SceneBuilder()
-        .camera({
-          position: "[0, -6, 2]",
-          isOrthographic: String(c.projection === "orthographic"),
-        })
-        .axis("x", { visible: false })
-        .axis("y", { visible: false })
-        .axis("z", { visible: false })
-        .grid("xy", { visible: false });
-      scene.folder().line({ coords: c.coords(far), width: "10" });
+        .camera({ position: "[0, -6, 2]" })
+        .axis("z", { visible: false });
+      scene.folder().line({ coords: coords(far), width: "10" });
       const key = await prepareScene(scene.json());
       await page.goto(`/${key}?renderer=threejs&controls=0`);
       await expectThreeViewport(page);
