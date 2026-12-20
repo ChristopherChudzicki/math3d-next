@@ -11,7 +11,6 @@ import {
   length,
   max,
   min,
-  mix,
   positionGeometry,
   select,
   sqrt,
@@ -40,17 +39,12 @@ const clipToNear = (point: Node<"vec3">, toward: Node<"vec3">) => {
   const from = viewDepth(point);
   const to = viewDepth(toward);
   const crosses = from.lessThan(cameraNear).and(to.greaterThan(cameraNear));
-  const pointGap = cameraNear.sub(from);
-  const towardGap = to.sub(cameraNear);
   const span = to.sub(from);
-  // Interpolate from the end nearer the plane: once the other end's gap is
-  // ~1e7× this one's, the factor from the other end rounds to 1 in float32
-  // and the cut lands on this end.
-  const onPlane = select(
-    pointGap.lessThan(towardGap),
-    mix(point, toward, pointGap.div(span)),
-    mix(toward, point, towardGap.div(span)),
-  );
+  // Each end is weighted by the other's gap. A single `mix` factor rounds to
+  // 1 in float32 once its own end's gap is ~1e7× the other's.
+  const onPlane = point
+    .mul(to.sub(cameraNear).div(span))
+    .add(toward.mul(cameraNear.sub(from).div(span)));
   return select(crosses, onPlane, point);
 };
 
