@@ -9,9 +9,10 @@ first character raised too, so braced, the field shows what math3d-react drew.
 
 import re
 
-# mathjs's number: digits with an optional decimal part, or a decimal part
-# alone. A `.` before `*`, `/` or `^` is an element-wise operator, not a
-# decimal point (`isDecimalMark` in mathjs 3's parse.js).
+# mathjs's number without exponent notation: digits with an optional decimal
+# part, or a decimal part alone. A `.` before `*`, `/` or `^` is an
+# element-wise operator, not a decimal point (`isDecimalMark` in mathjs 3's
+# parse.js).
 _EXPONENT = re.compile(r"(?<=\^)(?:\d+(?:\.(?![*/^])\d*)?|\.\d+)")
 
 
