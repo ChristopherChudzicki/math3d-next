@@ -11,6 +11,7 @@ from scenes.legacy_scene_utils import (
     brackets,
     definitions,
     exponents,
+    log10,
     mathjs3,
     operators,
     parens,
@@ -245,7 +246,7 @@ class ItemMigrator:
     def rewrite_mathjs3(self, props: dict) -> dict:
         """``props`` with the forms mathjs 3 read differently rewritten."""
         return {
-            key: exponents.rewrite(mathjs3.rewrite(value))
+            key: log10.rewrite(exponents.rewrite(mathjs3.rewrite(value)))
             if isinstance(value, str) and key not in self.NOT_MATH
             else value
             for key, value in props.items()

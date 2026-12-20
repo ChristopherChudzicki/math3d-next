@@ -59,10 +59,13 @@ def test_rewritten_applies_the_paren_fence_then_the_script_rewrite():
     )
 
 
-def test_rewritten_applies_the_exponent_rewrite_after_mathjs3():
-    assert rewritten("w.re+x^32") == (
-        "\\operatorname{re}\\left(w\\right)+x^{32}",
-        ["mathjs3_rewrite", "exponent_rewrite"],
+def test_rewritten_applies_the_exponent_and_log10_rewrites_after_mathjs3():
+    assert rewritten("w.re+x^32+\\log10\\left(x\\right)") == (
+        (
+            "\\operatorname{re}\\left(w\\right)+x^{32}"
+            "+\\frac{\\ln\\left(x\\right)}{\\ln\\left(10\\right)}"
+        ),
+        ["mathjs3_rewrite", "exponent_rewrite", "log10_rewrite"],
     )
 
 
