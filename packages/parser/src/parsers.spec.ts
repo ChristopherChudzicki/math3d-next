@@ -110,6 +110,32 @@ test("Unbracketed exponent conversion", () => {
   expect(parser.preprocess(input)).toBe(expected);
 });
 
+describe("a number after a negated group multiplies it", () => {
+  test.each([
+    ["-\\frac{1}{2}231", -115.5],
+    ["-\\left(x\\right)3", -6],
+    ["-\\frac{1}{2}9.81", -4.905],
+    ["x--\\frac{1}{2}3", 3.5],
+    ["[1, -\\frac{1}{2}3]", [1, -1.5]],
+    // The implicit product binds tighter than `/`, as without the minus.
+    ["1/-\\frac{1}{2}3", -1 / 1.5],
+    ["1/\\frac{1}{2}3", 1 / 1.5],
+  ])("%s", (latex, expected) => {
+    const scope = new Map(Object.entries({ x: 2 }));
+    const value = parser.parse(latex).evaluate(scope);
+    if (Array.isArray(expected)) {
+      expect(value).toStrictEqual(expected);
+    } else {
+      expect(value).toBeCloseTo(expected);
+    }
+  });
+
+  // A limit, not a goal: whether `x³2` multiplies is the owner's call.
+  test("a number after an exponent group is still an error", () => {
+    expect(() => parser.parse("x^{3}2")).toThrow(/Unexpected part "2"/);
+  });
+});
+
 test("brackect conversion", () => {
   const input = String.raw`1 + \left\lbrack\left\lbrack1,2\right\rbrack,\left\lbrack3,4\right\rbrack\right\rbrack`;
   const expected = "1 + [[1,2],[3,4]]";
