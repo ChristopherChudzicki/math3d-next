@@ -40,11 +40,17 @@ const clipToNear = (point: Node<"vec3">, toward: Node<"vec3">) => {
   const from = viewDepth(point);
   const to = viewDepth(toward);
   const crosses = from.lessThan(cameraNear).and(to.greaterThan(cameraNear));
-  return select(
-    crosses,
-    mix(point, toward, cameraNear.sub(from).div(to.sub(from))),
-    point,
+  const pointGap = cameraNear.sub(from);
+  const towardGap = to.sub(cameraNear);
+  const span = to.sub(from);
+  // Interpolate from the end nearer the plane: from an end ~1e10 past it, the
+  // factor rounds to 1 in float32 and the cut lands on the other end.
+  const onPlane = select(
+    pointGap.lessThan(towardGap),
+    mix(point, toward, pointGap.div(span)),
+    mix(toward, point, towardGap.div(span)),
   );
+  return select(crosses, onPlane, point);
 };
 
 /** How the projection scales view x and y. */

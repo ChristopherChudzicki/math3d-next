@@ -176,3 +176,57 @@ test("a point is a disc of MathBox's size, whatever an axis's scale", async ({
   expect(Math.abs(squashed / full - 1)).toBeLessThan(0.05);
   expect(errors).toEqual([]);
 });
+
+// The camera looks slightly down, so +z runs behind it and -z ahead of it.
+// Each line runs off the screen, so a far end at 1000 and one at 1e16 leave
+// the same part on screen. The orthographic near plane is 10000 view units
+// behind the camera: a far end at 1e13 is still too near it to show the bug.
+const nearPlaneCases = [
+  {
+    projection: "perspective",
+    past: "the cut end",
+    coords: (far: string) => `[[0, 0, 0], [0, 0, ${far}]]`,
+  },
+  {
+    projection: "orthographic",
+    past: "the cut end",
+    coords: (far: string) => `[[0, 0, 0], [0, 0, ${far}]]`,
+  },
+  {
+    projection: "perspective",
+    past: "the kept end",
+    coords: (far: string) => `[[0, 0, 100], [0, 0, -${far}]]`,
+  },
+];
+
+nearPlaneCases.forEach((c) => {
+  test(`a line cut at the near plane draws its visible part: ${c.projection}, with ${c.past} far past it`, async ({
+    page,
+    prepareScene,
+  }) => {
+    const errors = collectPageErrors(page);
+    const shareAt = async (far: string) => {
+      const scene = new SceneBuilder()
+        .camera({
+          position: "[0, -6, 2]",
+          isOrthographic: String(c.projection === "orthographic"),
+        })
+        .axis("x", { visible: false })
+        .axis("y", { visible: false })
+        .axis("z", { visible: false })
+        .grid("xy", { visible: false });
+      scene.folder().line({ coords: c.coords(far), width: "10" });
+      const key = await prepareScene(scene.json());
+      await page.goto(`/${key}?renderer=threejs&controls=0`);
+      await expectThreeViewport(page);
+      return coloredShare(page);
+    };
+
+    const reference = await shareAt("1000");
+    const far = await shareAt("10^{16}");
+
+    expect(reference).toBeGreaterThan(0.002);
+    expect(Math.abs(far / reference - 1)).toBeLessThan(0.05);
+    expect(errors).toEqual([]);
+  });
+});
