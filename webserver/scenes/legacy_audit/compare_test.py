@@ -22,7 +22,7 @@ class Expectation:
     severity: str
     source: str
     params: tuple[str, ...] = ()
-    item_function: bool = False
+    definition: bool = False
 
 
 def _point(item, ctx):

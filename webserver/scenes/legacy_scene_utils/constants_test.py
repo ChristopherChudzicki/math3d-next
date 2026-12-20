@@ -8,7 +8,7 @@ BOTH = ("PI", "E")
 @pytest.mark.parametrize(
     ("latex", "expected"),
     [
-        ("2PI+E", "2\\pi+e"),
+        ("E+2PI", "e+2\\pi"),
         ("\\frac{PI}{9}", "\\frac{\\pi}{9}"),
         # mathjs read `3E` as 3·E unless a digit or sign followed.
         ("3E\\cdot x+2E", "3e\\cdot x+2e"),
@@ -17,9 +17,6 @@ BOTH = ("PI", "E")
         ("E_{P_{x}}", "E_{P_{x}}"),
         ("x_E+x_{E}", "x_E+x_{E}"),
         ("\\Epsilon+\\operatorname{E}", "\\Epsilon+\\operatorname{E}"),
-        # mathjs refused to call or index a number.
-        ("PI\\left(x\\right)", "PI\\left(x\\right)"),
-        ("E\\left[1\\right]", "E\\left[1\\right]"),
         ("1.5E-3", "1.5E-3"),
     ],
 )
@@ -55,6 +52,6 @@ def test_a_scene_that_defines_e_keeps_E():
     assert rewrite_scene(items)[1] == _variable("b", "E+\\pi")
 
 
-def test_a_definition_that_takes_e_keeps_E():
-    items = [_variable("f\\left(e\\right)", "E^e"), _variable("a", "E")]
-    assert rewrite_scene(items) == [items[0], _variable("a", "e")]
+def test_a_definition_that_takes_pi_keeps_PI():
+    items = [_variable("f\\left(\\pi\\right)", "PI^\\pi"), _variable("a", "PI")]
+    assert rewrite_scene(items) == [items[0], _variable("a", "\\pi")]

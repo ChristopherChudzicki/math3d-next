@@ -169,7 +169,7 @@ def compare_scene(
 
     migrated = exported["migrated"]
     renames = Renames(**migrated["renames"])
-    constant_names = constants.rewritten_in(migrated["items"])
+    rewritten_constants = constants.rewritten_in(migrated["items"])
     by_id = {item["id"]: item for item in migrated["items"]}
     legacy_shown = shown_ids(rehydrated["sortableTree"], "root")
     next_shown = shown_ids(migrated["item_order"], "main")
@@ -193,7 +193,7 @@ def compare_scene(
             rehydrated,
             table,
             renames,
-            constant_names,
+            rewritten_constants,
         )
 
     for item_id, actual in by_id.items():
@@ -215,7 +215,7 @@ def _compare_item(
     rehydrated: dict,
     table: Any,
     renames: Renames,
-    constant_names: frozenset[str],
+    rewritten_constants: frozenset[str],
 ) -> None:
     item_type = item["type"]
     expect: Callable = table.EXPECTATIONS[item_type]
@@ -262,7 +262,7 @@ def _compare_item(
             # name with those a name gets; other text never gets them.
             if table.is_math(exp.source):
                 target, rewrites = rewritten(
-                    exp.value, exp.params, renames, constant_names, exp.item_function
+                    exp.value, exp.params, renames, rewritten_constants, exp.definition
                 )
             elif "name" in exp.source.split(","):
                 target, rewrites = name_rewritten(exp.value, renames)

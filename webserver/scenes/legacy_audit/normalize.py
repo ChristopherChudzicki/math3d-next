@@ -148,7 +148,7 @@ def _constants(names: Collection[str], params: Iterable[str]) -> _Rewrite:
     definition that takes ``params``. Pass 1 takes ``names`` from the
     migrated scene's definitions, as the translator does; pass 2 checks the
     values."""
-    active = constants.within(names, params)
+    active = constants.in_definition(names, params)
     return ("constant_rewrite", lambda v: (constants.rewrite(v, active), []))
 
 
@@ -156,16 +156,17 @@ def rewritten(
     value: Any,
     params: tuple[str, ...] = (),
     renames: reserved_names.Renames = _NO_RENAMES,
-    constant_names: Collection[str] = (),
-    item_function: bool = False,
+    rewritten_constants: Collection[str] = (),
+    definition: bool = False,
 ) -> tuple[Any, list[str]]:
     """``value`` with the translator's rewrites applied in its order, and the
     names of those that changed it. They are the translator's own code, so
     pass 2 checks them, by evaluating both sides. ``params`` are the
     parameters of the function ``value`` is the body of; ``renames`` are the
-    scene's renames of reserved function names; ``constant_names`` are the
+    scene's renames of reserved function names; ``rewritten_constants`` are the
     mathjs constants the scene rewrites (``constants.rewritten_in``);
-    ``item_function`` says whether ``params`` are an item function's."""
+    ``definition`` says whether ``params`` are a definition's rather than an
+    item function's."""
     params = tuple(accented_names.mark_text(non_ascii.convert(p)) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion and
     # `ê` mark, then rewrite_mathquill and its subscript rewrite,
@@ -193,11 +194,11 @@ def rewritten(
             _SCRIPTS,
             (
                 "prime_rewrite",
-                lambda v: (primes.rewrite(v, params if item_function else ()), []),
+                lambda v: (primes.rewrite(v, () if definition else params), []),
             ),
             _DECORATE,
             _renamed(renames, params),
-            _constants(constant_names, params),
+            _constants(rewritten_constants, params),
         ],
     )
 

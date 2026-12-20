@@ -70,20 +70,20 @@ def test_rewritten_applies_the_exponent_and_log10_rewrites_after_mathjs3():
 
 
 def test_rewritten_rewrites_the_constants_given_but_not_a_parameter():
-    assert rewritten("PI+E", (), constant_names={"PI", "E"}) == (
+    assert rewritten("PI+E", (), rewritten_constants={"PI", "E"}) == (
         "\\pi+e",
         ["constant_rewrite"],
     )
-    assert rewritten("PI+E", ("E",), constant_names={"PI", "E"}) == (
+    assert rewritten("PI+E", ("E",), rewritten_constants={"PI", "E"}) == (
         "\\pi+E",
         ["constant_rewrite"],
     )
 
 
 def test_rewritten_drops_a_prime_after_an_item_functions_parameter_only():
-    assert rewritten("x'+1'", ("x",)) == ("x'+1", ["prime_rewrite"])
-    assert rewritten("x'+1'", ("x",), item_function=True) == (
-        "x+1",
+    assert rewritten("x'+1'", ("x",)) == ("x+1", ["prime_rewrite"])
+    assert rewritten("x'+1'", ("x",), definition=True) == (
+        "x'+1",
         ["prime_rewrite"],
     )
 

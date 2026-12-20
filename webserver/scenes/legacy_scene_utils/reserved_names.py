@@ -90,7 +90,7 @@ def _uncalled(latex: str, name: str) -> bool:
     )
 
 
-def _name(latex: str) -> str | None:
+def name_of(latex: str) -> str | None:
     """The name ``latex`` is, if it is one name, give or take spaces."""
     tokens = [
         (m, name) for m, name in name_tokens(latex) if m[0].strip() not in ("", "\\")
@@ -116,7 +116,7 @@ class Renames:
 
     def within(self, params: Iterable[str]) -> dict[str, str]:
         """The renames in a definition that takes ``params``."""
-        names = {_name(p) for p in params}
+        names = {name_of(p) for p in params}
         return {**self.scene, **{n: c for n, c in self.params.items() if n in names}}
 
 
@@ -144,7 +144,7 @@ def _scene_definitions(items: list[dict]) -> list[dict]:
 
 def _head(definition: dict) -> str | None:
     """The name an assignment defines: ``f`` for ``f(x)=…``."""
-    return _name(re.split(r"\\left\(|\(", definition["lhs"], maxsplit=1)[0])
+    return name_of(re.split(r"\\left\(|\(", definition["lhs"], maxsplit=1)[0])
 
 
 def defined_names(items: list[dict]) -> set[str]:
@@ -164,7 +164,7 @@ def renames(items: list[dict]) -> Renames:
         heads[id(d)] for d in definitions if heads.get(id(d)) in names_in(d["rhs"])
     }
     defined = set(heads.values())
-    taken = {_name(p) for d in definitions for p in definition_params(d)}
+    taken = {name_of(p) for d in definitions for p in definition_params(d)}
     scene = sorted(n for n in defined if n in RESERVED)
     params = sorted(n for n in taken if n in RESERVED and n not in scene)
     if not scene and not params:
