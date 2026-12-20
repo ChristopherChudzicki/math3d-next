@@ -47,3 +47,14 @@ def test_a_scene_that_defines_a_name_keeps_it():
 def test_a_definition_that_takes_a_name_keeps_it():
     items = [_variable("f\\left(E\\right)", "E+1"), _variable("a", "E")]
     assert rewrite_scene(items) == [items[0], _variable("a", "e")]
+
+
+# Written as e, E would read the scene's e instead.
+def test_a_scene_that_defines_e_keeps_E():
+    items = [_variable("e", "0.5"), _variable("b", "E+PI")]
+    assert rewrite_scene(items)[1] == _variable("b", "E+\\pi")
+
+
+def test_a_definition_that_takes_e_keeps_E():
+    items = [_variable("f\\left(e\\right)", "E^e"), _variable("a", "E")]
+    assert rewrite_scene(items) == [items[0], _variable("a", "e")]

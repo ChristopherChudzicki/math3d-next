@@ -147,8 +147,8 @@ def _constants(names: Collection[str], params: Iterable[str]) -> _Rewrite:
     definition that takes ``params``. Pass 1 takes ``names`` from the
     migrated scene's definitions, as the translator does; pass 2 checks the
     values."""
-    within = set(names) - set().union(*map(reserved_names.names_in, params))
-    return ("constant_rewrite", lambda v: (constants.rewrite(v, within), []))
+    active = constants.within(names, params)
+    return ("constant_rewrite", lambda v: (constants.rewrite(v, active), []))
 
 
 def rewritten(
@@ -162,7 +162,7 @@ def rewritten(
     pass 2 checks them, by evaluating both sides. ``params`` are the
     parameters of the function ``value`` is the body of; ``renames`` are the
     scene's renames of reserved function names; ``constant_names`` are the
-    mathjs constants the scene doesn't define (``constants.undefined``)."""
+    mathjs constants the scene rewrites (``constants.rewritten_in``)."""
     params = tuple(accented_names.mark_text(non_ascii.convert(p)) for p in params)
     # The translator's order: translate_legacy_scene's ASCII conversion and
     # `ê` mark, then rewrite_mathquill and its subscript rewrite,

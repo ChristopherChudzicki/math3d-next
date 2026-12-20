@@ -4,7 +4,8 @@ math3d-react's scope had every mathjs constant, so ``PI`` was π and ``E`` was
 e. math3d-next has only ``pi``, ``e``, ``tau``, ``i`` and ``Infinity``, so
 both are undefined. A scene that defines either name keeps it, as
 math3d-react's scope did, and so does a definition that takes it as a
-parameter.
+parameter. So does one where ``e`` or ``\\pi`` is defined or a parameter,
+which would capture the rewritten name.
 
 Only the whole name is rewritten: not ``PIx``, ``E_1``, ``\\Epsilon``, a
 subscript's letter (``x_E``, ``x_{E}``) or upright text. Nor is a call or an
@@ -14,12 +15,15 @@ scientific notation.
 """
 
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 
 from scenes.legacy_scene_utils.definitions import map_math
 from scenes.legacy_scene_utils.reserved_names import defined_names, names_in
 
 CONSTANTS = {"PI": "\\pi", "E": "e"}
+# The names that keep each constant as written, where defined: its own, and
+# that of what it is rewritten to.
+_KEPT_BY = {name: {name} | names_in(latex) for name, latex in CONSTANTS.items()}
 
 _TOKEN = re.compile(
     r"\\[A-Za-z]+|[A-Za-z][A-Za-z0-9]*|\d+(?:\.\d*)?|\.\d+|\\.|.", re.DOTALL
@@ -57,18 +61,29 @@ def rewrite(latex: str, names: Collection[str]) -> str:
     return "".join(out)
 
 
-def undefined(items: list[dict]) -> frozenset[str]:
-    """The constants ``items``, a translated scene's, don't define."""
-    return frozenset(CONSTANTS) - defined_names(items)
+def _rewritable(names: Collection[str], taken: set[str]) -> frozenset[str]:
+    """``names`` less those that the names ``taken`` keep as written."""
+    return frozenset(n for n in names if not _KEPT_BY[n] & taken)
+
+
+def rewritten_in(items: list[dict]) -> frozenset[str]:
+    """The constants rewritten in ``items``, a translated scene's: those it
+    defines neither as written nor as what they're rewritten to."""
+    return _rewritable(CONSTANTS, defined_names(items))
+
+
+def within(names: Collection[str], params: Iterable[str]) -> frozenset[str]:
+    """Of the scene's ``names`` (``rewritten_in``), those rewritten in a
+    definition that takes ``params``."""
+    return _rewritable(names, set().union(*map(names_in, params)))
 
 
 def rewrite_scene(items: list[dict]) -> list[dict]:
-    """``items``, a translated scene's, with the constants they don't define
-    rewritten."""
-    names = undefined(items)
+    """``items``, a translated scene's, with its constants rewritten."""
+    names = rewritten_in(items)
 
     def apply(_key: str, latex: str, params: Collection[str]) -> str:
-        return rewrite(latex, names - set().union(*map(names_in, params)))
+        return rewrite(latex, within(names, params))
 
     return [
         {**item, "properties": map_math(item["properties"], apply)} for item in items

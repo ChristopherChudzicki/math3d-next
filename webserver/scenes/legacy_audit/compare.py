@@ -169,7 +169,7 @@ def compare_scene(
 
     migrated = exported["migrated"]
     renames = Renames(**migrated["renames"])
-    constant_names = constants.undefined(migrated["items"])
+    constant_names = constants.rewritten_in(migrated["items"])
     by_id = {item["id"]: item for item in migrated["items"]}
     legacy_shown = shown_ids(rehydrated["sortableTree"], "root")
     next_shown = shown_ids(migrated["item_order"], "main")
