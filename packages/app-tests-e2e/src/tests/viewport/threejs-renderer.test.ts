@@ -176,3 +176,42 @@ test("a point is a disc of MathBox's size, whatever an axis's scale", async ({
   expect(Math.abs(squashed / full - 1)).toBeLessThan(0.05);
   expect(errors).toEqual([]);
 });
+
+// The camera looks slightly down, so +z runs behind it and -z ahead of it.
+// Each line runs off the screen, so a far end at 1000 and one at 1e16 leave
+// the same part on screen. The "in front of" case fails if the cut always
+// interpolates from the end in front of the plane.
+[
+  {
+    farEnd: "behind",
+    coords: (far: string) => `[[0, 0, 0], [0, 0, ${far}]]`,
+  },
+  {
+    farEnd: "in front of",
+    coords: (far: string) => `[[0, 0, 100], [0, 0, -${far}]]`,
+  },
+].forEach(({ farEnd, coords }) => {
+  test(`a line crossing the near plane draws its visible part when its end ${farEnd} the plane is very far away`, async ({
+    page,
+    prepareScene,
+  }) => {
+    const errors = collectPageErrors(page);
+    const shareAt = async (far: string) => {
+      const scene = new SceneBuilder()
+        .camera({ position: "[0, -6, 2]" })
+        .axis("z", { visible: false });
+      scene.folder().line({ coords: coords(far), width: "10" });
+      const key = await prepareScene(scene.json());
+      await page.goto(`/${key}?renderer=threejs&controls=0`);
+      await expectThreeViewport(page);
+      return coloredShare(page);
+    };
+
+    const reference = await shareAt("1000");
+    const far = await shareAt("10^{16}");
+
+    expect(reference).toBeGreaterThan(0.002);
+    expect(Math.abs(far / reference - 1)).toBeLessThan(0.05);
+    expect(errors).toEqual([]);
+  });
+});

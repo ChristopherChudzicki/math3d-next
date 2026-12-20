@@ -11,7 +11,6 @@ import {
   length,
   max,
   min,
-  mix,
   positionGeometry,
   select,
   sqrt,
@@ -40,11 +39,13 @@ const clipToNear = (point: Node<"vec3">, toward: Node<"vec3">) => {
   const from = viewDepth(point);
   const to = viewDepth(toward);
   const crosses = from.lessThan(cameraNear).and(to.greaterThan(cameraNear));
-  return select(
-    crosses,
-    mix(point, toward, cameraNear.sub(from).div(to.sub(from))),
-    point,
-  );
+  const span = to.sub(from);
+  // Each end is weighted by the other's gap. A single `mix` factor rounds to
+  // 1 in float32 once its own end's gap is ~1e7× the other's.
+  const onPlane = point
+    .mul(to.sub(cameraNear).div(span))
+    .add(toward.mul(cameraNear.sub(from).div(span)));
+  return select(crosses, onPlane, point);
 };
 
 /** How the projection scales view x and y. */
