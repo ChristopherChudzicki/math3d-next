@@ -13,6 +13,7 @@ REVOKE_URL = "/identity/o/api/revoke"
 APPROVAL_URL = "/identity/o/device"
 SCENES_URL = "/v1/scenes/"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+THIRTY_DAYS = 30 * 24 * 60 * 60
 
 
 @pytest.fixture(autouse=True)
@@ -100,6 +101,9 @@ def test_device_flow_issues_tokens_that_act_as_the_approver():
     tokens = _poll(device["device_code"]).json()
     assert tokens["scope"] == SCENES_WRITE_SCOPE
     assert _create_scene(tokens["access_token"]).json()["author"] == me.id
+    # allauth reads a missing or zero lifetime as "never expires", and then
+    # leaves this field out.
+    assert THIRTY_DAYS - 60 < tokens["refresh_expires_in"] <= THIRTY_DAYS
 
     refreshed = _post_form(
         _cli(),
