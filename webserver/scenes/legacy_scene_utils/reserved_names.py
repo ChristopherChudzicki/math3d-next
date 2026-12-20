@@ -47,7 +47,7 @@ _TOKEN = re.compile(
 )
 
 
-def _tokens(latex: str) -> Iterator[tuple[re.Match[str], str | None]]:
+def name_tokens(latex: str) -> Iterator[tuple[re.Match[str], str | None]]:
     """Each token of ``latex`` and the name it is, as the parser reads it."""
     for match in _TOKEN.finditer(latex):
         base = match["upright"] or match["command"] or match["word"]
@@ -61,7 +61,7 @@ def _tokens(latex: str) -> Iterator[tuple[re.Match[str], str | None]]:
 def names_in(latex: str) -> set[str]:
     """The names in ``latex``, one per spelling: ``\\sec``,
     ``\\operatorname{sec}`` and ``sec`` are all ``sec``."""
-    return {name for _, name in _tokens(latex) if name}
+    return {name for _, name in name_tokens(latex) if name}
 
 
 def rename(latex: str, renames: dict[str, str]) -> str:
@@ -69,7 +69,7 @@ def rename(latex: str, renames: dict[str, str]) -> str:
     if not renames:
         return latex
     out = []
-    for match, name in _tokens(latex):
+    for match, name in name_tokens(latex):
         if name in renames:
             base, _, sub = renames[name].partition("_")
             out.append(f"\\operatorname{{{base}}}" + (f"_{{{sub}}}" if sub else ""))
@@ -80,7 +80,7 @@ def rename(latex: str, renames: dict[str, str]) -> str:
 
 def _uncalled(latex: str, name: str) -> bool:
     """Whether ``latex`` reads ``name`` other than right before ``(``."""
-    tokens = [(m, n) for m, n in _tokens(latex) if m[0].strip()]
+    tokens = [(m, n) for m, n in name_tokens(latex) if m[0].strip()]
     return any(
         n == name
         and not re.match(
@@ -90,9 +90,11 @@ def _uncalled(latex: str, name: str) -> bool:
     )
 
 
-def _name(latex: str) -> str | None:
+def name_of(latex: str) -> str | None:
     """The name ``latex`` is, if it is one name, give or take spaces."""
-    tokens = [(m, name) for m, name in _tokens(latex) if m[0].strip() not in ("", "\\")]
+    tokens = [
+        (m, name) for m, name in name_tokens(latex) if m[0].strip() not in ("", "\\")
+    ]
     return tokens[0][1] if len(tokens) == 1 else None
 
 
@@ -114,7 +116,7 @@ class Renames:
 
     def within(self, params: Iterable[str]) -> dict[str, str]:
         """The renames in a definition that takes ``params``."""
-        names = {_name(p) for p in params}
+        names = {name_of(p) for p in params}
         return {**self.scene, **{n: c for n, c in self.params.items() if n in names}}
 
 
@@ -129,25 +131,40 @@ def _definitions(value) -> Iterator[dict]:
             yield from _definitions(item)
 
 
-def renames(items: list[dict]) -> Renames:
-    """What ``items``, a translated scene's, rename."""
-    definitions = [
+def _scene_definitions(items: list[dict]) -> list[dict]:
+    """The definitions and item functions in ``items``, a translated scene's."""
+    return [
         d
         for item in items
         for key, value in item["properties"].items()
         if key not in NOT_MATH
         for d in _definitions(value)
     ]
-    heads = {
-        id(d): _name(re.split(r"\\left\(|\(", d["lhs"], maxsplit=1)[0])
-        for d in definitions
-        if d["type"] == "assignment"
+
+
+def _head(definition: dict) -> str | None:
+    """The name an assignment defines: ``f`` for ``f(x)=…``."""
+    return name_of(re.split(r"\\left\(|\(", definition["lhs"], maxsplit=1)[0])
+
+
+def defined_names(items: list[dict]) -> set[str]:
+    """The names ``items``, a translated scene's, define."""
+    return {
+        name
+        for d in _scene_definitions(items)
+        if d["type"] == "assignment" and (name := _head(d)) is not None
     }
+
+
+def renames(items: list[dict]) -> Renames:
+    """What ``items``, a translated scene's, rename."""
+    definitions = _scene_definitions(items)
+    heads = {id(d): _head(d) for d in definitions if d["type"] == "assignment"}
     in_use = {
         heads[id(d)] for d in definitions if heads.get(id(d)) in names_in(d["rhs"])
     }
     defined = set(heads.values())
-    taken = {_name(p) for d in definitions for p in definition_params(d)}
+    taken = {name_of(p) for d in definitions for p in definition_params(d)}
     scene = sorted(n for n in defined if n in RESERVED)
     params = sorted(n for n in taken if n in RESERVED and n not in scene)
     if not scene and not params:

@@ -39,6 +39,13 @@ def test_a_defined_built_in_name_is_renamed_and_noted():
     ]
 
 
+def test_an_undefined_mathjs_constant_is_rewritten():
+    translated = translate_legacy_scene(
+        _dehydrated(symbols={"v": {"type": "VARIABLE", "name": "a", "value": "PI"}})
+    )
+    assert _items(translated)["v"]["value"]["rhs"] == "\\pi"
+
+
 def test_customized_default_grid_keeps_its_axes_and_visibility():
     # math3d-react saves a built-in item as a diff against its initial state,
     # so a recolored yz grid is stored without `axes` or `visible`.

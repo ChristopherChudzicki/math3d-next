@@ -59,6 +59,40 @@ def test_rewritten_applies_the_paren_fence_then_the_script_rewrite():
     )
 
 
+def test_rewritten_applies_the_exponent_and_log10_rewrites_after_mathjs3():
+    assert rewritten("w.re+x^32+\\log10\\left(x\\right)") == (
+        (
+            "\\operatorname{re}\\left(w\\right)+x^{32}"
+            "+\\frac{\\ln\\left(x\\right)}{\\ln\\left(10\\right)}"
+        ),
+        ["mathjs3_rewrite", "exponent_rewrite", "log10_rewrite"],
+    )
+
+
+def test_rewritten_rewrites_the_constants_given_but_not_a_parameter():
+    assert rewritten("PI+E", (), rewritten_constants={"PI", "E"}) == (
+        "\\pi+e",
+        ["constant_rewrite"],
+    )
+    assert rewritten("PI+E", ("E",), rewritten_constants={"PI", "E"}) == (
+        "\\pi+E",
+        ["constant_rewrite"],
+    )
+
+
+def test_rewritten_drops_a_prime_after_an_item_functions_parameter_only():
+    assert rewritten("x'+1'", ("x",)) == ("x+1", ["prime_rewrite"])
+    assert rewritten("x'+1'", ("x",), definition=True) == (
+        "x'+1",
+        ["prime_rewrite"],
+    )
+    # After a parameter as the translator stores it.
+    assert rewritten("t_12'", ("t_12",)) == (
+        "t_{12}",
+        ["mathquill_rewrite", "prime_rewrite"],
+    )
+
+
 def test_name_rewritten_applies_the_script_rewrite():
     assert name_rewritten("x_{a}_b") == ("x_{a_{b}}", ["script_rewrite"])
 

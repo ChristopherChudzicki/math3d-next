@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from scenes.legacy_audit.normalize import equivalence, name_rewritten, rewritten
+from scenes.legacy_scene_utils import constants
 from scenes.legacy_scene_utils.reserved_names import Renames
 
 MISSING = "<missing>"
@@ -168,6 +169,7 @@ def compare_scene(
 
     migrated = exported["migrated"]
     renames = Renames(**migrated["renames"])
+    rewritten_constants = constants.rewritten_in(migrated["items"])
     by_id = {item["id"]: item for item in migrated["items"]}
     legacy_shown = shown_ids(rehydrated["sortableTree"], "root")
     next_shown = shown_ids(migrated["item_order"], "main")
@@ -183,7 +185,15 @@ def compare_scene(
             result.item_failures.append(("wrong_type", item["type"], item_id, severity))
             continue
         _compare_item(
-            result, item_id, item, actual, defaults, rehydrated, table, renames
+            result,
+            item_id,
+            item,
+            actual,
+            defaults,
+            rehydrated,
+            table,
+            renames,
+            rewritten_constants,
         )
 
     for item_id, actual in by_id.items():
@@ -205,6 +215,7 @@ def _compare_item(
     rehydrated: dict,
     table: Any,
     renames: Renames,
+    rewritten_constants: frozenset[str],
 ) -> None:
     item_type = item["type"]
     expect: Callable = table.EXPECTATIONS[item_type]
@@ -250,7 +261,9 @@ def _compare_item(
             # An expression must arrive with the translator's rewrites, and a
             # name with those a name gets; other text never gets them.
             if table.is_math(exp.source):
-                target, rewrites = rewritten(exp.value, exp.params, renames)
+                target, rewrites = rewritten(
+                    exp.value, exp.params, renames, rewritten_constants, exp.definition
+                )
             elif "name" in exp.source.split(","):
                 target, rewrites = name_rewritten(exp.value, renames)
             else:

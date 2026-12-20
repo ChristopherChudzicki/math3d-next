@@ -40,6 +40,10 @@ class Expectation:
     # of: the translator keeps their definitions' values even where the text
     # reads them elsewhere, and renames a reserved one within the function.
     params: tuple[str, ...] = ()
+    # Whether that function is a definition rather than an item function,
+    # whose parameters are always numbers: the translator drops a `'` after
+    # an item function's parameter, not after a definition's.
+    definition: bool = False
 
 
 # Legacy properties math3d-react treats as text and never evaluates:
@@ -287,8 +291,11 @@ class _Out:
         severity: Severity,
         source: str,
         params: tuple[str, ...] = (),
+        definition: bool = False,
     ) -> None:
-        self.items.append(Expectation(path, value, severity, source, params))
+        self.items.append(
+            Expectation(path, value, severity, source, params, definition)
+        )
 
     def func_assignment(
         self, path: str, text: Any, source: str, severity: Severity = "render"
@@ -422,7 +429,14 @@ def _variable(item: dict, ctx: Context) -> list[Expectation]:
     out.add("value.lhs", _text(item.get("name")), "render", "name")
     name = _text(item.get("name"))
     params = tuple(params_of(name)) if isinstance(name, str) else ()
-    out.add("value.rhs", _text(item.get("value")), "render", "value", params)
+    out.add(
+        "value.rhs",
+        _text(item.get("value")),
+        "render",
+        "value",
+        params,
+        definition=True,
+    )
     return out.items
 
 
