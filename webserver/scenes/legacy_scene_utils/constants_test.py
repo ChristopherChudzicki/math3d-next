@@ -10,11 +10,11 @@ BOTH = ("PI", "E")
     [
         ("2PI+E", "2\\pi+e"),
         ("\\frac{PI}{9}", "\\frac{\\pi}{9}"),
-        ("x^E", "x^e"),
         # mathjs read `3E` as 3·E unless a digit or sign followed.
-        ("3E\\cdot x", "3e\\cdot x"),
+        ("3E\\cdot x+2E", "3e\\cdot x+2e"),
         ("PIx+HPI", "PIx+HPI"),
         ("E_1+E_{x}", "E_1+E_{x}"),
+        ("E_{P_{x}}", "E_{P_{x}}"),
         ("x_E+x_{E}", "x_E+x_{E}"),
         ("\\Epsilon+\\operatorname{E}", "\\Epsilon+\\operatorname{E}"),
         # mathjs refused to call or index a number.

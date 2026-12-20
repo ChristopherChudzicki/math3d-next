@@ -47,7 +47,7 @@ _TOKEN = re.compile(
 )
 
 
-def _tokens(latex: str) -> Iterator[tuple[re.Match[str], str | None]]:
+def name_tokens(latex: str) -> Iterator[tuple[re.Match[str], str | None]]:
     """Each token of ``latex`` and the name it is, as the parser reads it."""
     for match in _TOKEN.finditer(latex):
         base = match["upright"] or match["command"] or match["word"]
@@ -61,7 +61,7 @@ def _tokens(latex: str) -> Iterator[tuple[re.Match[str], str | None]]:
 def names_in(latex: str) -> set[str]:
     """The names in ``latex``, one per spelling: ``\\sec``,
     ``\\operatorname{sec}`` and ``sec`` are all ``sec``."""
-    return {name for _, name in _tokens(latex) if name}
+    return {name for _, name in name_tokens(latex) if name}
 
 
 def rename(latex: str, renames: dict[str, str]) -> str:
@@ -69,7 +69,7 @@ def rename(latex: str, renames: dict[str, str]) -> str:
     if not renames:
         return latex
     out = []
-    for match, name in _tokens(latex):
+    for match, name in name_tokens(latex):
         if name in renames:
             base, _, sub = renames[name].partition("_")
             out.append(f"\\operatorname{{{base}}}" + (f"_{{{sub}}}" if sub else ""))
@@ -80,7 +80,7 @@ def rename(latex: str, renames: dict[str, str]) -> str:
 
 def _uncalled(latex: str, name: str) -> bool:
     """Whether ``latex`` reads ``name`` other than right before ``(``."""
-    tokens = [(m, n) for m, n in _tokens(latex) if m[0].strip()]
+    tokens = [(m, n) for m, n in name_tokens(latex) if m[0].strip()]
     return any(
         n == name
         and not re.match(
@@ -92,7 +92,9 @@ def _uncalled(latex: str, name: str) -> bool:
 
 def _name(latex: str) -> str | None:
     """The name ``latex`` is, if it is one name, give or take spaces."""
-    tokens = [(m, name) for m, name in _tokens(latex) if m[0].strip() not in ("", "\\")]
+    tokens = [
+        (m, name) for m, name in name_tokens(latex) if m[0].strip() not in ("", "\\")
+    ]
     return tokens[0][1] if len(tokens) == 1 else None
 
 

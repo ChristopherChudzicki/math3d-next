@@ -18,19 +18,18 @@ import re
 from collections.abc import Collection, Iterable
 
 from scenes.legacy_scene_utils.definitions import map_math
-from scenes.legacy_scene_utils.reserved_names import defined_names, names_in
+from scenes.legacy_scene_utils.reserved_names import (
+    defined_names,
+    name_tokens,
+    names_in,
+)
 
 CONSTANTS = {"PI": "\\pi", "E": "e"}
 # The names that keep each constant as written, where defined: its own, and
 # that of what it is rewritten to.
 _KEPT_BY = {name: {name} | names_in(latex) for name, latex in CONSTANTS.items()}
 
-_TOKEN = re.compile(
-    r"\\[A-Za-z]+|[A-Za-z][A-Za-z0-9]*|\d+(?:\.\d*)?|\.\d+|\\.|.", re.DOTALL
-)
 _NUMBER = re.compile(r"\d|\.\d")
-# What opens a brace whose contents are left as written.
-_VERBATIM = frozenset({"_", "\\operatorname", "\\text", "\\mathrm"})
 _CALL_OR_INDEX = re.compile(r"\s*(?:\\left\s*)?[(\[]")
 
 
@@ -38,26 +37,20 @@ def rewrite(latex: str, names: Collection[str]) -> str:
     """``latex`` with each of ``names``, keys of ``CONSTANTS``, rewritten."""
     if not any(name in latex for name in names):
         return latex
-    tokens = list(_TOKEN.finditer(latex))
+    tokens = list(name_tokens(latex))
     out: list[str] = []
-    # For each open brace, whether its contents are left as written.
-    verbatim: list[bool] = []
-    for i, match in enumerate(tokens):
-        token = match[0]
-        before = tokens[i - 1][0] if i > 0 else ""
-        after = tokens[i + 1][0] if i + 1 < len(tokens) else ""
-        if token == "{":
-            verbatim.append(before in _VERBATIM or (bool(verbatim) and verbatim[-1]))
-        elif token == "}" and verbatim:
-            verbatim.pop()
+    for i, (match, name) in enumerate(tokens):
+        before = tokens[i - 1][0][0] if i > 0 else ""
+        after = tokens[i + 1][0][0] if i + 1 < len(tokens) else ""
         rewritable = (
-            token in names
-            and not (verbatim and verbatim[-1])
-            and "_" not in (before, after)
+            name in names
+            and match["word"] is not None
+            # A subscript name_tokens doesn't take whole: `E_{P_{x}}`.
+            and not after.startswith("_")
             and not _CALL_OR_INDEX.match(latex, match.end())
-            and not (token == "E" and _NUMBER.match(before) and after in ("+", "-"))
+            and not (name == "E" and _NUMBER.match(before) and after in ("+", "-"))
         )
-        out.append(CONSTANTS[token] if rewritable else token)
+        out.append(CONSTANTS[match[0]] if rewritable else match[0])
     return "".join(out)
 
 
