@@ -25,8 +25,8 @@ class ApiTokenAuth(TokenAuth):
     openapi_scheme = "bearer"
 
     def __call__(self, request: HttpRequest):
-        # split(), as oauthlib reads the header. Only the scheme is kept: a
-        # crash report carries this frame's locals, and the rest is the token.
+        # split(), as oauthlib reads the header. The token stays out of this
+        # frame's locals, which a crash report from below here would carry.
         scheme = request.headers.get("Authorization", "").lower().split()[:1]
         if scheme != ["bearer"]:
             return None

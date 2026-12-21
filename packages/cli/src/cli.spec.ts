@@ -105,6 +105,16 @@ test("login revokes the sign-in it replaces", async () => {
   expect(loadTokens(readConfig())?.refreshToken).toBe("refresh");
 });
 
+test("login stands when the sign-in it replaces cannot be revoked", async () => {
+  saveTokens(readConfig(), makeTokens());
+  stubFetch(jsonResponse(device), granted(), jsonResponse({}, 503));
+
+  await run("login");
+
+  expect(loadTokens(readConfig())?.refreshToken).toBe("refresh");
+  expect(process.exitCode).toBeUndefined();
+});
+
 test("logout revokes the refresh token and forgets the login", async () => {
   const tokens = makeTokens();
   saveTokens(readConfig(), tokens);

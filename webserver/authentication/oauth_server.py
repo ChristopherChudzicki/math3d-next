@@ -24,9 +24,9 @@ SCENES_WRITE_SCOPE = "scenes:write"
 
 def may_use_cli(user) -> bool:
     """
-    Staff only, for now (ADR-0013): a link to the approval page asks whoever
-    opens it to approve someone else's code, and nothing checks the math a
-    token posts.
+    Staff only, for now (ADR-0013): a shared approval link can still talk
+    someone into approving another person's code, and nothing checks the math
+    a token posts.
     """
     return user.is_staff
 

@@ -74,20 +74,23 @@ const login = defineCommand({
   },
   run: reporting(async () => {
     const config = readConfig();
-    const previous = loadTokens(config);
     const device = await startDeviceFlow(config.apiUrl);
     say(`Open ${device.verification_uri_complete}`);
-    say(`and confirm that it shows the code ${device.user_code}.`);
+    say(`and approve it if it shows the code ${device.user_code}.`);
     say("Waiting for approval…");
-    try {
-      const tokens = await pollForTokens(config.apiUrl, device, systemClock);
-      saveTokens(config, tokens);
-    } catch (error) {
+    const tokens = await pollForTokens(
+      config.apiUrl,
+      device,
+      systemClock,
+    ).catch((error) => {
       if (error instanceof OAuthError && error.code in NOT_APPROVED) {
         throw new ReportedError(NOT_APPROVED[error.code]);
       }
       throw error;
-    }
+    });
+    // Read after the wait, during which another run may have refreshed it.
+    const previous = loadTokens(config);
+    saveTokens(config, tokens);
     if (previous) {
       // This sign-in replaces the last one here, which would otherwise stay
       // valid. Best effort: the new one stands either way.

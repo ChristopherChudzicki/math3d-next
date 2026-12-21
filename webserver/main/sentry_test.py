@@ -74,12 +74,11 @@ def test_a_crash_in_the_oauth_server_reaches_sentry_without_frame_locals(
 
 @pytest.mark.django_db
 def test_a_crash_while_checking_a_bearer_token_keeps_the_token_out(sentry_events):
-    """On a scene route, whose frames keep their locals."""
+    """On a scene route, as when the database is down for the token's lookup."""
     token = issue_access_token(CustomUserFactory.create())
     with (
         mock.patch(
-            "allauth.idp.oidc.contrib.ninja.security.is_scope_granted",
-            side_effect=RuntimeError,
+            "allauth.idp.oidc.models.TokenQuerySet.first", side_effect=RuntimeError
         ),
         pytest.raises(RuntimeError),
     ):
@@ -91,7 +90,7 @@ def test_a_crash_while_checking_a_bearer_token_keeps_the_token_out(sentry_events
         )
 
     (event,) = sentry_events
-    assert any(frame["filename"] == "main/ninja_auth.py" for frame in _frames(event))
+    assert any(frame["function"] == "lookup" for frame in _frames(event))
     assert token not in json.dumps(event)
 
 

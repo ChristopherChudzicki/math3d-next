@@ -52,6 +52,6 @@ test("a server that cannot be reached is named", async () => {
   stubFetch(new TypeError("fetch failed"));
 
   await expect(createScene(api, body)).rejects.toThrow(
-    "Could not reach https://api.example.test: fetch failed",
+    "Could not reach https://api.example.test/v1/scenes/: fetch failed",
   );
 });
