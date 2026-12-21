@@ -177,6 +177,19 @@ def test_dev_without_database_url_configures_no_engine(monkeypatch):
     assert loaded.DATABASES["default"] == {}
 
 
+def test_default_cache_is_shared_between_worker_processes(monkeypatch):
+    """
+    The device flow's codes wait in the default cache (ADR-0013). Django's
+    per-process default would pass every other test and still lose approvals
+    under two gunicorn workers.
+    """
+    loaded = load_settings(monkeypatch, **DEPLOY_ENV)
+    assert loaded.CACHES["default"]["BACKEND"] not in {
+        "django.core.cache.backends.locmem.LocMemCache",
+        "django.core.cache.backends.dummy.DummyCache",
+    }
+
+
 def test_csrf_cookie_domain_must_cover_spa_host(monkeypatch):
     """
     Cookie auth only works because the SPA and API share a registrable

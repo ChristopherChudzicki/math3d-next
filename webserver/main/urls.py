@@ -32,6 +32,7 @@ urlpatterns = [
     # Google's login and callback views only: allauth.urls and google.urls also
     # mount the CSRF-exempt google/login/token/ (ADR-0004).
     path("_allauth/", include(default_urlpatterns(GoogleProvider))),
+    path("", include(("authentication.oauth_server", "idp"))),
 ]
 
 if "allauth.socialaccount.providers.dummy" in settings.INSTALLED_APPS:

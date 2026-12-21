@@ -12,7 +12,7 @@ from ninja import Query, Router, Status
 from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
-from main.ninja_auth import session_auth
+from main.ninja_auth import scenes_token_auth, session_auth
 from scenes.legacy_scene_utils.migrate_scene import (
     TranslationTimeout,
     UntranslatableScene,
@@ -65,6 +65,9 @@ def example_scenes(request):
 
 @scenes_router.post("/", response={201: SceneSchema}, auth=None, by_alias=True)
 def create_scene(request, payload: SceneCreateSchema):
+    # Sets request.user from a bearer token and raises on a bad one. Called
+    # here because listing it in `auth` would refuse an anonymous request.
+    scenes_token_auth(request)
     author = request.user if request.user.is_authenticated else None
     scene = Scene(
         items=[item.model_dump(mode="json") for item in payload.items],
@@ -143,7 +146,13 @@ def get_scene(request, key: str):
     return scene
 
 
-@scenes_router.patch("/{key}/", response=SceneSchema, auth=session_auth, by_alias=True)
+@scenes_router.patch(
+    "/{key}/",
+    response=SceneSchema,
+    # Token first: session_auth raises 403 without a CSRF token, ending the list.
+    auth=[scenes_token_auth, session_auth],
+    by_alias=True,
+)
 def update_scene(request, key: str, payload: ScenePatchSchema):
     scene = get_object_or_404(Scene, key=key)
     _require_owner(scene, request, "modify")

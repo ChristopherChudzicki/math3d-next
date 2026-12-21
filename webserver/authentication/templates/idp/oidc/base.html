@@ -1,0 +1,21 @@
+{% comment %}
+Replaces allauth's layout for its OAuth server pages (the device approval
+flow), which has a menu of account pages this app doesn't mount. Found first
+because `authentication` precedes allauth in INSTALLED_APPS.
+{% endcomment %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block head_title %}{% endblock %} | Math3d</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 26rem; margin: 3rem auto; padding: 0 1rem; }
+      input[type="text"] { display: block; width: 100%; box-sizing: border-box; padding: 0.4rem; }
+      button { margin: 1rem 0.5rem 0 0; padding: 0.4rem 1rem; }
+    </style>
+  </head>
+  <body>
+    {% block content %}{% endblock %}
+  </body>
+</html>

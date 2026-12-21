@@ -51,6 +51,8 @@ export interface components {
       /** @description The session token (`app` clients only). */
       session_token?: string;
     };
+    /** @description The email address. */
+    Email: string;
     Flow: {
       /** @enum {string} */
       id:
@@ -62,15 +64,20 @@ export interface components {
         | "provider_signup"
         | "provider_token"
         | "reauthenticate"
+        | "reauthenticate_by_code"
         | "signup"
         | "verify_email"
         | "verify_phone";
       /** @enum {boolean} */
       is_pending?: true;
       provider?: components["schemas"]["Provider"];
+      /** @description Verified destinations that can receive a reauthentication code. */
+      recipients?: components["schemas"]["ReauthenticationCodeRecipient"][];
       /** @description Matches `settings.MFA_SUPPORTED_TYPES`. */
       types?: components["schemas"]["AuthenticatorType"][];
     };
+    /** @description The phone number. */
+    Phone: string;
     Provider: {
       /** @description The client ID (in case of OAuth2 or OpenID Connect based providers) */
       client_id?: string;
@@ -83,6 +90,13 @@ export interface components {
       /** @description The OIDC discovery or well-known URL (in case of OAuth2 or OpenID Connect based providers) */
       openid_configuration_url?: string;
     };
+    ReauthenticationCodeRecipient:
+      | {
+          email: components["schemas"]["Email"];
+        }
+      | {
+          phone: components["schemas"]["Phone"];
+        };
   };
   responses: {
     /** @description There is no authenticated session. */

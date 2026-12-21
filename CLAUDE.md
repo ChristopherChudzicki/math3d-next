@@ -93,6 +93,7 @@ The production build writes the Content-Security-Policy header into `dist/_heade
 - **`packages/api`** — Auto-generated OpenAPI types (openapi-typescript) + openapi-fetch client + React Query hooks for scenes/auth
 - **`packages/mock-api`** — MSW-based mock API with faker-generated data and `SceneBuilder` for tests
 - **`packages/app-tests-e2e`** — Playwright E2E tests
+- **`packages/cli`** — Command-line client that posts scenes to an account, for agents and scripts ([ADR-0013](docs/adr/0013-oauth-tokens-for-a-cli.md)). Node runs `src/cli.ts` directly, so its imports name their `.ts` files; its README has the usage
 
 **Shared config:**
 
@@ -127,7 +128,7 @@ The production build writes the Content-Security-Policy header into `dist/_heade
 
 - **Framework**: Django 6 + django-ninja (v1 API), Python 3.15
 - **DB**: PostgreSQL 18 (Docker, port 5431 host / 5432 container)
-- **Auth**: django-allauth headless (browser flows) + Django session auth
+- **Auth**: django-allauth headless (browser flows) + Django session auth. The API is also an OAuth server (device flow only, staff accounts only) for `packages/cli` ([ADR-0013](docs/adr/0013-oauth-tokens-for-a-cli.md)): `scenes_token_auth` (`main/ninja_auth.py`) accepts its bearer tokens on scene create and update. Device codes live in Django's default cache, the `django_cache` table
 - **API specs**: `webserver/openapi.v1.yaml` and `webserver/openapi.allauth.yaml`, dumped via management commands (see API Client Generation above)
 - **Deps**: Managed with `uv` (`webserver/pyproject.toml` + `webserver/uv.lock`)
 - **Key apps**: `scenes/` (scene management, math item validation), `authentication/`

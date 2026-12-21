@@ -1,0 +1,53 @@
+import createClient from "openapi-fetch";
+import type { components, paths } from "@math3d/api/v1";
+import { ReportedError } from "./errors.ts";
+import { request } from "./request.ts";
+
+type Schemas = components["schemas"];
+type Scene = Schemas["SceneSchema"];
+export type SceneCreate = Schemas["SceneCreateSchema"];
+export type ScenePatch = Schemas["ScenePatchSchema"];
+
+export type Api = {
+  apiUrl: string;
+  accessToken: string;
+};
+
+const client = ({ apiUrl, accessToken }: Api) =>
+  createClient<paths>({
+    baseUrl: apiUrl,
+    fetch: request,
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+function refusal(response: Response, error: unknown): ReportedError {
+  if (response.status === 401) {
+    return new ReportedError(
+      "Your sign-in is no longer valid. Run `math3d login` again.",
+    );
+  }
+  return new ReportedError(
+    `The server refused (${response.status}): ${JSON.stringify(error)}`,
+  );
+}
+
+export async function createScene(api: Api, body: SceneCreate): Promise<Scene> {
+  const { data, error, response } = await client(api).POST("/v1/scenes/", {
+    body,
+  });
+  if (!data) throw refusal(response, error);
+  return data;
+}
+
+export async function updateScene(
+  api: Api,
+  key: string,
+  body: ScenePatch,
+): Promise<Scene> {
+  const { data, error, response } = await client(api).PATCH(
+    "/v1/scenes/{key}/",
+    { params: { path: { key } }, body },
+  );
+  if (!data) throw refusal(response, error);
+  return data;
+}

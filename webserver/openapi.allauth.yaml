@@ -68,6 +68,11 @@ components:
             '
           type: string
       type: object
+    Email:
+      description: 'The email address.
+
+        '
+      type: string
     Flow:
       properties:
         id:
@@ -80,6 +85,7 @@ components:
           - provider_signup
           - provider_token
           - reauthenticate
+          - reauthenticate_by_code
           - signup
           - verify_email
           - verify_phone
@@ -90,6 +96,13 @@ components:
           type: boolean
         provider:
           $ref: '#/components/schemas/Provider'
+        recipients:
+          description: 'Verified destinations that can receive a reauthentication code.
+
+            '
+          items:
+            $ref: '#/components/schemas/ReauthenticationCodeRecipient'
+          type: array
         types:
           description: Matches `settings.MFA_SUPPORTED_TYPES`.
           items:
@@ -98,6 +111,11 @@ components:
       required:
       - id
       type: object
+    Phone:
+      description: 'The phone number.
+
+        '
+      type: string
     Provider:
       properties:
         client_id:
@@ -135,6 +153,24 @@ components:
       - name
       - flows
       type: object
+    ReauthenticationCodeRecipient:
+      oneOf:
+      - additionalProperties: false
+        properties:
+          email:
+            $ref: '#/components/schemas/Email'
+        required:
+        - email
+        title: Email recipient
+        type: object
+      - additionalProperties: false
+        properties:
+          phone:
+            $ref: '#/components/schemas/Phone'
+        required:
+        - phone
+        title: Phone recipient
+        type: object
 info:
   description: Trimmed django-allauth headless browser API. Vendored via `manage.py dump_openapi_allauth`.
   title: 'django-allauth: Headless API'
@@ -150,6 +186,9 @@ paths:
       responses:
         '401':
           $ref: '#/components/responses/Unauthenticated'
+      security:
+      - SessionToken: []
+      - {}
       summary: Logout
       tags:
       - allauth
