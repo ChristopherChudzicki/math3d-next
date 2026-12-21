@@ -4,7 +4,11 @@ import pytest
 from django.test import Client
 
 from authentication.factories import CustomUserFactory
-from authentication.oauth_server import CLI_CLIENT_ID, SCENES_WRITE_SCOPE
+from authentication.oauth_server import (
+    CLI_CLIENT_ID,
+    SCENES_READ_SCOPE,
+    SCENES_WRITE_SCOPE,
+)
 from scenes.tests.data import default_scene
 
 DEVICE_CODE_URL = "/identity/o/api/device/code"
@@ -12,8 +16,11 @@ TOKEN_URL = "/identity/o/api/token"
 REVOKE_URL = "/identity/o/api/revoke"
 APPROVAL_URL = "/identity/o/device"
 SCENES_URL = "/v1/scenes/"
+MY_SCENES_URL = "/v1/me/scenes/"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 THIRTY_DAYS = 30 * 24 * 60 * 60
+# What the CLI asks for.
+CLI_SCOPES = {SCENES_WRITE_SCOPE, SCENES_READ_SCOPE}
 
 
 @pytest.fixture(autouse=True)
@@ -49,7 +56,7 @@ def _start_device_flow() -> dict:
     response = _post_form(
         _cli(),
         DEVICE_CODE_URL,
-        {"client_id": CLI_CLIENT_ID, "scope": SCENES_WRITE_SCOPE},
+        {"client_id": CLI_CLIENT_ID, "scope": " ".join(CLI_SCOPES)},
     )
     assert response.status_code == 200
     return response.json()
@@ -99,7 +106,7 @@ def test_device_flow_issues_tokens_that_act_as_the_approver():
     assert _answer(browser, device["user_code"], "confirm").status_code == 200
 
     tokens = _poll(device["device_code"]).json()
-    assert tokens["scope"] == SCENES_WRITE_SCOPE
+    assert set(tokens["scope"].split()) == CLI_SCOPES
     assert _create_scene(tokens["access_token"]).json()["author"] == me.id
     # allauth reads a missing or zero lifetime as "never expires", and then
     # leaves this field out.
@@ -115,6 +122,12 @@ def test_device_flow_issues_tokens_that_act_as_the_approver():
         },
     ).json()
     assert _create_scene(refreshed["access_token"]).json()["author"] == me.id
+    # A refreshed token keeps both scopes; `scene list` needs the read one.
+    listed = _cli().get(
+        MY_SCENES_URL,
+        headers={"Authorization": f"Bearer {refreshed['access_token']}"},
+    )
+    assert listed.status_code == 200
     # The CLI stores the new refresh token, taking the old one to be retired.
     assert refreshed["refresh_token"] != tokens["refresh_token"]
 

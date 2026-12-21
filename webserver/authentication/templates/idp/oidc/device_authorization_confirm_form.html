@@ -1,7 +1,8 @@
 {% extends "idp/oidc/base.html" %}
 {% comment %}
 Replaces allauth's page, which names neither the account nor what approving
-grants. The grant is fixed text because the CLI has one scope.
+grants. The grant is fixed text because the CLI always asks for both of its
+scopes.
 {% endcomment %}
 {% block head_title %}Approve the math3d CLI{% endblock %}
 {% block content %}
@@ -9,8 +10,8 @@ grants. The grant is fixed text because the CLI has one scope.
   <p>You are signed in as <strong>{{ request.user.email }}</strong>.</p>
   <p>
     Approving lets the command-line program that shows the code
-    <strong>{{ user_code }}</strong> create scenes in this account and change
-    its scenes, for as long as it stays signed in.
+    <strong>{{ user_code }}</strong> create scenes in this account, and list
+    and change its scenes, for as long as it stays signed in.
   </p>
   <p>
     <strong>Only approve a code that you just got from running

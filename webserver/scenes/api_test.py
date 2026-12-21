@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError
 from django.test import Client
 
 from authentication.factories import CustomUserFactory, issue_access_token
+from authentication.oauth_server import SCENES_READ_SCOPE
 from scenes.factories import ExampleSceneFactory, SceneFactory
 from scenes.legacy_scene_utils.migrate_scene import (
     UntranslatableScene,
@@ -770,6 +771,10 @@ def _token_without_the_scenes_scope() -> str:
     return issue_access_token(_cli_user(), scopes="openid")
 
 
+def _token_with_only_the_read_scope() -> str:
+    return issue_access_token(_cli_user(), scopes=SCENES_READ_SCOPE)
+
+
 def _token_of_a_user_who_is_not_staff() -> str:
     return issue_access_token(CustomUserFactory.create())
 
@@ -785,6 +790,7 @@ def _token_with_no_user() -> str:
         _unknown_token,
         _expired_token,
         _token_without_the_scenes_scope,
+        _token_with_only_the_read_scope,
         _token_of_a_user_who_is_not_staff,
         _token_with_no_user,
     ],
@@ -812,6 +818,24 @@ def test_a_token_with_a_malformed_query_string_gets_400():
         headers=_bearer(_unknown_token()),
     )
     assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_me_with_a_read_token_lists_my_scenes():
+    me = _cli_user()
+    mine = SceneFactory.create(author=me)
+    SceneFactory.create()
+    response = Client().get(
+        ME_URL, headers=_bearer(issue_access_token(me, scopes=SCENES_READ_SCOPE))
+    )
+    assert [item["key"] for item in response.json()["items"]] == [mine.key]
+
+
+@pytest.mark.django_db
+def test_me_with_a_write_only_token_gets_401():
+    # Writing scenes does not grant reading the list of them.
+    response = Client().get(ME_URL, headers=_bearer(issue_access_token(_cli_user())))
+    assert response.status_code == 401
 
 
 @pytest.mark.django_db

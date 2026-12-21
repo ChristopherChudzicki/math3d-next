@@ -65,6 +65,23 @@ test("scene get prints the scene, asking for it with no token", async () => {
   expect(JSON.parse(written(process.stdout))).toEqual(scene);
 });
 
+test("scene list prints the page of scenes it asked for", async () => {
+  const tokens = makeTokens();
+  saveTokens(readConfig(), tokens);
+  const page = { items: [{ key: "abc123", title: "A scene" }], count: 7 };
+  const fetch = stubFetch(jsonResponse(page));
+
+  await run("scene", "list", "--offset", "2");
+
+  const [request] = fetch.requests;
+  // Only the options given are sent.
+  expect(request.url).toBe("https://api.example.test/v1/me/scenes/?offset=2");
+  expect(request.headers.get("Authorization")).toBe(
+    `Bearer ${tokens.accessToken}`,
+  );
+  expect(JSON.parse(written(process.stdout))).toEqual(page);
+});
+
 test("an expected failure is one line on stderr and exit code 1", async () => {
   await run("scene", "update", "abc123", "/no/such/file.json");
 
@@ -128,20 +145,39 @@ test("auth login stands when the sign-in it replaces cannot be revoked", async (
   expect(process.exitCode).toBeUndefined();
 });
 
-test("auth status names the server it is signed in to", async () => {
-  saveTokens(readConfig(), makeTokens());
+const account = () => jsonResponse({ id: 1, email: "me@example.test" });
+
+test("auth status asks the server whose token it holds, and names the account", async () => {
+  const tokens = makeTokens();
+  saveTokens(readConfig(), tokens);
+  const fetch = stubFetch(account());
 
   await run("auth", "status");
 
+  const [request] = fetch.requests;
+  expect(request.url).toBe("https://api.example.test/v1/me/");
+  expect(request.headers.get("Authorization")).toBe(
+    `Bearer ${tokens.accessToken}`,
+  );
   expect(written(process.stderr)).toBe(
-    "Signed in to https://api.example.test.\n",
+    "Signed in to https://api.example.test as me@example.test.\n",
   );
   expect(process.exitCode).toBeUndefined();
 });
 
+test("auth status exits with 1 when the server refuses the token", async () => {
+  saveTokens(readConfig(), makeTokens());
+  stubFetch(jsonResponse({ detail: "Invalid or expired token." }, 401));
+
+  await run("auth", "status");
+
+  expect(written(process.stderr)).toMatch(/math3d auth login/);
+  expect(process.exitCode).toBe(1);
+});
+
 test("auth status refreshes a sign-in whose access token has lapsed", async () => {
   saveTokens(readConfig(), makeTokens({ expiresAt: 0 }));
-  stubFetch(granted());
+  stubFetch(granted(), account());
 
   await run("auth", "status");
 

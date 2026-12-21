@@ -1735,6 +1735,7 @@ paths:
                 $ref: '#/components/schemas/PagedMiniSceneSchema'
           description: OK
       security:
+      - ApiTokenAuth: []
       - SessionAuth: []
       summary: My Scenes
       tags:

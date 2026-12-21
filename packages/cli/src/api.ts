@@ -4,7 +4,9 @@ import { ReportedError } from "./errors.ts";
 import { request } from "./request.ts";
 
 type Schemas = components["schemas"];
+type Account = Schemas["UserSchema"];
 type Scene = Schemas["SceneSchema"];
+type SceneList = Schemas["PagedMiniSceneSchema"];
 export type SceneCreate = Schemas["SceneCreateSchema"];
 export type ScenePatch = Schemas["ScenePatchSchema"];
 
@@ -54,6 +56,25 @@ export async function updateScene(
     "/v1/scenes/{key}/",
     { params: { path: { key } }, body },
   );
+  if (!data) throw refusal(response, error);
+  return data;
+}
+
+/** The account a token signs in to. A token of any scope may ask. */
+export async function getAccount(api: Api): Promise<Account> {
+  const { data, error, response } = await client(api).GET("/v1/me/");
+  if (!data) throw refusal(response, error);
+  return data;
+}
+
+/** A page of the signed-in account's scenes, most recently changed first. */
+export async function listScenes(
+  api: Api,
+  query: { limit?: number; offset?: number },
+): Promise<SceneList> {
+  const { data, error, response } = await client(api).GET("/v1/me/scenes/", {
+    params: { query },
+  });
   if (!data) throw refusal(response, error);
   return data;
 }

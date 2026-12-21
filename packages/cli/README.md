@@ -8,18 +8,19 @@ node packages/cli/src/cli.ts <command>
 
 Node runs the TypeScript source directly, from any directory. The rest of this page calls it `math3d`, as its own messages do: `alias math3d='node <repo>/packages/cli/src/cli.ts'`.
 
-| Command                     | What it does                                                                                    |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| `auth login`                | Prints a link. Open it in a browser where you are signed in to math3d, and approve the code.    |
-| `auth logout`               | Revokes this computer's tokens and forgets them.                                                |
-| `auth status`               | Says whether this computer holds a sign-in, refreshing it if it has lapsed. Exit code 1 if not. |
-| `scene create <file>`       | Creates a scene in your account from `{ "title"?, "items", "itemOrder" }`.                      |
-| `scene update <key> <file>` | Changes one of your scenes: any of `{ "title", "items", "itemOrder", "archived" }`.             |
-| `scene get <key>`           | Prints a scene, anyone's, as JSON. Needs no sign-in.                                            |
+| Command                     | What it does                                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth login`                | Prints a link. Open it in a browser where you are signed in to math3d, and approve the code.                                           |
+| `auth logout`               | Revokes this computer's tokens and forgets them.                                                                                       |
+| `auth status`               | Asks the server whether this computer is signed in, and names the account. Exit code 1 if not.                                         |
+| `scene create <file>`       | Creates a scene in your account from `{ "title"?, "items", "itemOrder" }`.                                                             |
+| `scene update <key> <file>` | Changes one of your scenes: any of `{ "title", "items", "itemOrder", "archived" }`.                                                    |
+| `scene get <key>`           | Prints a scene, anyone's, as JSON. Needs no sign-in.                                                                                   |
+| `scene list`                | Prints your scenes as `{ "items", "count" }`, most recently changed first. `--limit` (20 if omitted) and `--offset` page through them. |
 
 - `<file>` is JSON, or `-` for standard input. The shapes are `SceneCreateSchema` and `ScenePatchSchema` in `webserver/openapi.v1.yaml`.
 - `<key>` is the last part of a scene's link.
-- `scene create` and `scene update` print `{ "key", "url" }` to standard output, and `scene get` prints the scene. Their messages go to standard error.
+- `scene create` and `scene update` print `{ "key", "url" }` to standard output, and `scene get` and `scene list` print what they fetched. Their messages go to standard error.
 - **Posted math is not checked or rewritten.** Some LaTeX that renders correctly edits badly in the app's math fields; `webserver/scenes/seed_scenes/` has example scenes.
 
 ## Signing in

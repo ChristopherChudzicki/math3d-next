@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createScene, updateScene, type Api } from "./scenes.ts";
+import { createScene, updateScene, type Api } from "./api.ts";
 import { jsonResponse, stubFetch } from "./test_util/index.ts";
 
 const body = { items: [], itemOrder: {} };

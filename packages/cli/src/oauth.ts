@@ -9,7 +9,8 @@ import { request } from "./request.ts";
 
 /** Registered by webserver/authentication/migrations/0010_cli_oauth_client.py. */
 const CLIENT_ID = "math3d-cli";
-const SCOPE = "scenes:write";
+/** Create and update scenes, and list them. */
+const SCOPE = "scenes:write scenes:read";
 const DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";
 
 export type Clock = {

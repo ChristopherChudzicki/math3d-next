@@ -1,8 +1,9 @@
 import pytest
 from django.test import Client
 
-from authentication.factories import CustomUserFactory
+from authentication.factories import CustomUserFactory, issue_access_token
 from authentication.models import CustomUser
+from authentication.oauth_server import SCENES_READ_SCOPE, SCENES_WRITE_SCOPE
 
 ME_URL = "/v1/me/"
 
@@ -40,6 +41,33 @@ def test_me_get_seeds_csrf_cookie():
     client.force_login(user)
     response = client.get(ME_URL)
     assert "csrftoken" in response.cookies
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("scope", [SCENES_WRITE_SCOPE, SCENES_READ_SCOPE])
+def test_me_get_with_a_token_returns_its_user_whatever_its_scope(scope):
+    user = CustomUserFactory.create(is_staff=True)
+    token = issue_access_token(user, scopes=scope)
+    response = Client().get(ME_URL, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    assert response.json() == {"id": user.id, "email": user.email}
+
+
+@pytest.mark.django_db
+def test_me_get_with_a_bad_token_gets_401_even_when_signed_in():
+    client = Client()
+    client.force_login(CustomUserFactory.create())
+    response = client.get(ME_URL, headers={"Authorization": "Bearer unknown"})
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_delete_with_a_token_is_refused():
+    user = CustomUserFactory.create(is_staff=True)
+    token = issue_access_token(user)
+    response = Client().delete(ME_URL, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 403
+    assert CustomUser.objects.filter(id=user.id).exists()
 
 
 @pytest.mark.django_db

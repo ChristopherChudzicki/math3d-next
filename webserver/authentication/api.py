@@ -3,7 +3,7 @@ from django.http import HttpRequest
 from django.middleware.csrf import get_token
 from ninja import Router, Schema, Status
 
-from main.ninja_auth import session_auth
+from main.ninja_auth import any_token_auth, session_auth
 
 router = Router()
 
@@ -20,6 +20,8 @@ def get_me(request: HttpRequest):
     # With auth=session_auth the handler body never runs for anonymous requests,
     # so we seed here and gate manually (403, which the SPA already handles).
     get_token(request)
+    # Sets request.user from a bearer token and raises on a bad one.
+    any_token_auth(request)
     if not request.user.is_authenticated:
         return Status(403, None)
     return Status(200, request.user)

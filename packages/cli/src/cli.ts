@@ -17,11 +17,13 @@ import {
 } from "./oauth.ts";
 import {
   createScene,
+  getAccount,
   getScene,
+  listScenes,
   updateScene,
   type SceneCreate,
   type ScenePatch,
-} from "./scenes.ts";
+} from "./api.ts";
 import { getAccessToken } from "./session.ts";
 
 /** Results go to stdout as JSON, for a caller to parse; the rest to stderr. */
@@ -133,14 +135,13 @@ const status = defineCommand({
   meta: {
     name: "status",
     description:
-      "Say whether this computer holds a sign-in, refreshing it if it has lapsed",
+      "Ask the server whether this computer is signed in, and to which account",
   },
   run: reporting(async () => {
     const config = readConfig();
-    // Asks the server only to refresh a lapsed access token: one with time
-    // left is taken as good.
-    await getAccessToken(config, systemClock);
-    say(`Signed in to ${config.apiUrl}.`);
+    const accessToken = await getAccessToken(config, systemClock);
+    const account = await getAccount({ ...config, accessToken });
+    say(`Signed in to ${config.apiUrl} as ${account.email}.`);
   }),
 });
 
@@ -192,15 +193,51 @@ const get = defineCommand({
   }),
 });
 
+const optionalNumber = (value?: string) =>
+  value === undefined ? undefined : Number(value);
+
+const list = defineCommand({
+  meta: {
+    name: "list",
+    description:
+      "Print your scenes as JSON { items, count }, most recently changed first",
+  },
+  args: {
+    limit: {
+      type: "string",
+      description: "How many to print; 20 if omitted",
+      valueHint: "number",
+    },
+    offset: {
+      type: "string",
+      description: "How many to skip first",
+      valueHint: "number",
+    },
+  },
+  run: reporting(async ({ args }) => {
+    const config = readConfig();
+    const accessToken = await getAccessToken(config, systemClock);
+    result(
+      await listScenes(
+        { ...config, accessToken },
+        {
+          limit: optionalNumber(args.limit),
+          offset: optionalNumber(args.offset),
+        },
+      ),
+    );
+  }),
+});
+
 const scene = defineCommand({
-  meta: { name: "scene", description: "Create, change and read scenes" },
-  subCommands: { create, update, get },
+  meta: { name: "scene", description: "Create, change, read and list scenes" },
+  subCommands: { create, update, get, list },
 });
 
 export const main = defineCommand({
   meta: {
     name: "math3d",
-    description: "Post scenes to your math3d account",
+    description: "Create, change, read and list math3d scenes",
   },
   subCommands: { auth, scene },
 });
