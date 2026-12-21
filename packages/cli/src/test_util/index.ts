@@ -12,15 +12,24 @@ export const jsonResponse = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
-/** A fetch that answers with `responses` in turn; `requests` lists its calls. */
-export function fakeFetch(...responses: Response[]) {
-  const queue = [...responses];
+/**
+ * Replaces the global fetch, for this test, with one that answers with
+ * `answers` in turn, rejecting with those that are errors. `requests` lists
+ * its calls.
+ */
+export function stubFetch(...answers: (Response | Error)[]) {
+  const queue = [...answers];
   const requests: Request[] = [];
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     requests.push(new Request(input, init));
     const next = queue.shift();
-    if (!next) throw new Error("fakeFetch has no response left");
+    if (!next) throw new Error("stubFetch has no answer left");
+    if (next instanceof Error) throw next;
     return next;
+  });
+  vi.stubGlobal("fetch", fetch);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
   });
   return Object.assign(fetch, { requests });
 }

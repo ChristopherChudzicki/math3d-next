@@ -6,7 +6,7 @@ import { main } from "./cli.ts";
 import { readConfig } from "./config.ts";
 import { loadTokens, saveTokens } from "./credentials.ts";
 import {
-  fakeFetch,
+  stubFetch,
   formOf,
   jsonResponse,
   makeTemporaryDirectory,
@@ -31,15 +31,13 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   process.exitCode = undefined;
 });
 
 test("post prints the new scene's key and link, and nothing else, to stdout", async () => {
   saveTokens(readConfig(), makeTokens());
-  const fetch = fakeFetch(jsonResponse({ key: "abc123" }, 201));
-  vi.stubGlobal("fetch", fetch);
+  const fetch = stubFetch(jsonResponse({ key: "abc123" }, 201));
   const file = path.join(makeTemporaryDirectory(), "scene.json");
   const scene = { items: [], itemOrder: {} };
   fs.writeFileSync(file, JSON.stringify(scene));
@@ -62,11 +60,55 @@ test("an expected failure is one line on stderr and exit code 1", async () => {
   expect(process.exitCode).toBe(1);
 });
 
+const API = "https://api.example.test";
+const device = {
+  device_code: "device-code",
+  user_code: "ABCD-EFGH",
+  verification_uri_complete: `${API}/identity/o/device?code=ABCD-EFGH`,
+  expires_in: 300,
+  interval: 0,
+};
+const granted = () =>
+  jsonResponse({
+    access_token: "access",
+    refresh_token: "refresh",
+    expires_in: 3600,
+  });
+
+test("login prints the approval link and saves the tokens it is granted", async () => {
+  const fetch = stubFetch(jsonResponse(device), granted());
+
+  await run("login");
+
+  expect(written(process.stderr)).toContain(device.verification_uri_complete);
+  expect(loadTokens(readConfig())).toMatchObject({
+    accessToken: "access",
+    refreshToken: "refresh",
+  });
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test("login revokes the sign-in it replaces", async () => {
+  const previous = makeTokens();
+  saveTokens(readConfig(), previous);
+  const fetch = stubFetch(
+    jsonResponse(device),
+    granted(),
+    new Response(null, { status: 200 }),
+  );
+
+  await run("login");
+
+  const revocation = fetch.requests[2];
+  expect(revocation.url).toBe(`${API}/identity/o/api/revoke`);
+  expect((await formOf(revocation)).token).toBe(previous.refreshToken);
+  expect(loadTokens(readConfig())?.refreshToken).toBe("refresh");
+});
+
 test("logout revokes the refresh token and forgets the login", async () => {
   const tokens = makeTokens();
   saveTokens(readConfig(), tokens);
-  const fetch = fakeFetch(new Response(null, { status: 200 }));
-  vi.stubGlobal("fetch", fetch);
+  const fetch = stubFetch(new Response(null, { status: 200 }));
 
   await run("logout");
 
@@ -79,7 +121,7 @@ test("logout revokes the refresh token and forgets the login", async () => {
 test("a logout the server could not answer keeps the login, to try again", async () => {
   const tokens = makeTokens();
   saveTokens(readConfig(), tokens);
-  vi.stubGlobal("fetch", fakeFetch(jsonResponse({}, 503)));
+  stubFetch(jsonResponse({}, 503));
 
   await run("logout");
 

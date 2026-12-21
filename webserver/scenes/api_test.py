@@ -694,6 +694,22 @@ def test_patch_anonymous_gets_403():
 
 
 @pytest.mark.django_db
+def test_patch_enforces_csrf():
+    me = CustomUserFactory.create()
+    scene = SceneFactory.create(author=me)
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(me)
+
+    response = client.patch(
+        _detail(scene.key), data={"title": "Renamed"}, content_type="application/json"
+    )
+
+    assert response.status_code == 403
+    scene.refresh_from_db()
+    assert scene.title != "Renamed"
+
+
+@pytest.mark.django_db
 def test_patch_non_author_gets_403_with_well_formed_body():
     # Well-formed body so the handler's ownership check is what fires (D11).
     scene = SceneFactory.create(author=CustomUserFactory.create())

@@ -1,15 +1,17 @@
 import type { Config } from "./config.ts";
 import { clearTokens, loadTokens, saveTokens } from "./credentials.ts";
-import { ReportedError, signInAgain } from "./errors.ts";
+import { ReportedError } from "./errors.ts";
 import { OAuthError, refreshTokens, type Clock } from "./oauth.ts";
 
 /** Refresh an access token this close to its expiry, not only after it. */
 const EXPIRY_MARGIN_MS = 60_000;
 
+/** How long another run gets, after it refreshes, to save its new tokens. */
+const OTHER_RUN_SAVE_MS = 1000;
+
 /** The stored login's access token, refreshed first if it is about to expire. */
 export async function getAccessToken(
   config: Config,
-  fetch: typeof globalThis.fetch,
   clock: Clock,
 ): Promise<string> {
   const tokens = loadTokens(config);
@@ -23,7 +25,6 @@ export async function getAccessToken(
     const refreshed = await refreshTokens(
       config.apiUrl,
       tokens.refreshToken,
-      fetch,
       clock,
     );
     saveTokens(config, refreshed);
@@ -33,12 +34,16 @@ export async function getAccessToken(
     if (!(error instanceof OAuthError && error.code === "invalid_grant")) {
       throw error;
     }
-    // Another run refreshing first also retires the token this one sent.
+    // Another run refreshing first also retires the token this one sent, a
+    // moment before it saves its own.
+    await clock.sleep(OTHER_RUN_SAVE_MS);
     const current = loadTokens(config);
     if (current && current.refreshToken !== tokens.refreshToken) {
       return current.accessToken;
     }
     clearTokens(config);
-    throw signInAgain();
+    throw new ReportedError(
+      `Your sign-in is no longer valid: it expired, was revoked, or was used from a copy of ${config.credentialsFile}. Run \`math3d login\` again.`,
+    );
   }
 }

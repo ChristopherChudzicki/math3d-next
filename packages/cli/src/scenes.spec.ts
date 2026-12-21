@@ -1,18 +1,16 @@
 import { expect, test } from "vitest";
 import { createScene, updateScene, type Api } from "./scenes.ts";
-import { fakeFetch, jsonResponse } from "./test_util/index.ts";
+import { jsonResponse, stubFetch } from "./test_util/index.ts";
 
 const body = { items: [], itemOrder: {} };
 
-const makeApi = (fetch: Api["fetch"]): Api => ({
+const api: Api = {
   apiUrl: "https://api.example.test",
   accessToken: "the-token",
-  fetch,
-});
+};
 
 test("createScene posts the body with the token and returns the scene", async () => {
-  const fetch = fakeFetch(jsonResponse({ key: "abc123" }, 201));
-  const api = makeApi(fetch);
+  const fetch = stubFetch(jsonResponse({ key: "abc123" }, 201));
 
   const scene = await createScene(api, body);
 
@@ -27,8 +25,7 @@ test("createScene posts the body with the token and returns the scene", async ()
 });
 
 test("updateScene patches the scene with that key", async () => {
-  const fetch = fakeFetch(jsonResponse({ key: "abc123" }));
-  const api = makeApi(fetch);
+  const fetch = stubFetch(jsonResponse({ key: "abc123" }));
 
   await updateScene(api, "abc123", { title: "New" });
 
@@ -40,17 +37,21 @@ test("updateScene patches the scene with that key", async () => {
 
 test("a refusal carries the server's explanation", async () => {
   const detail = [{ loc: ["body", "payload", "items"], msg: "Field required" }];
-  const fetch = fakeFetch(jsonResponse({ detail }, 422));
+  stubFetch(jsonResponse({ detail }, 422));
 
-  await expect(createScene(makeApi(fetch), body)).rejects.toThrow(
-    /422.*Field required/,
-  );
+  await expect(createScene(api, body)).rejects.toThrow(/422.*Field required/);
 });
 
 test("a 401 says to sign in again", async () => {
-  const fetch = fakeFetch(jsonResponse({ detail: "Invalid token." }, 401));
+  stubFetch(jsonResponse({ detail: "Invalid token." }, 401));
 
-  await expect(createScene(makeApi(fetch), body)).rejects.toThrow(
-    /math3d login/,
+  await expect(createScene(api, body)).rejects.toThrow(/math3d login/);
+});
+
+test("a server that cannot be reached is named", async () => {
+  stubFetch(new TypeError("fetch failed"));
+
+  await expect(createScene(api, body)).rejects.toThrow(
+    "Could not reach https://api.example.test: fetch failed",
   );
 });

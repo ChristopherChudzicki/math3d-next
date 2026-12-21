@@ -24,7 +24,7 @@ def _no_poll_interval(settings):
 
 def _post_form(client: Client, url: str, data: dict):
     """As a browser form or an OAuth client posts; the test client's default
-    is multipart, which the OAuth endpoints refuse."""
+    is multipart, which the device-code endpoint refuses."""
     return client.post(
         url, urlencode(data), content_type="application/x-www-form-urlencoded"
     )
@@ -120,6 +120,14 @@ def test_device_flow_issues_tokens_that_act_as_the_approver():
 
 
 @pytest.mark.django_db
+def test_approval_page_names_the_account_that_would_approve():
+    me = _cli_user()
+    device = _start_device_flow()
+    page = _browser(me).get(f"{APPROVAL_URL}?code={device['user_code']}")
+    assert me.email in page.text
+
+
+@pytest.mark.django_db
 def test_denying_the_code_issues_no_token():
     device = _start_device_flow()
     _answer(_browser(_cli_user()), device["user_code"], "deny")
@@ -141,7 +149,9 @@ def test_approval_without_a_csrf_token_is_refused():
 @pytest.mark.django_db
 def test_approval_page_refuses_a_user_who_is_not_staff():
     device = _start_device_flow()
-    browser = _browser(CustomUserFactory.create())
+    # No CSRF check, which would refuse the POST before the staff check.
+    browser = Client()
+    browser.force_login(CustomUserFactory.create())
     url = f"{APPROVAL_URL}?code={device['user_code']}"
 
     assert browser.get(url).status_code == 403

@@ -23,16 +23,6 @@ import {
 } from "./scenes.ts";
 import { getAccessToken } from "./session.ts";
 
-const fetch: typeof globalThis.fetch = (...args) =>
-  globalThis.fetch(...args).catch((error: Error) => {
-    // Node's fetch puts the network error in `cause`, and a refused
-    // connection there can have a code and no message.
-    const cause = (error.cause ?? error) as NodeJS.ErrnoException;
-    throw new ReportedError(
-      `Could not reach ${readConfig().apiUrl}: ${cause.message || cause.code}`,
-    );
-  });
-
 /** Results go to stdout as JSON, for a caller to parse; the rest to stderr. */
 const say = (message: string) => process.stderr.write(`${message}\n`);
 const result = (value: unknown) =>
@@ -84,23 +74,26 @@ const login = defineCommand({
   },
   run: reporting(async () => {
     const config = readConfig();
-    const device = await startDeviceFlow(config.apiUrl, fetch);
+    const previous = loadTokens(config);
+    const device = await startDeviceFlow(config.apiUrl);
     say(`Open ${device.verification_uri_complete}`);
     say(`and confirm that it shows the code ${device.user_code}.`);
     say("Waiting for approval…");
     try {
-      const tokens = await pollForTokens(
-        config.apiUrl,
-        device,
-        fetch,
-        systemClock,
-      );
+      const tokens = await pollForTokens(config.apiUrl, device, systemClock);
       saveTokens(config, tokens);
     } catch (error) {
       if (error instanceof OAuthError && error.code in NOT_APPROVED) {
         throw new ReportedError(NOT_APPROVED[error.code]);
       }
       throw error;
+    }
+    if (previous) {
+      // This sign-in replaces the last one here, which would otherwise stay
+      // valid. Best effort: the new one stands either way.
+      await revokeToken(config.apiUrl, previous.refreshToken).catch(() =>
+        say("Could not revoke this computer's earlier sign-in."),
+      );
     }
     say("Signed in.");
   }),
@@ -117,7 +110,7 @@ const logout = defineCommand({
     if (tokens) {
       // Revoking the refresh token also revokes every access token from this
       // sign-in. If it fails the tokens stay, so that logout can be retried.
-      await revokeToken(config.apiUrl, tokens.refreshToken, fetch);
+      await revokeToken(config.apiUrl, tokens.refreshToken);
       clearTokens(config);
     }
     say("Signed out.");
@@ -134,8 +127,8 @@ const post = defineCommand({
   run: reporting(async ({ args }) => {
     const config = readConfig();
     const body = readJson(args.file) as SceneCreate;
-    const accessToken = await getAccessToken(config, fetch, systemClock);
-    const scene = await createScene({ ...config, accessToken, fetch }, body);
+    const accessToken = await getAccessToken(config, systemClock);
+    const scene = await createScene({ ...config, accessToken }, body);
     result({ key: scene.key, url: `${config.appUrl}/${scene.key}` });
   }),
 });
@@ -157,12 +150,8 @@ const update = defineCommand({
   run: reporting(async ({ args }) => {
     const config = readConfig();
     const body = readJson(args.file) as ScenePatch;
-    const accessToken = await getAccessToken(config, fetch, systemClock);
-    const scene = await updateScene(
-      { ...config, accessToken, fetch },
-      args.key,
-      body,
-    );
+    const accessToken = await getAccessToken(config, systemClock);
+    const scene = await updateScene({ ...config, accessToken }, args.key, body);
     result({ key: scene.key, url: `${config.appUrl}/${scene.key}` });
   }),
 });

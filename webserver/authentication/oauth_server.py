@@ -24,9 +24,9 @@ SCENES_WRITE_SCOPE = "scenes:write"
 
 def may_use_cli(user) -> bool:
     """
-    Staff only, for now (ADR-0013). allauth's approval page names no account
-    and no scope, so a link to it could talk any signed-in user into approving
-    someone else's code.
+    Staff only, for now (ADR-0013): a link to the approval page asks whoever
+    opens it to approve someone else's code, and nothing checks the math a
+    token posts.
     """
     return user.is_staff
 
@@ -44,8 +44,8 @@ def device_authorization(request: HttpRequest) -> HttpResponse:
 def _refusing_resource(view):
     """
     Refuses RFC 8707's `resource` parameter, which the CLI doesn't send:
-    allauth answers a malformed one with a 500, and keeps any other in the
-    cache at whatever size it arrives.
+    allauth answers a malformed one with a 500, and stores any other at
+    whatever size it arrives.
     """
 
     # wraps() carries the view's csrf_exempt mark over.

@@ -3,7 +3,7 @@ export class ReportedError extends Error {
   override name = "ReportedError";
 }
 
-export const signInAgain = () =>
-  new ReportedError(
-    "Your sign-in is no longer valid. Run `math3d login` again.",
-  );
+/** No answer came back from the server, as when the network drops. */
+export class UnreachableError extends ReportedError {
+  override name = "UnreachableError";
+}

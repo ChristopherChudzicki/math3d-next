@@ -10,7 +10,7 @@ Node runs the TypeScript source directly, from any directory. The rest of this p
 
 | Command               | What it does                                                                                 |
 | --------------------- | -------------------------------------------------------------------------------------------- |
-| `login`               | Prints a link. Open it in a browser where you are signed in to math3d, and confirm the code. |
+| `login`               | Prints a link. Open it in a browser where you are signed in to math3d, and approve the code. |
 | `logout`              | Revokes this computer's tokens and forgets them.                                             |
 | `post <file>`         | Creates a scene in your account from `{ "title"?, "items", "itemOrder" }`.                   |
 | `update <key> <file>` | Changes one of your scenes: any of `{ "title", "items", "itemOrder", "archived" }`.          |
@@ -21,7 +21,7 @@ Node runs the TypeScript source directly, from any directory. The rest of this p
 
 ## Signing in
 
-`login` uses the OAuth device flow, so it works over SSH: the browser can be on another machine. Only staff accounts can approve a code, for now. Tokens are kept in `~/.config/math3d/credentials.json` (or under `$XDG_CONFIG_HOME`), one sign-in per server. A sign-in lasts while the CLI is used at least every 30 days.
+`login` uses the OAuth device flow, so it works over SSH: the browser can be on another machine. Only staff accounts can approve a code, for now. Tokens are kept in `~/.config/math3d/credentials.json` (or under `$XDG_CONFIG_HOME`), one sign-in per server; signing in again replaces it. A sign-in lasts while the CLI is used at least every 30 days.
 
 ## Another server
 

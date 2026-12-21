@@ -7,7 +7,7 @@ import {
 } from "./oauth.ts";
 import {
   fakeClock,
-  fakeFetch,
+  stubFetch,
   formOf,
   jsonResponse,
 } from "./test_util/index.ts";
@@ -36,9 +36,9 @@ const refused = (error: string) => jsonResponse({ error }, 400);
 
 test("startDeviceFlow asks for the scenes scope in a form-encoded body", async () => {
   const device = makeDevice();
-  const fetch = fakeFetch(jsonResponse(device));
+  const fetch = stubFetch(jsonResponse(device));
 
-  expect(await startDeviceFlow(API, fetch)).toEqual(device);
+  expect(await startDeviceFlow(API)).toEqual(device);
 
   const [request] = fetch.requests;
   expect(request.url).toBe(`${API}/identity/o/api/device/code`);
@@ -54,7 +54,7 @@ test("startDeviceFlow asks for the scenes scope in a form-encoded body", async (
 describe("pollForTokens", () => {
   test("waits the interval before each poll and returns the tokens once approved", async () => {
     const clock = fakeClock();
-    const fetch = fakeFetch(
+    const fetch = stubFetch(
       refused("authorization_pending"),
       refused("authorization_pending"),
       granted(),
@@ -62,7 +62,7 @@ describe("pollForTokens", () => {
     const device = makeDevice();
     const interval = device.interval * 1000;
 
-    const tokens = await pollForTokens(API, device, fetch, clock);
+    const tokens = await pollForTokens(API, device, clock);
 
     expect(clock.slept).toEqual([interval, interval, interval]);
     expect(tokens).toEqual({
@@ -79,7 +79,7 @@ describe("pollForTokens", () => {
 
   test("waits 5 seconds longer after the server says slow_down", async () => {
     const clock = fakeClock();
-    const fetch = fakeFetch(
+    stubFetch(
       refused("slow_down"),
       refused("authorization_pending"),
       granted(),
@@ -87,47 +87,55 @@ describe("pollForTokens", () => {
     const device = makeDevice();
     const interval = device.interval * 1000;
 
-    await pollForTokens(API, device, fetch, clock);
+    await pollForTokens(API, device, clock);
 
     expect(clock.slept).toEqual([interval, interval + 5000, interval + 5000]);
   });
 
   test("keeps polling through a server error", async () => {
-    const fetch = fakeFetch(jsonResponse({}, 503), granted());
+    stubFetch(jsonResponse({}, 503), granted());
 
-    const tokens = await pollForTokens(API, makeDevice(), fetch, fakeClock());
+    const tokens = await pollForTokens(API, makeDevice(), fakeClock());
+
+    expect(tokens.accessToken).toBe("access");
+  });
+
+  test("keeps polling through a dropped connection", async () => {
+    stubFetch(new TypeError("fetch failed"), granted());
+
+    const tokens = await pollForTokens(API, makeDevice(), fakeClock());
 
     expect(tokens.accessToken).toBe("access");
   });
 
   test("stops at once when the code is denied", async () => {
-    const fetch = fakeFetch(refused("access_denied"));
+    const fetch = stubFetch(refused("access_denied"));
 
     await expect(
-      pollForTokens(API, makeDevice(), fetch, fakeClock()),
+      pollForTokens(API, makeDevice(), fakeClock()),
     ).rejects.toMatchObject({ code: "access_denied" });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   test("gives up when the code's time runs out", async () => {
-    const fetch = fakeFetch(
+    const fetch = stubFetch(
       refused("authorization_pending"),
       refused("authorization_pending"),
     );
     const device = makeDevice({ interval: 5, expires_in: 12 });
 
-    await expect(
-      pollForTokens(API, device, fetch, fakeClock()),
-    ).rejects.toMatchObject({ code: "expired_token" });
+    await expect(pollForTokens(API, device, fakeClock())).rejects.toMatchObject(
+      { code: "expired_token" },
+    );
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 });
 
 test("refreshTokens trades the refresh token for a new pair", async () => {
   const clock = fakeClock();
-  const fetch = fakeFetch(granted());
+  const fetch = stubFetch(granted());
 
-  const tokens = await refreshTokens(API, "old-refresh", fetch, clock);
+  const tokens = await refreshTokens(API, "old-refresh", clock);
 
   expect(tokens).toEqual({
     accessToken: "access",

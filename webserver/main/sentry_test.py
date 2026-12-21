@@ -11,7 +11,7 @@ from django.db import close_old_connections
 from django.http import Http404
 from django.test import Client, RequestFactory
 
-from authentication.factories import CustomUserFactory
+from authentication.factories import CustomUserFactory, issue_access_token
 
 IP = "203.0.113.7"
 
@@ -70,6 +70,29 @@ def test_a_crash_in_the_oauth_server_reaches_sentry_without_frame_locals(
     (event,) = sentry_events
     assert _frames(event)
     assert not any("vars" in frame for frame in _frames(event))
+
+
+@pytest.mark.django_db
+def test_a_crash_while_checking_a_bearer_token_keeps_the_token_out(sentry_events):
+    """On a scene route, whose frames keep their locals."""
+    token = issue_access_token(CustomUserFactory.create())
+    with (
+        mock.patch(
+            "allauth.idp.oidc.contrib.ninja.security.is_scope_granted",
+            side_effect=RuntimeError,
+        ),
+        pytest.raises(RuntimeError),
+    ):
+        Client().patch(
+            "/v1/scenes/abc/",
+            {"title": "t"},
+            content_type="application/json",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+    (event,) = sentry_events
+    assert any(frame["filename"] == "main/ninja_auth.py" for frame in _frames(event))
+    assert token not in json.dumps(event)
 
 
 @pytest.mark.django_db

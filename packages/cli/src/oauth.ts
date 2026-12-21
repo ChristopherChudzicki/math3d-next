@@ -4,7 +4,8 @@
  * browser, and poll for the tokens.
  */
 import type { Tokens } from "./credentials.ts";
-import { ReportedError } from "./errors.ts";
+import { ReportedError, UnreachableError } from "./errors.ts";
+import { request } from "./request.ts";
 
 /** Registered by webserver/authentication/migrations/0010_cli_oauth_client.py. */
 const CLIENT_ID = "math3d-cli";
@@ -56,13 +57,12 @@ export class OAuthError extends ReportedError {
   }
 }
 
-/** The OAuth endpoints refuse any body but a form-encoded one. */
+/** OAuth bodies are form-encoded; the device-code endpoint refuses any other. */
 async function postForm(
-  fetch: typeof globalThis.fetch,
   url: string,
   fields: Record<string, string>,
 ): Promise<unknown> {
-  const response = await fetch(url, {
+  const response = await request(url, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(fields).toString(),
@@ -82,9 +82,8 @@ const toTokens = (response: TokenResponse, now: number): Tokens => ({
 
 export async function startDeviceFlow(
   apiUrl: string,
-  fetch: typeof globalThis.fetch,
 ): Promise<DeviceAuthorization> {
-  const device = await postForm(fetch, `${apiUrl}/identity/o/api/device/code`, {
+  const device = await postForm(`${apiUrl}/identity/o/api/device/code`, {
     client_id: CLIENT_ID,
     scope: SCOPE,
   });
@@ -92,14 +91,13 @@ export async function startDeviceFlow(
 }
 
 /**
- * Polls until the code is approved, through answers of "not yet" and server
- * errors. Throws an OAuthError when it is denied (`access_denied`) or its time
- * runs out (`expired_token`).
+ * Polls until the code is approved, through answers of "not yet", server
+ * errors and a dropped connection. Throws an OAuthError when it is denied
+ * (`access_denied`) or its time runs out (`expired_token`).
  */
 export async function pollForTokens(
   apiUrl: string,
   device: DeviceAuthorization,
-  fetch: typeof globalThis.fetch,
   clock: Clock,
 ): Promise<Tokens> {
   const deadline = clock.now() + device.expires_in * 1000;
@@ -109,20 +107,21 @@ export async function pollForTokens(
     await clock.sleep(interval);
     try {
       // eslint-disable-next-line no-await-in-loop
-      const response = await postForm(fetch, `${apiUrl}/identity/o/api/token`, {
+      const response = await postForm(`${apiUrl}/identity/o/api/token`, {
         grant_type: DEVICE_GRANT,
         client_id: CLIENT_ID,
         device_code: device.device_code,
       });
       return toTokens(response as TokenResponse, clock.now());
     } catch (error) {
-      if (!(error instanceof OAuthError)) throw error;
-      if (error.code === "slow_down") {
+      const code = error instanceof OAuthError ? error.code : undefined;
+      if (code === "slow_down") {
         // RFC 8628 section 3.5: wait 5 seconds longer from here on.
         interval += 5000;
       } else if (
-        error.code !== "authorization_pending" &&
-        !error.code.startsWith("http_5")
+        !(error instanceof UnreachableError) &&
+        code !== "authorization_pending" &&
+        !code?.startsWith("http_5")
       ) {
         throw error;
       }
@@ -135,10 +134,9 @@ export async function pollForTokens(
 export async function refreshTokens(
   apiUrl: string,
   refreshToken: string,
-  fetch: typeof globalThis.fetch,
   clock: Clock,
 ): Promise<Tokens> {
-  const response = await postForm(fetch, `${apiUrl}/identity/o/api/token`, {
+  const response = await postForm(`${apiUrl}/identity/o/api/token`, {
     grant_type: "refresh_token",
     client_id: CLIENT_ID,
     refresh_token: refreshToken,
@@ -149,9 +147,8 @@ export async function refreshTokens(
 export async function revokeToken(
   apiUrl: string,
   token: string,
-  fetch: typeof globalThis.fetch,
 ): Promise<void> {
-  await postForm(fetch, `${apiUrl}/identity/o/api/revoke`, {
+  await postForm(`${apiUrl}/identity/o/api/revoke`, {
     client_id: CLIENT_ID,
     token,
   });
