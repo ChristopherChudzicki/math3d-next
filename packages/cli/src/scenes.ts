@@ -8,7 +8,6 @@ type Scene = Schemas["SceneSchema"];
 export type SceneCreate = Schemas["SceneCreateSchema"];
 export type ScenePatch = Schemas["ScenePatchSchema"];
 
-/** What every call here takes: where the API is, and whose token to send. */
 export type Api = {
   apiUrl: string;
   accessToken: string;

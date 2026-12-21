@@ -87,6 +87,14 @@ export async function startDeviceFlow(
     client_id: CLIENT_ID,
     scope: SCOPE,
   });
+  const { verification_uri_complete: link } = device as DeviceAuthorization;
+  // A person opens the link while signed in. A server that isn't math3d's
+  // could send math3d's own approval page, with a code that server holds.
+  if (!URL.canParse(link) || new URL(link).origin !== apiUrl) {
+    throw new ReportedError(
+      `The sign-in server sent an approval link that is not on ${apiUrl}.`,
+    );
+  }
   return device as DeviceAuthorization;
 }
 

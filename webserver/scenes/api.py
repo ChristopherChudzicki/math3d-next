@@ -65,8 +65,8 @@ def example_scenes(request):
 
 @scenes_router.post("/", response={201: SceneSchema}, auth=None, by_alias=True)
 def create_scene(request, payload: SceneCreateSchema):
-    # Sets request.user from a bearer token, or raises on a bad one. Not in
-    # `auth`, which would refuse the requests with no credentials served here.
+    # Sets request.user from a bearer token and raises on a bad one. Called
+    # here because listing it in `auth` would refuse an anonymous request.
     scenes_token_auth(request)
     author = request.user if request.user.is_authenticated else None
     scene = Scene(

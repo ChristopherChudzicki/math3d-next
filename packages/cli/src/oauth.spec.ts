@@ -51,6 +51,13 @@ test("startDeviceFlow asks for the scenes scope in a form-encoded body", async (
   });
 });
 
+test("startDeviceFlow refuses an approval link on another site", async () => {
+  const elsewhere = "https://api.math3d.org/identity/o/device?code=ABCD-EFGH";
+  stubFetch(jsonResponse(makeDevice({ verification_uri_complete: elsewhere })));
+
+  await expect(startDeviceFlow(API)).rejects.toThrow(/approval link/);
+});
+
 describe("pollForTokens", () => {
   test("waits the interval before each poll and returns the tokens once approved", async () => {
     const clock = fakeClock();

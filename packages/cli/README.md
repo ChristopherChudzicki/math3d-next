@@ -16,7 +16,7 @@ Node runs the TypeScript source directly, from any directory. The rest of this p
 | `update <key> <file>` | Changes one of your scenes: any of `{ "title", "items", "itemOrder", "archived" }`.          |
 
 - `<file>` is JSON, or `-` for standard input. The shapes are `SceneCreateSchema` and `ScenePatchSchema` in `webserver/openapi.v1.yaml`.
-- `post` and `update` print `{ "key", "url" }` to standard output. Everything else goes to standard error.
+- `post` and `update` print `{ "key", "url" }` to standard output, and their messages to standard error.
 - **Posted math is not checked or rewritten.** Some LaTeX that renders correctly edits badly in the app's math fields; `webserver/scenes/seed_scenes/` has example scenes.
 
 ## Signing in
@@ -25,7 +25,7 @@ Node runs the TypeScript source directly, from any directory. The rest of this p
 
 ## Another server
 
-Production is the default. For local development:
+Production is the default. Another server must be `https`, unless it is on localhost. For local development:
 
 ```bash
 MATH3D_API_URL=http://api.math3d.localhost:8000 MATH3D_APP_URL=http://math3d.localhost:3000 node packages/cli/src/cli.ts login
