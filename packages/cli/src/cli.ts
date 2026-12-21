@@ -17,6 +17,7 @@ import {
 } from "./oauth.ts";
 import {
   createScene,
+  getScene,
   updateScene,
   type SceneCreate,
   type ScenePatch,
@@ -54,10 +55,18 @@ const reporting =
 /** How `login` words the ways a code ends without being approved. */
 const NOT_APPROVED: Record<string, string> = {
   access_denied: "The request was denied in the browser.",
-  expired_token: "The code was not approved in time. Run `math3d login` again.",
+  expired_token:
+    "The code was not approved in time. Run `math3d auth login` again.",
   // The server has forgotten the code, as it does when the code expires.
-  invalid_grant: "The code was not approved in time. Run `math3d login` again.",
+  invalid_grant:
+    "The code was not approved in time. Run `math3d auth login` again.",
 };
+
+const sceneKey = {
+  type: "positional",
+  description: "The scene's key, the last part of its link",
+  required: true,
+} as const;
 
 const sceneFile = {
   type: "positional",
@@ -120,9 +129,29 @@ const logout = defineCommand({
   }),
 });
 
-const post = defineCommand({
+const status = defineCommand({
   meta: {
-    name: "post",
+    name: "status",
+    description:
+      "Say whether this computer holds a sign-in, refreshing it if it has lapsed",
+  },
+  run: reporting(async () => {
+    const config = readConfig();
+    // Asks the server only to refresh a lapsed access token: one with time
+    // left is taken as good.
+    await getAccessToken(config, systemClock);
+    say(`Signed in to ${config.apiUrl}.`);
+  }),
+});
+
+const auth = defineCommand({
+  meta: { name: "auth", description: "Sign in, sign out, check the sign-in" },
+  subCommands: { login, logout, status },
+});
+
+const create = defineCommand({
+  meta: {
+    name: "create",
     description:
       "Create a scene in your account from { title?, items, itemOrder }",
   },
@@ -142,14 +171,7 @@ const update = defineCommand({
     description:
       "Change one of your scenes: any of { title, items, itemOrder, archived }",
   },
-  args: {
-    key: {
-      type: "positional",
-      description: "The scene's key, the last part of its link",
-      required: true,
-    },
-    file: sceneFile,
-  },
+  args: { key: sceneKey, file: sceneFile },
   run: reporting(async ({ args }) => {
     const config = readConfig();
     const body = readJson(args.file) as ScenePatch;
@@ -159,12 +181,28 @@ const update = defineCommand({
   }),
 });
 
+const get = defineCommand({
+  meta: {
+    name: "get",
+    description: "Print a scene, anyone's, as JSON; needs no sign-in",
+  },
+  args: { key: sceneKey },
+  run: reporting(async ({ args }) => {
+    result(await getScene(readConfig().apiUrl, args.key));
+  }),
+});
+
+const scene = defineCommand({
+  meta: { name: "scene", description: "Create, change and read scenes" },
+  subCommands: { create, update, get },
+});
+
 export const main = defineCommand({
   meta: {
     name: "math3d",
     description: "Post scenes to your math3d account",
   },
-  subCommands: { login, logout, post, update },
+  subCommands: { auth, scene },
 });
 
 if (import.meta.main) runMain(main);

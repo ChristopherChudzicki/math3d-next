@@ -8,25 +8,28 @@ node packages/cli/src/cli.ts <command>
 
 Node runs the TypeScript source directly, from any directory. The rest of this page calls it `math3d`, as its own messages do: `alias math3d='node <repo>/packages/cli/src/cli.ts'`.
 
-| Command               | What it does                                                                                 |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| `login`               | Prints a link. Open it in a browser where you are signed in to math3d, and approve the code. |
-| `logout`              | Revokes this computer's tokens and forgets them.                                             |
-| `post <file>`         | Creates a scene in your account from `{ "title"?, "items", "itemOrder" }`.                   |
-| `update <key> <file>` | Changes one of your scenes: any of `{ "title", "items", "itemOrder", "archived" }`.          |
+| Command                     | What it does                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| `auth login`                | Prints a link. Open it in a browser where you are signed in to math3d, and approve the code.    |
+| `auth logout`               | Revokes this computer's tokens and forgets them.                                                |
+| `auth status`               | Says whether this computer holds a sign-in, refreshing it if it has lapsed. Exit code 1 if not. |
+| `scene create <file>`       | Creates a scene in your account from `{ "title"?, "items", "itemOrder" }`.                      |
+| `scene update <key> <file>` | Changes one of your scenes: any of `{ "title", "items", "itemOrder", "archived" }`.             |
+| `scene get <key>`           | Prints a scene, anyone's, as JSON. Needs no sign-in.                                            |
 
 - `<file>` is JSON, or `-` for standard input. The shapes are `SceneCreateSchema` and `ScenePatchSchema` in `webserver/openapi.v1.yaml`.
-- `post` and `update` print `{ "key", "url" }` to standard output, and their messages to standard error.
+- `<key>` is the last part of a scene's link.
+- `scene create` and `scene update` print `{ "key", "url" }` to standard output, and `scene get` prints the scene. Their messages go to standard error.
 - **Posted math is not checked or rewritten.** Some LaTeX that renders correctly edits badly in the app's math fields; `webserver/scenes/seed_scenes/` has example scenes.
 
 ## Signing in
 
-`login` uses the OAuth device flow, so it works over SSH: the browser can be on another machine. Only staff accounts can approve a code, for now. Tokens are kept in `~/.config/math3d/credentials.json` (or under `$XDG_CONFIG_HOME`), one sign-in per server; signing in again replaces it. A sign-in lasts while the CLI is used at least every 30 days.
+`auth login` uses the OAuth device flow, so it works over SSH: the browser can be on another machine. Only staff accounts can approve a code, for now. Tokens are kept in `~/.config/math3d/credentials.json` (or under `$XDG_CONFIG_HOME`), one sign-in per server; signing in again replaces it. A sign-in lasts while the CLI is used at least every 30 days.
 
 ## Another server
 
 Production is the default. Another server must be `https`, unless it is on localhost. For local development:
 
 ```bash
-MATH3D_API_URL=http://api.math3d.localhost:8000 MATH3D_APP_URL=http://math3d.localhost:3000 node packages/cli/src/cli.ts login
+MATH3D_API_URL=http://api.math3d.localhost:8000 MATH3D_APP_URL=http://math3d.localhost:3000 node packages/cli/src/cli.ts auth login
 ```

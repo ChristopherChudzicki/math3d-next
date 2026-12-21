@@ -45,7 +45,7 @@ test("a refusal carries the server's explanation", async () => {
 test("a 401 says to sign in again", async () => {
   stubFetch(jsonResponse({ detail: "Invalid token." }, 401));
 
-  await expect(createScene(api, body)).rejects.toThrow(/math3d login/);
+  await expect(createScene(api, body)).rejects.toThrow(/math3d auth login/);
 });
 
 test("a server that cannot be reached is named", async () => {

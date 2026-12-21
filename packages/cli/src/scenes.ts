@@ -13,17 +13,23 @@ export type Api = {
   accessToken: string;
 };
 
-const client = ({ apiUrl, accessToken }: Api) =>
+const client = ({
+  apiUrl,
+  accessToken,
+}: {
+  apiUrl: string;
+  accessToken?: string;
+}) =>
   createClient<paths>({
     baseUrl: apiUrl,
     fetch: request,
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
   });
 
 function refusal(response: Response, error: unknown): ReportedError {
   if (response.status === 401) {
     return new ReportedError(
-      "Your sign-in is no longer valid. Run `math3d login` again.",
+      "Your sign-in is no longer valid. Run `math3d auth login` again.",
     );
   }
   return new ReportedError(
@@ -47,6 +53,16 @@ export async function updateScene(
   const { data, error, response } = await client(api).PATCH(
     "/v1/scenes/{key}/",
     { params: { path: { key } }, body },
+  );
+  if (!data) throw refusal(response, error);
+  return data;
+}
+
+/** Any scene can be read by its key, with no sign-in. */
+export async function getScene(apiUrl: string, key: string): Promise<Scene> {
+  const { data, error, response } = await client({ apiUrl }).GET(
+    "/v1/scenes/{key}/",
+    { params: { path: { key } } },
   );
   if (!data) throw refusal(response, error);
   return data;
