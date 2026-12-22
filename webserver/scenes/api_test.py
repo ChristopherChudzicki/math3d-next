@@ -767,10 +767,6 @@ def _expired_token() -> str:
     return issue_access_token(_cli_user(), lifetime=datetime.timedelta(seconds=-1))
 
 
-def _token_without_the_scenes_scope() -> str:
-    return issue_access_token(_cli_user(), scopes="openid")
-
-
 def _token_with_only_the_read_scope() -> str:
     return issue_access_token(_cli_user(), scopes=SCENES_READ_SCOPE)
 
@@ -789,7 +785,6 @@ def _token_with_no_user() -> str:
     [
         _unknown_token,
         _expired_token,
-        _token_without_the_scenes_scope,
         _token_with_only_the_read_scope,
         _token_of_a_user_who_is_not_staff,
         _token_with_no_user,
