@@ -36,6 +36,8 @@ it("closes the browser and rejects when a render outlives the deadline", async (
   expect(close).toHaveBeenCalled(); // closed on timeout, aborting the hung op
 });
 
+// Standard sessions have no WebGL since Chrome 159:
+// https://developers.cloudflare.com/changelog/post/2026-12-14-lab-webgl/
 it("screenshots a ready scene in a lab browser, the only kind with WebGL", async () => {
   const png = new Uint8Array([1]);
   const fakeBrowser = {
