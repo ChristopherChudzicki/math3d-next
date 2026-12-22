@@ -1087,16 +1087,6 @@ describe("the Heaviside step", () => {
   });
 });
 
-describe("null delimiters", () => {
-  test.each([
-    // A plain "]" beside the null delimiter, as retyping a bracket can leave.
-    ["\\left\\lbrack1,2]\\right.", [1, 2]],
-    ["\\left.[1,2\\right]", [1, 2]],
-  ])("%s reads as it displays", (latex, expected) => {
-    expect(parser.parse(latex).evaluate()).toEqual(expected);
-  });
-});
-
 describe("relation and logic commands", () => {
   const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 

@@ -80,12 +80,15 @@ const LONE_EQUALS = /(?<![<>!=])=(?!=)/g;
 
 type CheckCell = (cell: string) => void;
 
-/** `text` without pasted LaTeX's `\quad` spacing and trailing punctuation. */
+/**
+ * `text` without pasted LaTeX's `\quad` spacing and trailing punctuation. The
+ * dot of a `\right.` stays, for nullDelimiterRule to report.
+ */
 const tidy = (text: string) =>
   text
     .replace(/\\q?quad(?![a-zA-Z])/g, " ")
     .trim()
-    .replace(/[,.;]$/, "")
+    .replace(/(?<!\\right\s*)[,.;]$/, "")
     .trim();
 
 /**

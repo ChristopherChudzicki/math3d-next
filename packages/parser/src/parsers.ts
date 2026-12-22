@@ -17,6 +17,7 @@ import {
   casesRule,
   decoratedNameRule,
   primeRule,
+  nullDelimiterRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -30,9 +31,7 @@ const cdotRule = new RegexpParserRule(/\\cdot/g, " * ");
 // \div is the ÷ sign; without this rule it would become a call to `div`.
 const divideRule = new RegexpParserRule(/\\div(?![a-zA-Z])/g, " / ");
 
-// The dot of a null delimiter goes too: MathLive writes `\right.` when a
-// closing bracket is deleted, and a dot left behind joins a following digit.
-const fenceLRule = new RegexpParserRule(/\\(?:left|right)\.?/g, "");
+const fenceLRule = new RegexpParserRule(/\\left|\\right/g, "");
 
 const brackRule = new RegexpParserRule(/\\(?<side>[lr])brack/g, (match) => {
   if (match.groups?.side === "l") return "[";
@@ -79,6 +78,8 @@ const parserRules: ParserRule[] = [
   primeRule,
   // Before the rules that rewrite the `\\`, braces, `\left` and `\text{…}` it reads.
   casesRule,
+  // After casesRule, which reads the `\right.` that closes a pasted array.
+  nullDelimiterRule,
   // Before decorativeTextRule, which strips the `\operatorname` this rule reads.
   logicWordRule,
   relationRule,
