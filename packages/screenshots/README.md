@@ -58,7 +58,10 @@ two clocks agreeing.)
    characters → `400`. `version` is optional, for backends that predate it.
 3. Otherwise schedule a background render via `ctx.waitUntil` and return `202`
    immediately. The render screenshots `{FRAME_ORIGIN}/app/frame/{key}` at
-   1200×630 (waiting for `data-scene-ready`) and writes the PNG to R2. It is
+   1200×630 (waiting for `data-scene-ready`) and writes the PNG to R2. The
+   browser is a [lab session](https://developers.cloudflare.com/browser-run/features/lab/),
+   because standard ones have no WebGL; Cloudflare calls those experimental and
+   can change them at any time. It is
    bounded by `RENDER_DEADLINE_MS` (a timeout that closes the browser even on a
    hung page). The R2 object's custom metadata records `version`. All render
    failures are swallowed and logged — a failed render just leaves the default

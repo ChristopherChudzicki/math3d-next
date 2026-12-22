@@ -33,7 +33,9 @@ export const renderAndCache = async (
       },
     });
   } catch (err) {
+    // In the text because Workers Logs prints a logged Error's stack without its
+    // message.
     // eslint-disable-next-line no-console
-    console.error(`renderAndCache failed for key=${key}`, err);
+    console.error(`renderAndCache failed for key=${key}: ${err}`, err);
   }
 };
