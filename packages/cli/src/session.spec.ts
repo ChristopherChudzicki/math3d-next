@@ -55,7 +55,9 @@ test("a refused refresh ends the login and says to sign in again", async () => {
   const { config, clock } = makeExpiredLogin();
   stubFetch(jsonResponse({ error: "invalid_grant" }, 400));
 
-  await expect(getAccessToken(config, clock)).rejects.toThrow(/math3d login/);
+  await expect(getAccessToken(config, clock)).rejects.toThrow(
+    /math3d auth login/,
+  );
   expect(loadTokens(config)).toBeUndefined();
 });
 
@@ -80,6 +82,6 @@ test("a refresh refused because another run refreshed first waits for that run's
 
 test("with no login, says to sign in", async () => {
   await expect(getAccessToken(makeConfig(), fakeClock())).rejects.toThrow(
-    /math3d login/,
+    /math3d auth login/,
   );
 });

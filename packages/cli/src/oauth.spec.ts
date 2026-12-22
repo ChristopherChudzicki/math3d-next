@@ -34,7 +34,7 @@ const granted = () =>
   });
 const refused = (error: string) => jsonResponse({ error }, 400);
 
-test("startDeviceFlow asks for the scenes scope in a form-encoded body", async () => {
+test("startDeviceFlow asks for both scenes scopes in a form-encoded body", async () => {
   const device = makeDevice();
   const fetch = stubFetch(jsonResponse(device));
 
@@ -47,7 +47,7 @@ test("startDeviceFlow asks for the scenes scope in a form-encoded body", async (
   );
   expect(await formOf(request)).toEqual({
     client_id: "math3d-cli",
-    scope: "scenes:write",
+    scope: "scenes:write scenes:read",
   });
 });
 

@@ -18,8 +18,10 @@ from django.http import (
 from django.urls import include, path
 
 CLI_CLIENT_ID = "math3d-cli"
-# The one scope: create scenes as the user, and update the user's scenes.
+# Create scenes as the user, and update the user's scenes.
 SCENES_WRITE_SCOPE = "scenes:write"
+# List the user's scenes.
+SCENES_READ_SCOPE = "scenes:read"
 
 
 def may_use_cli(user) -> bool:

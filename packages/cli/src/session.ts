@@ -16,7 +16,7 @@ export async function getAccessToken(
 ): Promise<string> {
   const tokens = loadTokens(config);
   if (!tokens) {
-    throw new ReportedError("Not signed in. Run `math3d login` first.");
+    throw new ReportedError("Not signed in. Run `math3d auth login` first.");
   }
   if (tokens.expiresAt - clock.now() > EXPIRY_MARGIN_MS) {
     return tokens.accessToken;
@@ -43,7 +43,7 @@ export async function getAccessToken(
     }
     clearTokens(config);
     throw new ReportedError(
-      `Your sign-in is no longer valid: it expired, was revoked, or was used from a copy of ${config.credentialsFile}. Run \`math3d login\` again.`,
+      `Your sign-in is no longer valid: it expired, was revoked, or was used from a copy of ${config.credentialsFile}. Run \`math3d auth login\` again.`,
     );
   }
 }

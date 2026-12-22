@@ -12,7 +12,11 @@ from ninja import Query, Router, Status
 from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
-from main.ninja_auth import scenes_token_auth, session_auth
+from main.ninja_auth import (
+    scenes_read_token_auth,
+    scenes_write_token_auth,
+    session_auth,
+)
 from scenes.legacy_scene_utils.migrate_scene import (
     TranslationTimeout,
     UntranslatableScene,
@@ -46,7 +50,10 @@ def _require_owner(scene: Scene, request, action: str) -> None:
 
 
 @me_router.get(
-    "/scenes/", response=list[MiniSceneSchema], auth=session_auth, by_alias=True
+    "/scenes/",
+    response=list[MiniSceneSchema],
+    auth=[scenes_read_token_auth, session_auth],
+    by_alias=True,
 )
 @paginate(LimitOffsetPagination)
 def my_scenes(request, filters: SceneFilterSchema = Query(...)):
@@ -67,7 +74,7 @@ def example_scenes(request):
 def create_scene(request, payload: SceneCreateSchema):
     # Sets request.user from a bearer token and raises on a bad one. Called
     # here because listing it in `auth` would refuse an anonymous request.
-    scenes_token_auth(request)
+    scenes_write_token_auth(request)
     author = request.user if request.user.is_authenticated else None
     scene = Scene(
         items=[item.model_dump(mode="json") for item in payload.items],
@@ -150,7 +157,7 @@ def get_scene(request, key: str):
     "/{key}/",
     response=SceneSchema,
     # Token first: session_auth raises 403 without a CSRF token, ending the list.
-    auth=[scenes_token_auth, session_auth],
+    auth=[scenes_write_token_auth, session_auth],
     by_alias=True,
 )
 def update_scene(request, key: str, payload: ScenePatchSchema):

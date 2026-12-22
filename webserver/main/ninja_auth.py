@@ -4,7 +4,11 @@ from django.http import HttpRequest
 from ninja.errors import HttpError
 from ninja.security import SessionAuth
 
-from authentication.oauth_server import SCENES_WRITE_SCOPE, may_use_cli
+from authentication.oauth_server import (
+    SCENES_READ_SCOPE,
+    SCENES_WRITE_SCOPE,
+    may_use_cli,
+)
 
 # django-ninja's cookie auth runs its own CSRF check, instantiating
 # CsrfViewMiddleware directly (ninja/security/apikey.py) rather than reading
@@ -41,4 +45,7 @@ class ApiTokenAuth(TokenAuth):
         return token
 
 
-scenes_token_auth = ApiTokenAuth(scope=SCENES_WRITE_SCOPE)
+scenes_write_token_auth = ApiTokenAuth(scope=SCENES_WRITE_SCOPE)
+scenes_read_token_auth = ApiTokenAuth(scope=SCENES_READ_SCOPE)
+# Any valid token, whatever its scopes: enough to ask whose token it is.
+any_token_auth = ApiTokenAuth(scope=[])
