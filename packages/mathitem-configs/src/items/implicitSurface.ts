@@ -54,15 +54,15 @@ const defaultValues: ImplicitSurfaceProperties = {
     items: [
       {
         type: "expr",
-        expr: "\\left[-5, 5\\right]",
+        expr: "\\left[-5,5\\right]",
       },
       {
         type: "expr",
-        expr: "\\left[-5, 5\\right]",
+        expr: "\\left[-5,5\\right]",
       },
       {
         type: "expr",
-        expr: "\\left[-5, 5\\right]",
+        expr: "\\left[-5,5\\right]",
       },
     ],
   },
@@ -74,7 +74,7 @@ const defaultValues: ImplicitSurfaceProperties = {
   rhs: {
     type: "function",
     params: ["x", "y", "z"],
-    rhs: "z^2 + 1",
+    rhs: "z^2+1",
   },
   samples: "20",
 };

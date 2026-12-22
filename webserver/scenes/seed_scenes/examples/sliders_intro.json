@@ -11,8 +11,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[-0.5471573933914443, -1.6103676673024785, 1.272227194817002\\right]",
-        "target": "\\left[0.0, 0.0, 0.0\\right]",
+        "position": "\\left[-0.5471573933914443,-1.6103676673024785,1.272227194817002\\right]",
+        "target": "\\left[0.0,0.0,0.0\\right]",
         "updateOnDrag": "true",
         "useRelative": "true"
       }
@@ -216,7 +216,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",

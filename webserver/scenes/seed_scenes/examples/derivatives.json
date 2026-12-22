@@ -11,8 +11,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[-0.7500000000000001, -1.25, 0.4999999999999998\\right]",
-        "target": "\\left[0.0, 0.0, 0.0\\right]",
+        "position": "\\left[-0.7500000000000001,-1.25,0.4999999999999998\\right]",
+        "target": "\\left[0.0,0.0,0.0\\right]",
         "updateOnDrag": "true",
         "useRelative": "true"
       }
@@ -269,7 +269,7 @@
       "properties": {
         "value": {
           "type": "assignment",
-          "lhs": "f(t)",
+          "lhs": "f\\left(t\\right)",
           "rhs": "\\left[t,t^2,t^3\\right]"
         },
         "description": "Function"
@@ -281,7 +281,7 @@
       "properties": {
         "value": {
           "type": "assignment",
-          "lhs": "df(t)",
+          "lhs": "df\\left(t\\right)",
           "rhs": "\\operatorname{diff}\\left(f,\\ t\\right)"
         },
         "description": "Function\nThe diff function differentiates: df(t) = diff(f, t) is the derivative of f. In general, diff returns the total derivative, which may be scalar-, vector-, or matrix-valued."

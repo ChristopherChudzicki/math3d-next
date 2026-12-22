@@ -12,7 +12,7 @@
         "isZoomEnabled": "false",
         "isRotateEnabled": "false",
         "position": "f\\left(T\\right)",
-        "target": "\\left[0, 0, 0\\right]",
+        "target": "\\left[0,0,0\\right]",
         "updateOnDrag": "false",
         "useRelative": "false"
       }
@@ -242,7 +242,7 @@
       "properties": {
         "value": {
           "type": "assignment",
-          "lhs": "f(t)",
+          "lhs": "f\\left(t\\right)",
           "rhs": "\\left[R\\left(t\\right)\\cdot\\cos\\left(t\\right),\\ R\\left(t\\right)\\cdot\\sin\\left(t\\right),\\ t\\right]"
         },
         "description": "Function\nThis function and the slider above animate the camera position. Open the Setup tab to see how."

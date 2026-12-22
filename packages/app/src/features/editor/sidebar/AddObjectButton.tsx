@@ -29,7 +29,7 @@ const piecewise: Entry = {
       description: PIECEWISE,
       value: {
         type: "assignment",
-        lhs: "f(x)",
+        lhs: "f\\left(x\\right)",
         // `#?` is MathLive's insert syntax; stored LaTeX needs \placeholder{}.
         rhs: CASES_TEMPLATE.replaceAll("#?", "\\placeholder{}"),
       },

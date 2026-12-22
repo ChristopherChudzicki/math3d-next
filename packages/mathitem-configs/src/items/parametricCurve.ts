@@ -60,14 +60,14 @@ const defaultValues: ParametricCurveProperties = {
   expr: {
     type: "function",
     params: ["t"],
-    rhs: "\\left[\\cos(t), \\sin(t), t\\right]",
+    rhs: "\\left[\\cos\\left(t\\right),\\sin\\left(t\\right),t\\right]",
   },
   domain: {
     type: "array",
     items: [
       {
         type: "expr",
-        expr: "\\left[-2\\pi, 2\\pi\\right]",
+        expr: "\\left[-2\\pi,2\\pi\\right]",
       },
     ],
   },

@@ -64,7 +64,7 @@ const defaultValues: ParametricSurfaceProperties = {
   expr: {
     type: "function",
     params: ["u", "v"],
-    rhs: "\\left[u\\cdot \\cos(v), u\\cdot \\sin(v), u \\right]",
+    rhs: "\\left[u\\cdot\\cos\\left(v\\right),u\\cdot\\sin\\left(v\\right),u\\right]",
   },
   domain: {
     type: "array",
@@ -72,12 +72,12 @@ const defaultValues: ParametricSurfaceProperties = {
       {
         type: "function",
         params: ["v"],
-        rhs: "\\left[-3, 3\\right]",
+        rhs: "\\left[-3,3\\right]",
       },
       {
         type: "function",
         params: ["u"],
-        rhs: "\\left[-\\pi, \\pi\\right]",
+        rhs: "\\left[-\\pi,\\pi\\right]",
       },
     ],
   },

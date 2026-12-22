@@ -11,8 +11,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[0.5149807781923083, -2.4733700720570853, 0.61523373059784\\right]",
-        "target": "\\left[0.0, 0.0, 0.0\\right]",
+        "position": "\\left[0.5149807781923083,-2.4733700720570853,0.61523373059784\\right]",
+        "target": "\\left[0.0,0.0,0.0\\right]",
         "updateOnDrag": "true",
         "useRelative": "true"
       }
@@ -294,7 +294,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -341,7 +341,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -388,7 +388,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -469,7 +469,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -550,7 +550,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -597,7 +597,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -644,7 +644,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -691,7 +691,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -738,7 +738,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -778,7 +778,7 @@
       "properties": {
         "value": {
           "type": "assignment",
-          "lhs": "f(x)",
+          "lhs": "f\\left(x\\right)",
           "rhs": "3+e^{-x}"
         },
         "description": "Outer Curve"
@@ -902,7 +902,7 @@
       "properties": {
         "value": {
           "type": "assignment",
-          "lhs": "r_c(t,u,v)",
+          "lhs": "r_c\\left(t,u,v\\right)",
           "rhs": "r_f\\left(t,v\\right)+u\\cdot\\left(r_g\\left(t,v\\right)-r_f\\left(t,v\\right)\\right)"
         },
         "description": "Side Cap Function"

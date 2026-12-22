@@ -13,7 +13,7 @@ interface VariableProperties {
 }
 
 const defaultValues: VariableProperties = {
-  value: { lhs: "f(x)", rhs: "x^2", type: "assignment" },
+  value: { lhs: "f\\left(x\\right)", rhs: "x^2", type: "assignment" },
   description: "Variable or Function Assignment",
 };
 

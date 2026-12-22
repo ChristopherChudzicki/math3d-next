@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[-6, -4, 2\\right]",
-        "target": "\\left[0, 0, 0\\right]",
+        "position": "\\left[-6,-4,2\\right]",
+        "target": "\\left[0,0,0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -198,7 +198,7 @@
         "width": "8",
         "start": "true",
         "end": "true",
-        "coords": "\\left[\\left[-3, -3, 0\\right], \\left[3, 3, 0\\right]\\right]"
+        "coords": "\\left[\\left[-3,-3,0\\right],\\left[3,3,0\\right]\\right]"
       }
     },
     {
@@ -220,7 +220,7 @@
         "width": "2",
         "start": "false",
         "end": "false",
-        "coords": "\\left[\\left[-3, 3, 0\\right], \\left[3, -3, 0\\right]\\right]"
+        "coords": "\\left[\\left[-3,3,0\\right],\\left[3,-3,0\\right]\\right]"
       }
     },
     {
@@ -243,14 +243,14 @@
         "expr": {
           "type": "function",
           "params": ["t"],
-          "rhs": "\\left[2\\cos\\left(t\\right), 2\\sin\\left(t\\right), t/2\\right]"
+          "rhs": "\\left[2\\cos\\left(t\\right),2\\sin\\left(t\\right),t/2\\right]"
         },
         "domain": {
           "type": "array",
           "items": [
             {
               "type": "expr",
-              "expr": "\\left[-2\\pi, 2\\pi\\right]"
+              "expr": "\\left[-2\\pi,2\\pi\\right]"
             }
           ]
         },
@@ -277,14 +277,14 @@
         "expr": {
           "type": "function",
           "params": ["t"],
-          "rhs": "\\left[2\\cos\\left(t\\right), 2\\sin\\left(t\\right), -t/2\\right]"
+          "rhs": "\\left[2\\cos\\left(t\\right),2\\sin\\left(t\\right),-t/2\\right]"
         },
         "domain": {
           "type": "array",
           "items": [
             {
               "type": "expr",
-              "expr": "\\left[-2\\pi, 2\\pi\\right]"
+              "expr": "\\left[-2\\pi,2\\pi\\right]"
             }
           ]
         },

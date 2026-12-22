@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "false",
         "isRotateEnabled": "true",
-        "position": "\\left[0.9, -1.6, 0.9\\right]",
-        "target": "\\left[0, 0, 0\\right]",
+        "position": "\\left[0.9,-1.6,0.9\\right]",
+        "target": "\\left[0,0,0\\right]",
         "updateOnDrag": "false",
         "useRelative": "true"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -204,12 +204,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             }
           ]
         },
@@ -230,7 +230,7 @@
       "id": "2",
       "type": "POINT",
       "properties": {
-        "coords": "\\left[0, 0, 2\\right]",
+        "coords": "\\left[0,0,2\\right]",
         "description": "Point",
         "size": "8",
         "visible": true,
@@ -270,12 +270,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             }
           ]
         },

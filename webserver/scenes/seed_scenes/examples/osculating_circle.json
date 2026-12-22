@@ -11,8 +11,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[0.6067593786637313, -0.6829761161243588, 0.9707886790774776\\right]",
-        "target": "\\left[0.0, 0.0, 0.0\\right]",
+        "position": "\\left[0.6067593786637313,-0.6829761161243588,0.9707886790774776\\right]",
+        "target": "\\left[0.0,0.0,0.0\\right]",
         "updateOnDrag": "true",
         "useRelative": "true"
       }
@@ -300,7 +300,7 @@
         "colorExpr": {
           "type": "function",
           "params": ["x", "y", "z", "u", "v"],
-          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right), 1\\right)"
+          "rhs": "mod\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)"
         },
         "gridOpacity": "0.5",
         "gridWidth": "2",
@@ -336,7 +336,7 @@
       "properties": {
         "value": {
           "type": "assignment",
-          "lhs": "r(t)",
+          "lhs": "r\\left(t\\right)",
           "rhs": "\\left[\\ 2\\cos\\left(t\\right),\\ \\sin\\left(t\\right),\\ \\frac{t}{2}\\right]"
         },
         "description": "Curve Function"
@@ -361,7 +361,7 @@
         "value": {
           "type": "assignment",
           "lhs": "R\\left(t\\right)",
-          "rhs": "\\sqrt{\\frac{\\operatorname{diff}\\left(r,t\\right) \\cdot \\operatorname{diff}\\left(r,t\\right)}{\\operatorname{diff}\\left(T,t\\right) \\cdot \\operatorname{diff}\\left(T,t\\right)}}"
+          "rhs": "\\sqrt{\\frac{\\operatorname{diff}\\left(r,t\\right)\\cdot\\operatorname{diff}\\left(r,t\\right)}{\\operatorname{diff}\\left(T,t\\right)\\cdot\\operatorname{diff}\\left(T,t\\right)}}"
         },
         "description": "Radius of Curvature"
       }
