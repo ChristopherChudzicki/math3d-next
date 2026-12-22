@@ -187,8 +187,10 @@ jobs:
         working-directory: packages/screenshots
         run: |
           [ -n "$FRAME_ORIGIN" ] || { echo "::error::FRAME_ORIGIN must be set (GitHub Actions variable VITE_SITE_ORIGIN)"; exit 1; }
-          yarn wrangler deploy --var FRAME_ORIGIN:"$FRAME_ORIGIN"
+          yarn wrangler deploy --var FRAME_ORIGIN:"$FRAME_ORIGIN" --var SENTRY_DSN:"$SENTRY_DSN"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           FRAME_ORIGIN: ${{ vars.VITE_SITE_ORIGIN }}
+          # Unset, the Worker reports nothing.
+          SENTRY_DSN: ${{ vars.SCREENSHOTS_SENTRY_DSN }}

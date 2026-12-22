@@ -25,9 +25,10 @@
     { "binding": "SCREENSHOTS_BUCKET", "bucket_name": "math3d-screenshots" }
   ],
   // FRAME_ORIGIN is deploy-injected (see deploy-reusable.yml); RENDER_DEADLINE_MS
-  // is a fixed tuning constant with no cross-system twin, so it stays in-file.
+  // is a fixed tuning constant with no cross-system twin, so it stays in-file. Keep
+  // it below REPORT_DEADLINE_MS (src/renderAndCache.ts).
   "vars": {
-    "RENDER_DEADLINE_MS": 60000
+    "RENDER_DEADLINE_MS": 20000
   }
   // RENDER_SECRET (gates POST /render) is intentionally NOT set here as a
   // plaintext var — it's a Worker secret, set via `wrangler secret put

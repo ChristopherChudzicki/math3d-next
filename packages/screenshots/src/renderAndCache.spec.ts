@@ -26,3 +26,16 @@ it("swallows a render failure without throwing or storing", async () => {
   expect(errorSpy.mock.calls[0][0]).toContain("boom");
   errorSpy.mockRestore();
 });
+
+it("reports a render that hangs before Cloudflare would cancel it", async () => {
+  vi.useFakeTimers();
+  const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  const hang = () => new Promise<never>(() => {});
+  await Promise.all([
+    renderAndCache(env as never, "k", undefined, hang),
+    vi.advanceTimersByTimeAsync(28_000), // Cloudflare's limit is 30s
+  ]);
+  expect(errorSpy.mock.calls[0][0]).toContain("deadline");
+  errorSpy.mockRestore();
+  vi.useRealTimers();
+});

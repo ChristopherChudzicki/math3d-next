@@ -8,8 +8,9 @@ const NAV_TIMEOUT_MS = 15_000; // page-load nav bound; RENDER_DEADLINE_MS is aut
 // data-scene-ready is the renderer's own settle heuristic, not a paint guarantee —
 // give it headroom, but keep it below RENDER_DEADLINE_MS (the authoritative bound
 // that closes the browser). Ordering: RENDER_DEADLINE_MS > READY_TIMEOUT_MS.
-const READY_TIMEOUT_MS = 45_000;
+const READY_TIMEOUT_MS = 18_000;
 
+/** Rejects if `fn` outlives the deadline. It does not stop `fn`. */
 export const withTimeout = async <T>(
   deadlineMs: number,
   fn: () => Promise<T>,
@@ -17,7 +18,7 @@ export const withTimeout = async <T>(
   let timer: ReturnType<typeof setTimeout>;
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new Error(`render deadline ${deadlineMs}ms`)),
+      () => reject(new Error(`deadline of ${deadlineMs}ms passed`)),
       deadlineMs,
     );
   });

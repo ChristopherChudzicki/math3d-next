@@ -11,7 +11,8 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@cloudflare/puppeteer": "^1.4.0"
+    "@cloudflare/puppeteer": "^1.4.0",
+    "@sentry/cloudflare": "^11.21.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.2",

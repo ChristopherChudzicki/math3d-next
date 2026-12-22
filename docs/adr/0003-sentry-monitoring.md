@@ -59,7 +59,14 @@ not forwarding it.
 **DSNs are deploy-injected, never committed.** The SPA's arrives as a
 build-time `VITE_` var, Django's is a Heroku config var, and the Workers take
 theirs via `wrangler deploy --var` — matching the existing convention for
-`API_BASE` / `SITE_ORIGIN` / `FRAME_ORIGIN`. No DSN enters the repo.
+`API_BASE` / `SITE_ORIGIN` / `FRAME_ORIGIN`. No DSN enters the repo. The
+screenshots Worker's is the GitHub Actions variable `SCREENSHOTS_SENTRY_DSN`.
+
+**The screenshots Worker reports errors only, with no traces.** It answers
+`POST /render` before rendering, so a trace would time the reply, not the render.
+Its SDK sends no user info, cookies, headers, bodies or stack-frame variables.
+It has no guard on the DSN: `withSentry` wraps the handler either way, and without
+one the SDK sends nothing.
 
 **Two-phase rollout.** Phase 1 covers the SPA and Django — the surfaces
 carrying the real bugs (math evaluation, scene loading, auth), and each

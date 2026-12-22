@@ -20,6 +20,7 @@
  * docs/superpowers/specs/2026-08-15-screenshot-cost-protection-design.md (ADR-0002,
  * generate-on-POST), building on .../2026-08-08-og-per-scene-image-design.md.
  */
+import * as Sentry from "@sentry/cloudflare";
 import type { Env } from "./env";
 import { KEY_RE, VERSION_RE, sceneImageKey, sceneImagePathToKey } from "./keys";
 import { renderAndCache } from "./renderAndCache";
@@ -65,7 +66,7 @@ const serveNotFound = (): Response =>
     headers: { "cache-control": "public, max-age=60" },
   });
 
-export default {
+const handler = {
   async fetch(
     request: Request,
     env: Env,
@@ -145,3 +146,20 @@ export default {
     return serveMiss();
   },
 };
+
+export default Sentry.withSentry(
+  // No DSN, nothing sent.
+  (env: Env) => ({
+    dsn: env.SENTRY_DSN,
+    environment: "production",
+    // The SDK collects all of these unless told not to (ADR-0003).
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      stackFrameVariables: false,
+    },
+  }),
+  handler,
+);
