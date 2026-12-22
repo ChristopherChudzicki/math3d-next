@@ -63,9 +63,9 @@ two clocks agreeing.)
    because standard ones have no WebGL; Cloudflare calls those experimental and
    can change them at any time. It is
    bounded by `RENDER_DEADLINE_MS` (a timeout that closes the browser even on a
-   hung page). The R2 object's custom metadata records `version`. All render
-   failures are swallowed and logged — a failed render just leaves the default
-   card in place until the next save re-nudges.
+   hung page). The R2 object's custom metadata records `version`. A render
+   failure is logged and reported to Sentry, and otherwise swallowed — it just
+   leaves the default card in place until the next save re-nudges.
 
 Renders are not single-flighted: two saves inside one render window launch two
 concurrent renders of the same key, and the later-to-finish wins the R2 write —
@@ -117,6 +117,8 @@ them. Before the Worker can render, provision on the Cloudflare account:
   dashboard) gating `POST /render`. It must equal the backend's `RENDER_SECRET`
   env var — point both at the value of an existing shared secret. It is a secret,
   not a plaintext `var`, so it is intentionally absent from `wrangler.jsonc`.
+- **Sentry project** for this Worker, its DSN in the `SCREENSHOTS_SENTRY_DSN`
+  GitHub Actions variable (`production` environment). Unset, nothing is reported.
 - **CI token scopes:** `CLOUDFLARE_API_TOKEN` needs Browser Rendering (edit) and
   R2 (edit) in addition to Workers Scripts, or the deploy/runtime fails.
 

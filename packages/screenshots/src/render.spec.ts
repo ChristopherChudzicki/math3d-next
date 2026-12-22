@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { expect, it, vi } from "vitest";
-import { renderScene, withTimeout } from "./render";
+import { renderScene } from "./render";
+import { withTimeout } from "./withTimeout";
 
 it("withTimeout rejects and lets finally run when work outlives the deadline", async () => {
   vi.useFakeTimers();
@@ -28,7 +29,7 @@ it("closes the browser and rejects when a render outlives the deadline", async (
   };
   const launch = vi.fn().mockResolvedValue(fakeBrowser);
   // Tiny REAL deadline (1ms): no fake-timer/microtask interleaving to get right,
-  // and nothing real launches, so this resolves in ~1ms — NOT the 60s production
+  // and nothing real launches, so this resolves in ~1ms — NOT the production
   // RENDER_DEADLINE_MS. The never-settling goto guarantees the deadline wins.
   await expect(
     renderScene(env as never, "k", 1, launch as never),

@@ -20,6 +20,8 @@ interface ScreenshotsEnv {
    * hung page operation is aborted rather than left running (ADR-0002 §9).
    */
   RENDER_DEADLINE_MS: number;
+  /** Sentry project for failed renders. Deploy-injected; unset outside production. */
+  SENTRY_DSN?: string;
 }
 
 export type Env = ScreenshotsEnv;
