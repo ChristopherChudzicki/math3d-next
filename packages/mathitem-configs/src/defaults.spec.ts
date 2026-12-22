@@ -22,3 +22,16 @@ test.each(Object.values(mathItemConfigs))(
     expect(bare).toEqual([]);
   },
 );
+
+// An unbraced argument is the next token alone: MathLive reads "\sqrt(x)" as
+// a root over "(" and writes it back as "\sqrt{(}x)".
+test.each(Object.values(mathItemConfigs))(
+  "no \\sqrt or \\frac in $type defaults takes a bare parenthesis as its argument",
+  (config) => {
+    const { properties } = config.make("id");
+    const bare = strings(properties).filter((s) =>
+      /\\(sqrt|frac)\s*\(/.test(s),
+    );
+    expect(bare).toEqual([]);
+  },
+);
