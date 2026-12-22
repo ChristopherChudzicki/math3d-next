@@ -23,5 +23,6 @@ it("swallows a render failure without throwing or storing", async () => {
   const render = vi.fn().mockRejectedValue(new Error("boom"));
   await renderAndCache(env as never, "k", undefined, render); // must not reject
   expect(await env.SCREENSHOTS_BUCKET.get(sceneImageKey("k"))).toBeNull();
+  expect(errorSpy.mock.calls[0][0]).toContain("boom");
   errorSpy.mockRestore();
 });

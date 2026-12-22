@@ -56,7 +56,9 @@ export const renderScene = async (
   deadlineMs: number,
   launch: typeof puppeteer.launch = puppeteer.launch,
 ): Promise<Uint8Array> => {
-  const browser = await launch(env.BROWSER);
+  // Only lab sessions, which Cloudflare calls experimental, have WebGL:
+  // https://developers.cloudflare.com/browser-run/features/lab/
+  const browser = await launch(env.BROWSER, { lab: true });
   try {
     return await withTimeout(deadlineMs, async () => {
       const page = await browser.newPage();
