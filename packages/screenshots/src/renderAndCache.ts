@@ -1,8 +1,7 @@
 import * as Sentry from "@sentry/cloudflare";
 import type { Env } from "./env";
 import { sceneImageKey } from "./keys";
-import { renderScene as defaultRenderScene } from "./render";
-import { withTimeout } from "./withTimeout";
+import { renderScene as defaultRenderScene, withTimeout } from "./render";
 
 // Cloudflare cancels waitUntil work 30s after the response, and a render
 // cancelled that way reports nothing, so give up first. RENDER_DEADLINE_MS is

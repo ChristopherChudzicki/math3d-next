@@ -8,11 +8,14 @@ import worker from "./index";
 import { sceneImageKey } from "./keys";
 import { renderScene } from "./render";
 
-// Mock the whole ./render module so POST /render tests never launch a real
+// Mock renderScene so POST /render tests never launch a real
 // browser (env.BROWSER isn't a real Browser Rendering binding in tests) — the
 // route calls renderAndCache(env, key) with its default renderer
 // (renderScene from ./render), so this is the seam to stub.
-vi.mock("./render", () => ({ renderScene: vi.fn() }));
+vi.mock(import("./render"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  renderScene: vi.fn(),
+}));
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47]); // "\x89PNG"
 const DEFAULT_PNG = new Uint8Array([1, 2, 3, 4]);

@@ -4,11 +4,11 @@ Dedicated Cloudflare Worker that renders a per-scene screenshot for each shared
 math3d scene and caches it in R2. Its first consumer is the Open Graph card, but
 the rendered PNG is a general primitive: My Scenes card thumbnails use it too,
 and galleries may follow. It is **intentionally isolated and abandonable**: it
-imports nothing from the rest of the monorepo (only `@cloudflare/puppeteer` and
-its own relative modules), and nothing in the monorepo imports it. Its couplings
-to the rest of the system are var-gated: the app Worker points `og:image` at the
-GET, and the Django backend nudges the POST when a scene is saved and hands the
-GET's URL to the app's My Scenes cards (`imageUrl`).
+imports nothing from the rest of the monorepo (only `@cloudflare/puppeteer`,
+`@sentry/cloudflare` and its own relative modules), and nothing in the monorepo
+imports it. Its couplings to the rest of the system are var-gated: the app Worker
+points `og:image` at the GET, and the Django backend nudges the POST when a scene
+is saved and hands the GET's URL to the app's My Scenes cards (`imageUrl`).
 
 Design + rationale: `docs/superpowers/specs/2026-08-15-screenshot-cost-protection-design.md`
 (ADR-0002), building on `docs/superpowers/specs/2026-08-08-og-per-scene-image-design.md`.
@@ -167,7 +167,9 @@ the app deploy, so a failed/unprovisioned render deploy can never gate a release
 RENDER_SECRET`.
 4. Delete the R2 bucket `math3d-screenshots`.
 5. Narrow `CLOUDFLARE_API_TOKEN` back to Workers-only scopes.
-6. Delete this package (`packages/screenshots`). Nothing else imports it, so no
+6. Delete the `SCREENSHOTS_SENTRY_DSN` GitHub Actions variable and the Worker's
+   Sentry project.
+7. Delete this package (`packages/screenshots`). Nothing else imports it, so no
    other code changes are needed. (The backend side is a separate teardown and
    is dark once step 1 is done: the `scenes.screenshots` reservation module —
    see ADR-0002 — and `MiniScene.imageUrl`, with its OpenAPI types and the

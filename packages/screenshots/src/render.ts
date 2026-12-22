@@ -1,7 +1,6 @@
 import puppeteer from "@cloudflare/puppeteer";
 import type { Env } from "./env";
 import { sceneFrameUrl } from "./keys";
-import { withTimeout } from "./withTimeout";
 
 // A scene that can't draw sets data-scene-error instead of data-scene-ready.
 const SETTLED_SELECTOR = '[data-scene-ready="true"], [data-scene-error]';
@@ -10,6 +9,25 @@ const NAV_TIMEOUT_MS = 15_000; // page-load nav bound; RENDER_DEADLINE_MS is aut
 // give it headroom, but keep it below RENDER_DEADLINE_MS (the authoritative bound
 // that closes the browser). Ordering: RENDER_DEADLINE_MS > READY_TIMEOUT_MS.
 const READY_TIMEOUT_MS = 18_000;
+
+/** Rejects if `fn` outlives the deadline. It does not stop `fn`. */
+export const withTimeout = async <T>(
+  deadlineMs: number,
+  fn: () => Promise<T>,
+): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`deadline of ${deadlineMs}ms passed`)),
+      deadlineMs,
+    );
+  });
+  try {
+    return await Promise.race([fn(), deadline]);
+  } finally {
+    clearTimeout(timer!);
+  }
+};
 
 /**
  * Render {FRAME_ORIGIN}/app/frame/{key} to a 1200x630 PNG. Waits for

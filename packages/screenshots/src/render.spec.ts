@@ -1,7 +1,6 @@
 import { env } from "cloudflare:test";
 import { expect, it, vi } from "vitest";
-import { renderScene } from "./render";
-import { withTimeout } from "./withTimeout";
+import { renderScene, withTimeout } from "./render";
 
 it("withTimeout rejects and lets finally run when work outlives the deadline", async () => {
   vi.useFakeTimers();

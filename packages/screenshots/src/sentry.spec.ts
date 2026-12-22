@@ -9,7 +9,10 @@ import { renderScene } from "./render";
 
 // In its own file because the SDK caches its client, and so its DSN, per isolate.
 
-vi.mock("./render", () => ({ renderScene: vi.fn() }));
+vi.mock(import("./render"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  renderScene: vi.fn(),
+}));
 
 it("reports a failed render to Sentry, without the request's headers or body", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
