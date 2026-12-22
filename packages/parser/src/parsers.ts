@@ -17,6 +17,7 @@ import {
   casesRule,
   decoratedNameRule,
   primeRule,
+  nullDelimiterRule,
 } from "./rules";
 
 // MathLive serializes a single-digit root unbraced: \sqrt2.
@@ -77,6 +78,8 @@ const parserRules: ParserRule[] = [
   primeRule,
   // Before the rules that rewrite the `\\`, braces, `\left` and `\text{…}` it reads.
   casesRule,
+  // After casesRule, which reads the `\right.` that closes a pasted array.
+  nullDelimiterRule,
   // Before decorativeTextRule, which strips the `\operatorname` this rule reads.
   logicWordRule,
   relationRule,

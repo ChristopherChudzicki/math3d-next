@@ -11,6 +11,7 @@ import relationRule, { logicWordRule } from "./relationRule";
 import casesRule from "./casesRule";
 import decoratedNameRule, { ACCENTS } from "./decoratedNameRule";
 import primeRule from "./primeRule";
+import nullDelimiterRule from "./nullDelimiterRule";
 import { FUNCTION_ARITY } from "./functionNames";
 import { isNameCommand } from "./util";
 
@@ -31,6 +32,7 @@ export {
   casesRule,
   decoratedNameRule,
   primeRule,
+  nullDelimiterRule,
   FUNCTION_ARITY,
   isNameCommand,
 };
