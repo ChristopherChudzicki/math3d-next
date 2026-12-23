@@ -135,11 +135,9 @@ describe("a number after a negated group multiplies it", () => {
     }
   });
 
-  // Parentheses would change how mathjs reads what follows the number: `3/4x`
-  // is (3/4)x only after a bare number, and `(1.2).3` multiplies where
-  // `1.2.3` errors. These error, as they do without the rule.
-  test.each(["-\\frac{1}{2}3/4x", "-\\left(x\\right)1.2.3"])(
-    "%s is still an error",
+  // Parentheses would change how mathjs reads what follows the number.
+  test.each(["-\\frac{1}{2}3\\div4\\pi", "-\\left(x\\right)1.2.3"])(
+    "%s is an error",
     (latex) => {
       expect(() => parser.parse(latex)).toThrow(/Unexpected part/);
     },

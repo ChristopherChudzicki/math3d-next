@@ -9,7 +9,7 @@ const NUMBER_AT = new RegExp(NUMBER, "y");
 // A sign after one of these is binary: `x - (1)2`.
 const OPERAND_END = /[\w$.)\]!'%]/;
 
-// Words mathjs reads as operators after an operand.
+// Operator words. A sign after one is unary: `x and -(1)2`.
 const OPERATOR_WORD = /(?:^|[^\w$])(?:and|or|xor|not|mod|to|in)$/;
 
 const skipSpaces = (text: string, from: number) => {
@@ -31,10 +31,9 @@ const numberEnd = (text: string, at: number) => {
 };
 
 /**
- * Whether mathjs reads what follows the number at `end` differently once the
- * number is in parentheses: another number, which it refuses after a number
- * (`-(1)2 3`), or `/`, a number, and a name or `(`, which it groups as
- * `(3/4)x` only after a bare number (`-(1)3/4x`).
+ * Whether parentheses would change what mathjs makes of the text after the
+ * number: a second number (`-(1)2 3`), or `/`, a number and a name or `(`
+ * (`-(1)3/4x`).
  */
 const needsBareNumber = (text: string, end: number): boolean => {
   const i = skipSpacesForward(text, end);
@@ -75,8 +74,6 @@ const isNegatedGroup = (text: string, close: number): boolean => {
  * after an operator node such as `-(1)`, so `-(1)2` errors. A number in
  * parentheses is a factor there too. Writing `*` instead would bind looser
  * than the implicit product: `1/-\frac{1}{2}3` would no longer divide by it.
- * Where the parentheses would change how mathjs reads what follows, the number
- * stays bare and the text errors.
  */
 const negatedGroupRule: TextParserRule = {
   type: ParserRuleType.Text,
