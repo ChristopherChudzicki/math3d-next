@@ -110,6 +110,11 @@ test("Unbracketed exponent conversion", () => {
   expect(parser.preprocess(input)).toBe(expected);
 });
 
+test("a dot after an exponent doesn't multiply", () => {
+  const scope = new Map(Object.entries({ x: 2, y: 3 }));
+  expect(() => parser.parse("x^2.y").evaluate(scope)).toThrow();
+});
+
 describe("a number after a negated group multiplies it", () => {
   test.each([
     ["-\\frac{1}{2}231", -115.5],
