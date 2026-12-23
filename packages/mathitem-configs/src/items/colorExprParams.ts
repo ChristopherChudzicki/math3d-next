@@ -1,10 +1,7 @@
 type SurfaceKind = "explicit" | "parametric" | "polar";
 
-// Inside a function's parentheses, MathLive drops a plain "(" that does not
-// directly follow a function name (`rescale_z(z)` would read as `rescale_z z`),
-// so the inner parens use \left \right.
 const DEFAULT_COLOR_RHS =
-  "\\operatorname{mod}(\\operatorname{rescale}_z\\left(z\\right),1)";
+  "\\operatorname{mod}\\left(\\operatorname{rescale}_z\\left(z\\right),1\\right)";
 
 /** Stands in for a coordinate whose name is taken: a `$` name, which a user reads but can't define. */
 const standIn = (coordinate: string) => `\\$${coordinate}`;

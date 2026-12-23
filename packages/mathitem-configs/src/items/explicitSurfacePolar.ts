@@ -63,7 +63,7 @@ const defaultValues: ExplicitSurfacePolarProperties = {
   expr: {
     type: "function",
     params: ["r", "\\theta"],
-    rhs: "\\frac{1}{4} \\cdot r^2 \\cdot \\cos(3\\theta)",
+    rhs: "\\frac{1}{4}\\cdot r^2\\cdot\\cos\\left(3\\theta\\right)",
   },
   domain: {
     type: "array",
@@ -71,12 +71,12 @@ const defaultValues: ExplicitSurfacePolarProperties = {
       {
         type: "function",
         params: ["\\theta"],
-        rhs: "\\left[0, 3\\right]",
+        rhs: "\\left[0,3\\right]",
       },
       {
         type: "function",
         params: ["r"],
-        rhs: "\\left[-\\pi, \\pi\\right]",
+        rhs: "\\left[-\\pi,\\pi\\right]",
       },
     ],
   },

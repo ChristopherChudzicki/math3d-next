@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[-6, -4, 2\\right]",
-        "target": "\\left[0, 0, 0\\right]",
+        "position": "\\left[-6,-4,2\\right]",
+        "target": "\\left[0,0,0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -196,7 +196,7 @@
         "expr": {
           "type": "function",
           "params": ["x", "y"],
-          "rhs": "\\sqrt\\left(x\\right)"
+          "rhs": "\\sqrt{x}"
         },
         "domain": {
           "type": "array",
@@ -204,12 +204,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-2, 2\\right]"
+              "rhs": "\\left[-2,2\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-2, 2\\right]"
+              "rhs": "\\left[-2,2\\right]"
             }
           ]
         },
@@ -246,14 +246,14 @@
         "expr": {
           "type": "function",
           "params": ["t"],
-          "rhs": "\\left[t, 1/t, 0\\right]"
+          "rhs": "\\left[t,1/t,0\\right]"
         },
         "domain": {
           "type": "array",
           "items": [
             {
               "type": "expr",
-              "expr": "\\left[-2, 2\\right]"
+              "expr": "\\left[-2,2\\right]"
             }
           ]
         },
@@ -285,12 +285,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-2, 2\\right]"
+              "rhs": "\\left[-2,2\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-2, 2\\right]"
+              "rhs": "\\left[-2,2\\right]"
             }
           ]
         },

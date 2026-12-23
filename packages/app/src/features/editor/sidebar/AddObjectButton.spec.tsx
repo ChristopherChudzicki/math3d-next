@@ -41,7 +41,7 @@ test("Piecewise Function adds a Variable holding a two-piece cases", async () =>
       description: "Piecewise Function",
       value: {
         type: "assignment",
-        lhs: "f(x)",
+        lhs: "f\\left(x\\right)",
         rhs: String.raw`\begin{cases}\placeholder{} & \placeholder{} \\ \placeholder{} & \text{otherwise}\end{cases}`,
       },
     },

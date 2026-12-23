@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[-6, -4, 2\\right]",
-        "target": "\\left[0, 0, 0\\right]",
+        "position": "\\left[-6,-4,2\\right]",
+        "target": "\\left[0,0,0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -183,11 +183,11 @@
       "id": "1",
       "type": "POINT",
       "properties": {
-        "coords": "\\left[1, 1, 1\\right]",
+        "coords": "\\left[1,1,1\\right]",
         "description": "Point",
         "size": "16",
         "visible": true,
-        "calculatedVisibility": "s < 0",
+        "calculatedVisibility": "s<0",
         "useCalculatedVisibility": true,
         "color": "#ff0000",
         "opacity": "1",
@@ -202,11 +202,11 @@
       "id": "2",
       "type": "POINT",
       "properties": {
-        "coords": "\\left[-1, -1, 1\\right]",
+        "coords": "\\left[-1,-1,1\\right]",
         "description": "Point",
         "size": "16",
         "visible": true,
-        "calculatedVisibility": "s > 0",
+        "calculatedVisibility": "s>0",
         "useCalculatedVisibility": true,
         "color": "#00aa00",
         "opacity": "1",
@@ -242,12 +242,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             }
           ]
         },
@@ -289,12 +289,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-2, 2\\right]"
+              "rhs": "\\left[-2,2\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-2, 2\\right]"
+              "rhs": "\\left[-2,2\\right]"
             }
           ]
         },
@@ -336,12 +336,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-2.5, 2.5\\right]"
+              "rhs": "\\left[-2.5,2.5\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-2.5, 2.5\\right]"
+              "rhs": "\\left[-2.5,2.5\\right]"
             }
           ]
         },

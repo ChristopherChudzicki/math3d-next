@@ -391,7 +391,7 @@ test("Editing the default color map keeps its parentheses", async ({
   await expect
     .poll(() => mf.evaluate(getLatex))
     .toBe(
-      String.raw`\operatorname{mod}(\operatorname{\mathrm{rescale}}_{z}\left(z\right),1)`,
+      String.raw`\operatorname{mod}\left(\operatorname{\mathrm{rescale}}_{z}\left(z\right),1\right)`,
     );
 });
 
@@ -404,7 +404,7 @@ test("Typing ')' closes a '(' typed before existing content", async ({
   await expect
     .poll(() => mf.evaluate(getLatex))
     .toBe(
-      String.raw`\left(z\right)\operatorname{mod}(\operatorname{\mathrm{rescale}}_{z}\left(z\right),1)`,
+      String.raw`\left(z\right)\operatorname{mod}\left(\operatorname{\mathrm{rescale}}_{z}\left(z\right),1\right)`,
     );
 });
 

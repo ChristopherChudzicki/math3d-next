@@ -19,8 +19,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[-6, -4, 2\\right]",
-        "target": "\\left[0, 0, 0\\right]",
+        "position": "\\left[-6,-4,2\\right]",
+        "target": "\\left[0,0,0\\right]",
         "updateOnDrag": "true",
         "useRelative": "false"
       }
@@ -129,7 +129,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -148,7 +148,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -167,7 +167,7 @@
         "zBias": "0",
         "zOrder": "",
         "width": "1/2",
-        "divisions": "\\left[10, 10\\right]",
+        "divisions": "\\left[10,10\\right]",
         "snap": "false"
       }
     },
@@ -198,22 +198,22 @@
           "items": [
             {
               "type": "expr",
-              "expr": "\\left[-5, 5\\right]"
+              "expr": "\\left[-5,5\\right]"
             },
             {
               "type": "expr",
-              "expr": "\\left[-4, 4\\right]"
+              "expr": "\\left[-4,4\\right]"
             },
             {
               "type": "expr",
-              "expr": "\\left[-2, 2\\right]"
+              "expr": "\\left[-2,2\\right]"
             }
           ]
         },
         "lhs": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\left(\\sqrt\\left(\\left(x+1.5\\right)^2+y^2\\right)-2\\right)^2 + z^2"
+          "rhs": "\\left(\\sqrt{\\left(x+1.5\\right)^2+y^2}-2\\right)^2+z^2"
         },
         "rhs": {
           "type": "function",
@@ -242,22 +242,22 @@
           "items": [
             {
               "type": "expr",
-              "expr": "\\left[-5, 5\\right]"
+              "expr": "\\left[-5,5\\right]"
             },
             {
               "type": "expr",
-              "expr": "\\left[-4, 4\\right]"
+              "expr": "\\left[-4,4\\right]"
             },
             {
               "type": "expr",
-              "expr": "\\left[-2, 2\\right]"
+              "expr": "\\left[-2,2\\right]"
             }
           ]
         },
         "lhs": {
           "type": "function",
           "params": ["x", "y", "z"],
-          "rhs": "\\left(\\sqrt\\left(\\left(x-1.5\\right)^2+y^2\\right)-2\\right)^2 + z^2"
+          "rhs": "\\left(\\sqrt{\\left(x-1.5\\right)^2+y^2}-2\\right)^2+z^2"
         },
         "rhs": {
           "type": "function",
@@ -286,15 +286,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "\\left[-5, 5\\right]"
+              "expr": "\\left[-5,5\\right]"
             },
             {
               "type": "expr",
-              "expr": "\\left[-4, 4\\right]"
+              "expr": "\\left[-4,4\\right]"
             },
             {
               "type": "expr",
-              "expr": "\\left[-2, 2\\right]"
+              "expr": "\\left[-2,2\\right]"
             }
           ]
         },

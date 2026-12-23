@@ -11,8 +11,8 @@
         "isPanEnabled": "false",
         "isZoomEnabled": "true",
         "isRotateEnabled": "true",
-        "position": "\\left[0.9, -1.6, 0.9\\right]",
-        "target": "\\left[0, 0, 0\\right]",
+        "position": "\\left[0.9,-1.6,0.9\\right]",
+        "target": "\\left[0,0,0\\right]",
         "updateOnDrag": "true",
         "useRelative": "true"
       }
@@ -196,7 +196,7 @@
         "expr": {
           "type": "function",
           "params": ["u", "v"],
-          "rhs": "\\left[2\\cos\\left(u\\right)\\sin\\left(v\\right), 2\\sin\\left(u\\right)\\sin\\left(v\\right), 2\\cos\\left(v\\right)\\right]"
+          "rhs": "\\left[2\\cos\\left(u\\right)\\sin\\left(v\\right),2\\sin\\left(u\\right)\\sin\\left(v\\right),2\\cos\\left(v\\right)\\right]"
         },
         "domain": {
           "type": "array",
@@ -204,12 +204,12 @@
             {
               "type": "function",
               "params": ["v"],
-              "rhs": "\\left[0, 2\\pi\\right]"
+              "rhs": "\\left[0,2\\pi\\right]"
             },
             {
               "type": "function",
               "params": ["u"],
-              "rhs": "\\left[0, \\pi\\right]"
+              "rhs": "\\left[0,\\pi\\right]"
             }
           ]
         },
@@ -251,12 +251,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             }
           ]
         },
@@ -298,12 +298,12 @@
             {
               "type": "function",
               "params": ["y"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             },
             {
               "type": "function",
               "params": ["x"],
-              "rhs": "\\left[-3, 3\\right]"
+              "rhs": "\\left[-3,3\\right]"
             }
           ]
         },
@@ -339,15 +339,15 @@
           "items": [
             {
               "type": "expr",
-              "expr": "\\left[-3, 3\\right]"
+              "expr": "\\left[-3,3\\right]"
             },
             {
               "type": "expr",
-              "expr": "\\left[-3, 3\\right]"
+              "expr": "\\left[-3,3\\right]"
             },
             {
               "type": "expr",
-              "expr": "\\left[-1.5, 1.5\\right]"
+              "expr": "\\left[-1.5,1.5\\right]"
             }
           ]
         },
@@ -384,14 +384,14 @@
         "expr": {
           "type": "function",
           "params": ["t"],
-          "rhs": "\\left[0.5\\cos\\left(t\\right), 0.5\\sin\\left(t\\right), t/4\\right]"
+          "rhs": "\\left[0.5\\cos\\left(t\\right),0.5\\sin\\left(t\\right),t/4\\right]"
         },
         "domain": {
           "type": "array",
           "items": [
             {
               "type": "expr",
-              "expr": "\\left[-2\\pi, 2\\pi\\right]"
+              "expr": "\\left[-2\\pi,2\\pi\\right]"
             }
           ]
         },

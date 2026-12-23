@@ -68,22 +68,22 @@ const defaultValues: VectorFieldProperties = {
     items: [
       {
         type: "expr",
-        expr: "\\left[-5, 5\\right]",
+        expr: "\\left[-5,5\\right]",
       },
       {
         type: "expr",
-        expr: "\\left[-5, 5\\right]",
+        expr: "\\left[-5,5\\right]",
       },
       {
         type: "expr",
-        expr: "\\left[-5, 5\\right]",
+        expr: "\\left[-5,5\\right]",
       },
     ],
   },
   expr: {
     type: "function",
     params: ["x", "y", "z"],
-    rhs: "\\frac{\\left[y, -x, 0\\right]}{\\sqrt{x^2 + y^2}}",
+    rhs: "\\frac{\\left[y,-x,0\\right]}{\\sqrt{x^2+y^2}}",
   },
   samples1: "10",
   samples2: "10",
