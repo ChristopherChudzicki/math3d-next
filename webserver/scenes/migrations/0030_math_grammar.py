@@ -13,7 +13,11 @@ def forwards(apps, schema_editor):
     # Legacy rows are re-translated, so rewritten, on each GET (api.get_scene).
     Scene = apps.get_model("scenes", "Scene")
     changed = []
-    scenes = Scene.objects.filter(is_legacy=False).only("id", "items")
+    # Locked, so a save by the release still serving waits for the migration
+    # and `bulk_update` can't overwrite it.
+    scenes = (
+        Scene.objects.filter(is_legacy=False).select_for_update().only("id", "items")
+    )
     for scene in scenes.iterator(chunk_size=BATCH):
         items = [_migrate(item) for item in scene.items]
         if items != scene.items:

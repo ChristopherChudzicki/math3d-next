@@ -2,7 +2,7 @@ import pytest
 
 from scenes.legacy_scene_utils.math_grammar import (
     dot_stars,
-    fence_pairs,
+    rewrite,
     rewrite_scene,
     strip_spaces,
 )
@@ -15,6 +15,7 @@ from scenes.legacy_scene_utils.math_grammar import (
         ("a + b= \\left( c \\right) \\cdot d", "a+b=\\left(c\\right)\\cdot d"),
         # At either end of the text, a tab or line break too.
         (" 2\\pi \t\n", "2\\pi"),
+        ("a < b | c : d > e", "a<b|c:d>e"),
         # `e` alone is a name, not a number's exponent.
         ("e - x", "e-x"),
         # One space is enough before a letter.
@@ -35,7 +36,7 @@ def test_strips_spaces(latex, expected):
     ("latex", "expected"),
     [
         # A letter after `\cdot` would join its name without the space.
-        ("2*x", "2\\cdot x"),
+        ("2*X", "2\\cdot X"),
         ("x*2", "x\\cdot2"),
         ("\\pi*\\theta", "\\pi\\cdot\\theta"),
         (
@@ -43,6 +44,8 @@ def test_strips_spaces(latex, expected):
             "\\left(a\\right)\\cdot\\left(b\\right)",
         ),
         ("\\text{a*b}*c", "\\text{a*b}\\cdot c"),
+        # mathjs's elementwise product, here after a decimal `2.`.
+        ("2.*x", "2\\cdot x"),
     ],
 )
 def test_writes_each_star_as_cdot(latex, expected):
@@ -73,60 +76,19 @@ def test_writes_each_star_as_cdot(latex, expected):
         "2e - 3",
         # Joined, this would read as the elementwise `2 ./ x`.
         "2. /x",
-        # A `cases` cell, as MathLive writes it.
-        "\\begin{cases}\\pi & x>0\\\\ 2 & \\text{otherwise}\\end{cases}",
+        # Joined, this would read as `n != 2`.
+        "n! =2",
+        # A `cases` row, as MathLive writes it.
+        "\\begin{cases}\\pi & x>0\\\\ -\\frac{1}{2} & \\text{otherwise}\\end{cases}",
     ],
 )
 def test_keeps_spaces(latex):
     assert strip_spaces(latex) == latex
 
 
-@pytest.mark.parametrize(
-    ("latex", "expected"),
-    [
-        ("f(x)", "f\\left(x\\right)"),
-        ("g((a)b)", "g\\left(\\left(a\\right)b\\right)"),
-        # A group that opens and closes inside the pair.
-        ("(a^{2}\\left[b\\right])", "\\left(a^{2}\\left[b\\right]\\right)"),
-        # Within one brace group, fence or cell.
-        ("\\frac{(a)}{b}", "\\frac{\\left(a\\right)}{b}"),
-        (
-            "\\begin{cases}(a)&x<0\\\\(b)&x>0\\end{cases}",
-            "\\begin{cases}\\left(a\\right)&x<0\\\\\\left(b\\right)&x>0\\end{cases}",
-        ),
-        # The unmatched `(` is kept; the pair inside it is fenced.
-        ("((a)", "(\\left(a\\right)"),
-        # Unbalanced braces, which the paren fence leaves alone.
-        ("{(a)", "{\\left(a\\right)"),
-        ("}(a)", "}\\left(a\\right)"),
-        # An escaped brace as a fence's delimiter opens no brace group.
-        ("(\\left\\{a\\right.)", "\\left(\\left\\{a\\right.\\right)"),
-    ],
-)
-def test_fences_plain_pairs(latex, expected):
-    assert fence_pairs(latex) == expected
-
-
-@pytest.mark.parametrize(
-    "latex",
-    [
-        "f\\left(x\\right)",
-        # Split across braces, a fence, a cell or an environment.
-        "\\frac{(a}{b)}",
-        "(a\\left[b)\\right]",
-        "(a&b)",
-        "(a\\\\b)",
-        "\\begin{cases}(a\\end{cases})",
-        # An arrow is a command, not a fence that would end the brace group.
-        "(a{\\rightarrow b)}",
-        # Escaped.
-        "\\(a\\)",
-        "\\text{if (a)}",
-        ")a(",
-    ],
-)
-def test_leaves_other_parentheses(latex):
-    assert fence_pairs(latex) == latex
+def test_rewrite_dots_a_star_before_stripping_spaces():
+    # The space is beside a command only once `.*` is `\\cdot`.
+    assert rewrite("2 .*(x)") == "2\\cdot\\left(x\\right)"
 
 
 def test_rewrites_left_sides_and_parameters_and_no_plain_text():

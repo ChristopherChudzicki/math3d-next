@@ -32,6 +32,7 @@ def _stored(items: list, is_legacy=False) -> Scene:
         ("\\max(a, b)+\\pi +\\pi r", "\\max\\left(a,b\\right)+\\pi+\\pi r"),
         ("\\text{a, (b)}", "\\text{a, (b)}"),
         ("2 * \\pi *x", "2\\cdot\\pi\\cdot x"),
+        ("e^(a)", "e^{\\left(a\\right)}"),
         # A `(` and `)` in different cells are no pair.
         (
             "\\begin{cases}(a&b)\\\\(c)&d\\end{cases}",
