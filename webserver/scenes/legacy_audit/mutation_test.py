@@ -12,7 +12,7 @@ import pytest
 
 from scenes.legacy_audit import expected
 from scenes.legacy_audit.compare import compare_scene
-from scenes.legacy_scene_utils import constants, primes, reserved_names
+from scenes.legacy_scene_utils import constants, math_grammar, primes, reserved_names
 from scenes.legacy_scene_utils.translate import ItemMigrator
 from scenes.management.commands.export_legacy_audit import export_line
 from scenes.models import LegacyScene
@@ -27,7 +27,7 @@ DEHYDRATED = {
     "metadata": {"title": "t", "creationDate": '"2020-01-01T00:00:00Z"'},
     "sortableTree": {
         "root": ["f"],
-        "f": ["s", "p", "v", "slider", "w", "q", "c", "k", "n"],
+        "f": ["s", "p", "v", "slider", "w", "q", "c", "k", "n", "h"],
     },
     "folders": {"f": {"description": "Mine"}},
     "mathGraphics": {
@@ -58,6 +58,9 @@ DEHYDRATED = {
     "mathSymbols": {
         "slider": {"type": "VARIABLE_SLIDER", "name": "a", "value": "2"},
         "w": {"type": "VARIABLE", "name": "\\sec", "value": "3"},
+        # A left side's parentheses, which only the translator's last rewrite
+        # fences.
+        "h": {"type": "VARIABLE", "name": "h(t)", "value": "t"},
     },
     "sliderValues": {"slider": 2},
 }
@@ -174,3 +177,9 @@ def test_a_skipped_prime_rewrite_is_flagged(monkeypatch):
     assert ("n", "expr.rhs") not in _mismatches()
     monkeypatch.setattr(primes, "rewrite_properties", lambda properties: properties)
     assert ("n", "expr.rhs") in _mismatches()
+
+
+def test_a_skipped_grammar_rewrite_is_flagged(monkeypatch):
+    assert ("h", "value.lhs") not in _mismatches()
+    monkeypatch.setattr(math_grammar, "rewrite_scene", lambda items: items)
+    assert ("h", "value.lhs") in _mismatches()

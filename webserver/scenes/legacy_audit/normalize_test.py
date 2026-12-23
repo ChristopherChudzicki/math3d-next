@@ -97,6 +97,26 @@ def test_name_rewritten_applies_the_script_rewrite():
     assert name_rewritten("x_{a}_b") == ("x_{a_{b}}", ["script_rewrite"])
 
 
+def test_name_rewritten_strips_spaces_and_fences_parentheses():
+    assert name_rewritten("f(x, y)") == (
+        "f\\left(x,y\\right)",
+        ["space_strip", "paren_fence"],
+    )
+
+
+def test_rewritten_strips_spaces_after_the_constants():
+    # The space follows a command only once `PI` is `\pi`.
+    assert rewritten("PI +1", rewritten_constants={"PI"}) == (
+        "\\pi+1",
+        ["constant_rewrite", "space_strip"],
+    )
+
+
+def test_rewritten_writes_a_star_as_cdot_before_stripping_spaces():
+    # The space is beside a command only once `.*` is `\cdot`.
+    assert rewritten("2 .*x") == ("2\\cdot x", ["star_dot", "space_strip"])
+
+
 def test_rewritten_converts_non_ascii_first():
     assert rewritten("f(θ)=θ") == ("\\theta", ["ascii_rewrite", "definition_rewrite"])
 

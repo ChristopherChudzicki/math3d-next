@@ -71,7 +71,7 @@ def test_a_scene_is_renamed_throughout_and_noted():
     )
     items = _items(translated)
     assert items["v"]["value"]["lhs"] == "\\hat{e}_{\\theta_{i}}"
-    assert items["w"]["value"]["rhs"] == "2\\cdot \\hat{e}_{\\theta_{i}}"
+    assert items["w"]["value"]["rhs"] == "2\\cdot\\hat{e}_{\\theta_{i}}"
     assert "scene: Renamed ê\\theta_i to e$hat_theta_i: ê is not ASCII." in [
         issue.message for issue in translated.issues
     ]
