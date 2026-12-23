@@ -12,7 +12,7 @@ import pydantic
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from scenes.legacy_scene_utils import accented_names, constants
+from scenes.legacy_scene_utils import accented_names, constants, math_grammar
 from scenes.legacy_scene_utils.default_data import set_defaults
 from scenes.legacy_scene_utils.issue_log import Issue, IssueLog
 from scenes.legacy_scene_utils.non_ascii import convert_items
@@ -185,6 +185,8 @@ def _translate_items(
         items = accented_names.decorate(items, migrator.log)
     items, renamed = rename_scene(items, migrator.log)
     items = constants.rewrite_scene(items)
+    # Last, so it reads the text the rewrites above write.
+    items = math_grammar.rewrite_scene(items)
 
     metadata = dehydrated["metadata"]
     creation_date = metadata.get("creationDate")

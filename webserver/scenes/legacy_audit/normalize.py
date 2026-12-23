@@ -16,6 +16,7 @@ from scenes.legacy_scene_utils import (
     definitions,
     exponents,
     log10,
+    math_grammar,
     mathjs3,
     mathquill,
     non_ascii,
@@ -107,6 +108,10 @@ def _decorated(value: str) -> tuple[str, list[str]]:
 
 
 _DECORATE: _Rewrite = ("accented_name", _decorated)
+# The translator's last three rewrites, of every math text and name.
+_SPACE_STRIP: _Rewrite = ("space_strip", lambda v: (math_grammar.strip_spaces(v), []))
+_STAR_DOT: _Rewrite = ("star_dot", lambda v: (math_grammar.dot_stars(v), []))
+_PAIR_FENCE: _Rewrite = ("pair_fence", lambda v: (math_grammar.fence_pairs(v), []))
 
 
 def _renamed(renames: reserved_names.Renames, params: Iterable[str]) -> _Rewrite:
@@ -139,6 +144,9 @@ def name_rewritten(
             _SCRIPTS,
             _DECORATE,
             _renamed(renames, params),
+            _SPACE_STRIP,
+            _STAR_DOT,
+            _PAIR_FENCE,
         ],
     )
 
@@ -177,9 +185,9 @@ def rewritten(
     # rewrite_mathjs3 (with the exponent and log10 rewrites), rewrite_pdiff,
     # rewrite_operators, then translate_item's definition removal, bracket
     # fence, paren fence, script rewrite and prime rewrite, then
-    # _translate_items' decorated names, renames and constants. The ASCII
-    # conversion and decorated names here are per value, so they skip the
-    # translator's scene-wide checks.
+    # _translate_items' decorated names, renames, constants, space strip, star
+    # rewrite and pair fence. The ASCII conversion and decorated names here are
+    # per value, so they skip the translator's scene-wide checks.
     return _applied(
         value,
         [
@@ -203,6 +211,9 @@ def rewritten(
             _DECORATE,
             _renamed(renames, params),
             _constants(rewritten_constants, params),
+            _SPACE_STRIP,
+            _STAR_DOT,
+            _PAIR_FENCE,
         ],
     )
 
