@@ -48,7 +48,8 @@ const expectTypedIntoOpenPopover = async (
 ) => {
   await expect(moreSettings.root).toBeVisible();
   await expect(zBias).toBeFocused();
-  // toHaveJSProperty crashes Playwright's Firefox (1572) on this field.
+  // toHaveJSProperty crashes Firefox 159 here: it reads ariaLabelledByElements
+  // in the page's world after getByLabel read it in Playwright's isolated one.
   await expect.poll(() => zBias.evaluate(getLatex)).toBe("7+2");
 };
 
