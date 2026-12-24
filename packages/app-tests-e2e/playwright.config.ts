@@ -22,12 +22,11 @@ export default defineConfig({
   testDir: "src/",
   testMatch: "**/?(*.)+(test).ts",
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : "50%",
   reporter: "html",
   use: {
     baseURL: env.TEST_APP_URL,
-    trace: "on-first-retry",
+    trace: process.env.CI ? "retain-on-failure" : "off",
   },
   // Start the frontend if nothing is serving TEST_APP_URL yet. Locally an
   // already-running dev server is reused (or one is started); in CI the

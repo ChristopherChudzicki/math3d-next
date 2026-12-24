@@ -58,9 +58,10 @@ test("build default OG image", async ({ page, prepareScene }) => {
   // 1. Render the torus scene and screenshot it.
   const key = await prepareScene({ ...buildTorusScene(), title: "OG default" });
   await page.goto(`/app/frame/${key}`);
-  await page.waitForSelector('[data-testid="scene"][data-scene-ready="true"]', {
-    timeout: 60_000,
-  });
+  await expect(page.getByTestId("scene")).toHaveAttribute(
+    "data-scene-ready",
+    "true",
+  );
   const raw = await page.getByTestId("scene").screenshot();
 
   // `data-scene-ready` is a wall-clock quiescence heuristic, not a hard paint

@@ -19,9 +19,10 @@ test("frame page captures the scene after it renders, not blank", async ({
   const key = await prepareScene(scene.json());
 
   await page.goto(`/app/frame/${key}?renderer=mathbox`);
-  await page.waitForSelector('[data-testid="scene"][data-scene-ready="true"]', {
-    timeout: 60_000,
-  });
+  await expect(page.getByTestId("scene")).toHaveAttribute(
+    "data-scene-ready",
+    "true",
+  );
   const png = await page.getByTestId("scene").screenshot();
   const ratio = await colorfulPixelRatio(png);
 
