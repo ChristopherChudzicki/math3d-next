@@ -15,7 +15,23 @@ env:
 
 jobs:
   e2e-tests:
+    name: e2e-tests (${{ matrix.name }})
     timeout-minutes: 60
+    # WebKit needs system libraries from apt, whose mirrors fail at times; in a
+    # leg of its own, that can't block the Chromium tests. A Playwright project
+    # named in neither leg never runs in CI.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # No --with-deps: the runner image ships Chrome's system libraries.
+          - name: chromium
+            install: chromium
+            projects: --project=unit --project=chromium
+          # Chromium too: the `setup` project, which both depend on, uses it.
+          - name: firefox, webkit
+            install: --with-deps chromium firefox webkit
+            projects: --project=firefox --project=webkit
     # Pinned to 24.04 (not 26.04 like the other jobs) because Playwright 1.57
     # can't install browser deps on ubuntu-26.04-x64 yet. The backend under test
     # runs in Docker, so this runner's OS has no Heroku-parity relevance. Bump to
@@ -81,7 +97,9 @@ jobs:
       # The frontend is served by Playwright's webServer config (`yarn preview`
       # in CI), which waits for the URL to be ready before running tests.
       - name: Install Playwright Browsers
-        run: yarn workspace app-tests-e2e playwright install --with-deps chromium firefox webkit
+        # A hung install would otherwise use up the job's whole hour.
+        timeout-minutes: 5
+        run: yarn workspace app-tests-e2e playwright install ${{ matrix.install }}
       - name: Wait for backend
         run: |
           timeout 600 bash -c "until [ -f '$RUNNER_TEMP/backend.status' ]; do sleep 1; done"
@@ -90,12 +108,12 @@ jobs:
           echo "::endgroup::"
           exit "$(cat "$RUNNER_TEMP/backend.status")"
       - name: Run Playwright tests
-        run: yarn test-e2e
+        run: yarn test-e2e ${{ matrix.projects }}
         env:
           CI: True
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: playwright-report
+          name: playwright-report (${{ matrix.name }})
           path: packages/app-tests-e2e/playwright-report/
           retention-days: 30
