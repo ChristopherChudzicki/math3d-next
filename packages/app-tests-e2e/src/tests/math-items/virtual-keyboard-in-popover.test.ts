@@ -3,7 +3,7 @@ import { test } from "@/fixtures/users";
 import { expect } from "@playwright/test";
 import { SceneBuilder } from "@math3d/mock-api";
 import AppPage from "@/utils/pages/AppPage";
-import { getByFieldLabel } from "@/utils/selectors";
+import { getByFieldLabel, getLatex } from "@/utils/selectors";
 import type ItemSettings from "@/utils/pages/ItemSettings";
 
 const makeScene = () => {
@@ -48,7 +48,8 @@ const expectTypedIntoOpenPopover = async (
 ) => {
   await expect(moreSettings.root).toBeVisible();
   await expect(zBias).toBeFocused();
-  await expect(zBias).toHaveJSProperty("value", "7+2");
+  // toHaveJSProperty crashes Playwright's Firefox (1572) on this field.
+  await expect.poll(() => zBias.evaluate(getLatex)).toBe("7+2");
 };
 
 test("Typing into a settings popover with the virtual keyboard", async ({
