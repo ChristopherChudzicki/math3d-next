@@ -43,8 +43,6 @@ import {
   translucentPair,
 } from "@/utils/threeTransparency";
 
-test.use({ disable3d: false });
-
 const canvas = (page: Page) => page.getByTestId("scene").locator("canvas");
 
 test("three.js with ?oit=0 draws in MathBox's order: zOrder decides what a translucent item hides", async ({
@@ -405,10 +403,6 @@ test("three.js order-independent transparency on WebGL2 follows a scene's only t
   ).toPass();
   await toggleAll();
   // Only the direct path redraws `hidden` exactly on WebGL2: 0 shows it's back.
-  await expect
-    .poll(async () => pixelGap(hidden, await shot()), {
-      timeout: 15_000,
-    })
-    .toBe(0);
+  await expect.poll(async () => pixelGap(hidden, await shot())).toBe(0);
   expect(errors).toEqual([]);
 });

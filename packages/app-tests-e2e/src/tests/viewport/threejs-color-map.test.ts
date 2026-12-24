@@ -9,8 +9,6 @@ import {
 } from "@/utils/colorMapPlanes";
 import { expectThreeViewport } from "@/utils/threeViewport";
 
-test.use({ disable3d: false });
-
 test("three.js draws a color map with an outer mod per pixel, each surface by its own map", async ({
   page,
   prepareScene,

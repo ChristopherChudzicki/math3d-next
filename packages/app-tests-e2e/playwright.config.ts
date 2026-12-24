@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import env from "./src/env";
+import { CHROMIUM_3D } from "./src/projects";
 
 /**
  * The math-field files. Key events, paste and text insertion differ between
@@ -11,12 +12,18 @@ const MATH_FIELD_TESTS = [
   "**/virtual-keyboard-in-popover.test.ts",
 ];
 
+/**
+ * The files that draw the 3D scene. It is on for every test here and off for
+ * every other test (the `page` fixture in `src/fixtures/users.ts`).
+ */
+const TESTS_3D = ["**/src/tests/viewport/**/*.test.ts", "**/src/og/*.test.ts"];
+
 export default defineConfig({
   testDir: "src/",
   testMatch: "**/?(*.)+(test).ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 2 : "25%",
+  workers: process.env.CI ? 2 : "50%",
   reporter: "html",
   use: {
     baseURL: env.TEST_APP_URL,
@@ -48,6 +55,18 @@ export default defineConfig({
     },
     {
       name: "chromium",
+      testIgnore: TESTS_3D,
+      use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
+    {
+      name: CHROMIUM_3D,
+      testMatch: TESTS_3D,
+      // Headless Chromium renders in software: on a busy machine a scene can
+      // take over 15s to draw, and longer the more of them draw at once.
+      workers: 2,
+      timeout: 60_000,
+      expect: { timeout: 45_000 },
       use: { ...devices["Desktop Chrome"] },
       dependencies: ["setup"],
     },

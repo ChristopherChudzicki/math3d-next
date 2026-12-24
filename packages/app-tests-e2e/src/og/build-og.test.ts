@@ -50,9 +50,7 @@ test.skip(
   "OG image build step; run via `yarn og:build`",
 );
 
-// The frame page renders the 3D scene, so we need WebGL on and a large viewport.
 test.use({
-  disable3d: false,
   viewport: { width: OG_WIDTH * SCENE_SCALE, height: OG_HEIGHT * SCENE_SCALE },
 });
 

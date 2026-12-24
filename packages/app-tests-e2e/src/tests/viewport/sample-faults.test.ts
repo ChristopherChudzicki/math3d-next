@@ -5,8 +5,6 @@ import { collectPageErrors } from "@/utils/collectPageErrors";
 import { getByFieldLabel, getItemForm } from "@/utils/selectors";
 import { coloredShare, expectThreeViewport } from "@/utils/threeViewport";
 
-test.use({ disable3d: false });
-
 test("graphs with no value on part of their domain draw the rest and say where", async ({
   page,
   prepareScene,

@@ -9,7 +9,6 @@ import { colorfulPixelRatio } from "@/utils/colorfulPixelRatio";
 // would capture a blank or half-drawn frame. See
 // docs/superpowers/specs/2026-07-18-still-mode-readiness-handoff.md.
 // `frame-renderers.test.ts` covers the default renderer.
-test.use({ disable3d: false });
 
 test("frame page captures the scene after it renders, not blank", async ({
   page,

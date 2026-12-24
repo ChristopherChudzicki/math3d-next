@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { createV1Client } from "@math3d/api";
 import type { Scene } from "@math3d/api";
 import env from "@/env";
+import { CHROMIUM_3D } from "@/projects";
 import {
   authHeaders,
   createActiveUser,
@@ -28,12 +29,6 @@ type WorkerFixtures = {
 
 type Fixtures = {
   user: UserIdentity | "static" | "worker" | null;
-  /**
-   * When true, disables 3D MathBox rendering in the app. Defaults to true
-   * since most E2E tests only interact with the controls sidebar.
-   * Set to false for tests that need the 3D canvas (e.g., camera tests).
-   */
-  disable3d: boolean;
   /**
    * Create an active user, returning the identity and the session cookies
    * already minted for it.
@@ -64,7 +59,6 @@ const test = base.extend<Fixtures, WorkerFixtures>({
   ],
 
   user: null,
-  disable3d: true,
   // eslint-disable-next-line no-empty-pattern
   createUser: async ({}, use) => {
     const requests: Promise<{
@@ -99,7 +93,7 @@ const test = base.extend<Fixtures, WorkerFixtures>({
   /**
    * authenticated page for `user` fixture.
    */
-  page: async ({ page: basePage, browser, sessionCookies, disable3d }, use) => {
+  page: async ({ page: basePage, browser, sessionCookies }, use, testInfo) => {
     let page: Page;
     if (sessionCookies) {
       const apiUrl = new URL(env.TEST_API_URL);
@@ -141,7 +135,9 @@ const test = base.extend<Fixtures, WorkerFixtures>({
     } else {
       page = basePage;
     }
-    if (disable3d) {
+    // Decided by the project alone, so a test can't draw 3D outside the
+    // project that caps how many scenes render at once.
+    if (testInfo.project.name !== CHROMIUM_3D) {
       await page.addInitScript(() => {
         localStorage.setItem("disable3dScene", "true");
       });
