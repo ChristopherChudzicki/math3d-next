@@ -1,6 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 import env from "./src/env";
 
+/**
+ * The math-field files. Key events, paste and text insertion differ between
+ * browsers, so a math-field bug can exist in one browser only.
+ */
+const MATH_FIELD_TESTS = [
+  "**/mathfield*.test.ts",
+  "**/piecewise.test.ts",
+  "**/virtual-keyboard-in-popover.test.ts",
+];
+
 export default defineConfig({
   testDir: "src/",
   testMatch: "**/?(*.)+(test).ts",
@@ -39,6 +49,18 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
+    {
+      name: "firefox",
+      testMatch: MATH_FIELD_TESTS,
+      use: { ...devices["Desktop Firefox"] },
+      dependencies: ["setup"],
+    },
+    {
+      name: "webkit",
+      testMatch: MATH_FIELD_TESTS,
+      use: { ...devices["Desktop Safari"] },
       dependencies: ["setup"],
     },
   ],
