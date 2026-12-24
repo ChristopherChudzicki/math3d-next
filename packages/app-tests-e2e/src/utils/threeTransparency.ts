@@ -384,9 +384,7 @@ const middleColor = async (page: Page, below = 0): Promise<Rgb> => {
  */
 export const overlapColor = async (page: Page, below = 0): Promise<Rgb> => {
   await expect
-    .poll(async () => Math.min(...(await middleColor(page, below))), {
-      timeout: 15_000,
-    })
+    .poll(async () => Math.min(...(await middleColor(page, below))))
     .toBeLessThan(230);
   return middleColor(page, below);
 };
@@ -463,7 +461,7 @@ export const sharesOnce = async (
   share: keyof Awaited<ReturnType<typeof shares>>,
 ) => {
   await expect
-    .poll(async () => (await shares(page))[share], { timeout: 15_000 })
+    .poll(async () => (await shares(page))[share])
     .toBeGreaterThan(0.01);
   return shares(page);
 };

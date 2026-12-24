@@ -6,8 +6,6 @@ import { collectPageErrors } from "@/utils/collectPageErrors";
 import { decodePng } from "@/utils/decodePng";
 import { expectThreeViewport } from "@/utils/threeViewport";
 
-test.use({ disable3d: false });
-
 /**
  * An opaque red plane z = 0, seen from `camera`. From below, only ambient
  * light reaches its visible side; from above, the key light does too.

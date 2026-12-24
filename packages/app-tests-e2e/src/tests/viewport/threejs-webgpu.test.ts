@@ -7,7 +7,7 @@ import { webgpuLaunchOptions } from "@/utils/webgpuLaunchOptions";
 
 // Without an adapter three.js falls back to WebGL2, which
 // `threejs-renderer.test.ts` covers.
-test.use({ disable3d: false, launchOptions: webgpuLaunchOptions });
+test.use({ launchOptions: webgpuLaunchOptions });
 
 test("three.js draws lines on the WebGPU backend", async ({
   page,

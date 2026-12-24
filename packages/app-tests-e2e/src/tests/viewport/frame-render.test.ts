@@ -9,7 +9,6 @@ import { colorfulPixelRatio } from "@/utils/colorfulPixelRatio";
 // would capture a blank or half-drawn frame. See
 // docs/superpowers/specs/2026-07-18-still-mode-readiness-handoff.md.
 // `frame-renderers.test.ts` covers the default renderer.
-test.use({ disable3d: false });
 
 test("frame page captures the scene after it renders, not blank", async ({
   page,
@@ -20,9 +19,10 @@ test("frame page captures the scene after it renders, not blank", async ({
   const key = await prepareScene(scene.json());
 
   await page.goto(`/app/frame/${key}?renderer=mathbox`);
-  await page.waitForSelector('[data-testid="scene"][data-scene-ready="true"]', {
-    timeout: 60_000,
-  });
+  await expect(page.getByTestId("scene")).toHaveAttribute(
+    "data-scene-ready",
+    "true",
+  );
   const png = await page.getByTestId("scene").screenshot();
   const ratio = await colorfulPixelRatio(png);
 

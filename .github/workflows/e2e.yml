@@ -27,7 +27,7 @@ jobs:
           # No --with-deps: the runner image ships Chrome's system libraries.
           - name: chromium
             install: chromium
-            projects: --project=unit --project=chromium
+            projects: --project=unit --project=chromium --project=chromium-3d
           # Chromium too: the `setup` project, which both depend on, uses it.
           - name: firefox, webkit
             install: --with-deps chromium firefox webkit

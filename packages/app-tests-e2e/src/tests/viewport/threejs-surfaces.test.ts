@@ -4,8 +4,6 @@ import { test } from "@/fixtures/users";
 import { collectPageErrors } from "@/utils/collectPageErrors";
 import { coloredShare, expectThreeViewport } from "@/utils/threeViewport";
 
-test.use({ disable3d: false });
-
 const surfaces = {
   "a surface": (scene: SceneBuilder) => scene.folder().explicitSurface(),
   "an implicit surface": (scene: SceneBuilder) =>

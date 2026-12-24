@@ -50,9 +50,7 @@ test.skip(
   "OG image build step; run via `yarn og:build`",
 );
 
-// The frame page renders the 3D scene, so we need WebGL on and a large viewport.
 test.use({
-  disable3d: false,
   viewport: { width: OG_WIDTH * SCENE_SCALE, height: OG_HEIGHT * SCENE_SCALE },
 });
 
@@ -60,9 +58,10 @@ test("build default OG image", async ({ page, prepareScene }) => {
   // 1. Render the torus scene and screenshot it.
   const key = await prepareScene({ ...buildTorusScene(), title: "OG default" });
   await page.goto(`/app/frame/${key}`);
-  await page.waitForSelector('[data-testid="scene"][data-scene-ready="true"]', {
-    timeout: 60_000,
-  });
+  await expect(page.getByTestId("scene")).toHaveAttribute(
+    "data-scene-ready",
+    "true",
+  );
   const raw = await page.getByTestId("scene").screenshot();
 
   // `data-scene-ready` is a wall-clock quiescence heuristic, not a hard paint

@@ -5,9 +5,7 @@ import { SceneBuilder } from "@math3d/mock-api";
 import { test } from "@/fixtures/users";
 import { whenMathboxRendered } from "@/utils/selectors";
 
-// These read the camera MathBox draws with, through `window.mathbox`.
-test.use({ disable3d: false });
-
+// Reads the camera MathBox draws with, through `window.mathbox`.
 const getCameraPosition = async (
   page: Page,
 ): Promise<{ x: number; y: number; z: number }> => {

@@ -12,7 +12,7 @@ import { webgpuLaunchOptions } from "@/utils/webgpuLaunchOptions";
 
 // Without an adapter three.js falls back to WebGL2, which
 // `threejs-color-map.test.ts` covers.
-test.use({ disable3d: false, launchOptions: webgpuLaunchOptions });
+test.use({ launchOptions: webgpuLaunchOptions });
 
 test("three.js draws a color map with an outer mod per pixel on the WebGPU backend", async ({
   page,

@@ -7,7 +7,6 @@ import { colorfulPixelRatio } from "@/utils/colorfulPixelRatio";
 // `/app/frame/:key` draws with three.js unless `?renderer=` names another, and
 // marks the scene `data-scene-ready` once drawn and settled.
 // `frame-render.test.ts` covers MathBox.
-test.use({ disable3d: false });
 
 test("by default it draws three.js, ready once drawn and settled", async ({
   page,
@@ -19,9 +18,7 @@ test("by default it draws three.js, ready once drawn and settled", async ({
 
   await page.goto(`/app/frame/${key}`);
   const viewport = page.getByTestId("scene");
-  await expect(viewport).toHaveAttribute("data-scene-ready", "true", {
-    timeout: 30_000,
-  });
+  await expect(viewport).toHaveAttribute("data-scene-ready", "true");
   await expect(viewport).toHaveAttribute("data-renderer", "threejs");
   const ready = await viewport.screenshot();
   // A default explicit surface; an empty scene reads 0 (`frame-render.test.ts`).
@@ -39,9 +36,7 @@ test("a renderer that can't start marks the frame failed, with no fallback", asy
 
   await page.goto(`/app/frame/${key}`);
   const viewport = page.getByTestId("scene");
-  await expect(viewport).toHaveAttribute("data-scene-error", "unsupported", {
-    timeout: 15_000,
-  });
+  await expect(viewport).toHaveAttribute("data-scene-error", "unsupported");
   await expect(viewport).toHaveAttribute("data-renderer", "threejs");
   await expect(viewport).not.toHaveAttribute("data-scene-ready");
 });

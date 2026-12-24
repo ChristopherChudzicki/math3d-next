@@ -54,6 +54,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
     expect(await zOrder.evaluate(getLatex)).toBe("");
     await expect(zOrder).toHaveText("7");
     await page.keyboard.press("Escape");
+    await expect(zOrder).toHaveCount(0);
   });
 
   await test.step("Check z-order of F1_surfaceA (uses placeholder value)", async () => {
@@ -65,6 +66,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
     expect(await zOrder.evaluate(getLatex)).toBe("");
     await expect(zOrder).toHaveText("13");
     await page.keyboard.press("Escape");
+    await expect(zOrder).toHaveCount(0);
   });
 
   await test.step("Check z-order of F2_surfaceB (after the opaque F1_surfaceB)", async () => {
@@ -76,6 +78,7 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
     expect(await zOrder.evaluate(getLatex)).toBe("");
     await expect(zOrder).toHaveText("11");
     await page.keyboard.press("Escape");
+    await expect(zOrder).toHaveCount(0);
   });
 
   await test.step("Check z-order of F2_surfaceA (uses set value)", async () => {
@@ -87,5 +90,6 @@ test("Check graphic zOrder values", async ({ page, prepareScene }) => {
     expect(await zOrder.evaluate(getLatex)).toBe("100");
     await expect(zOrder).toHaveText("100");
     await page.keyboard.press("Escape");
+    await expect(zOrder).toHaveCount(0);
   });
 });

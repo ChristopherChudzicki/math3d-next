@@ -5,8 +5,6 @@ import { collectPageErrors } from "@/utils/collectPageErrors";
 import { decodePng } from "@/utils/decodePng";
 import { expectThreeViewport } from "@/utils/threeViewport";
 
-test.use({ disable3d: false });
-
 /** The bounding box of the pixels that differ between two PNG screenshots. */
 const differingBox = async (a: Buffer, b: Buffer) => {
   const [x, y] = await Promise.all([decodePng(a), decodePng(b)]);

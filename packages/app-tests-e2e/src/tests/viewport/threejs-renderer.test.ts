@@ -7,8 +7,6 @@ import UserMenu from "@/utils/pages/UserMenu";
 import { getByFieldLabel, getItemForm, getLatex } from "@/utils/selectors";
 import { coloredShare, expectThreeViewport } from "@/utils/threeViewport";
 
-test.use({ disable3d: false });
-
 test("a scene draws with three.js by default, with no renderer pill", async ({
   page,
   prepareScene,
