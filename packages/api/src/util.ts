@@ -66,6 +66,28 @@ export const isApiError = (
   error instanceof ApiError &&
   (statuses === undefined || statuses.includes(error.status));
 
+/** A math text the API refused: its item's index in the items sent, and its property. */
+export type RefusedMath = { itemIndex: number; property: string };
+
+/**
+ * The math texts a refused scene names, in the API's order. Read from each
+ * entry's `loc`: `[…, "items", 0, "POINT", "properties", "coords", …]`.
+ */
+export const refusedMath = (error: unknown): RefusedMath[] => {
+  if (!isApiError(error)) return [];
+  const { detail } = (error.data ?? {}) as { detail?: unknown };
+  if (!Array.isArray(detail)) return [];
+  return detail.flatMap((entry: { type?: unknown; loc?: unknown }) => {
+    if (entry?.type !== "math_grammar") return [];
+    const loc: unknown[] = Array.isArray(entry.loc) ? entry.loc : [];
+    const itemIndex = loc[loc.indexOf("items") + 1];
+    const property = loc[loc.indexOf("properties") + 1];
+    return typeof itemIndex === "number" && typeof property === "string"
+      ? [{ itemIndex, property }]
+      : [];
+  });
+};
+
 /** Returns `true` for the errors the API clients throw for a failed request. */
 export const isApiFailure = (
   error: unknown,

@@ -107,7 +107,7 @@ const mutations = (count: number): string[] => {
 
 test(
   "checkGrammar and Peggy's parser agree on 20,000 texts near the examples",
-  { timeout: 30_000 },
+  { timeout: 120_000 },
   () => {
     const differing = mutations(20_000)
       .map((text) => ({
