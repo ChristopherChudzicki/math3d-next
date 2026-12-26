@@ -25,6 +25,7 @@ COPIED_FIELDS = (
     "created_date",
     "modified_date",
     "content_modified_date",
+    "indexable",
 )
 
 
